@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -182,6 +183,52 @@ func TestNoIndex(t *testing.T) {
 	} else if !strings.Contains(body, "Content-Signal: search=no, ai-input=yes, ai-train=no\n") {
 		t.Errorf("noIndex doesn't say search=no:\n%s", body)
 	}
+}
+
+// The settings are kept between requests: a request doesn't read the database, and a save shows on the next one.
+func TestSettingsKept(t *testing.T) {
+	app, h := newApp(t, nil)
+	hidden := func(want bool, when string) {
+		t.Helper()
+		if _, _, hd := get(t, h, "GET", "/page"); (hd.Get("X-Robots-Tag") != "") != want {
+			t.Fatalf("%s: X-Robots-Tag %q, want hidden %v", when, hd.Get("X-Robots-Tag"), want)
+		}
+	}
+	saveTo := func(app core.App, noIndex bool) {
+		t.Helper()
+		if err := SaveSettings(app, Settings{NoIndex: noIndex}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hidden(false, "at first")
+	saveTo(app, true)
+	hidden(true, "after the first save")
+	saveTo(app, false)
+	hidden(false, "after the second save")
+
+	if err := app.RunInTransaction(func(tx core.App) error {
+		saveTo(tx, true)
+		hidden(false, "before the commit")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	hidden(true, "after the commit")
+	if err := kvv1.Delete(app, settingsKey); err != nil {
+		t.Fatal(err)
+	}
+	hidden(false, "after a delete")
+
+	// saved by another process: nothing here sees it, so it shows once the kept settings are old
+	saveTo(app, false)
+	hidden(false, "before the other process")
+	if _, err := app.DB().NewQuery(`UPDATE _params SET value = '{"noIndex":true}' WHERE id = 'kv:` + settingsKey + `'`).Execute(); err != nil {
+		t.Fatal(err)
+	}
+	hidden(false, "without reading the database")
+	b := builderFor(app)
+	b.saved.Store(&savedSettings{b.saved.Load().Settings, time.Now().Add(-settingsAge)})
+	hidden(true, "once the kept settings are old")
 }
 
 type sitemap struct{ listed bool }

@@ -10,6 +10,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - Settings > Search engines > robots.txt in [Superdash](../superdash/README.md): the settings, with the less common ones under **More options**. This replaces what the extension showed in PocketBase's dashboard, which is gone.
 
+### Fixed
+
+- Requests are faster. The settings were read from the database twice for every request to the app, which nearly halved how many simple requests it could answer.
+
 ## 0.1.0 (2026-12-24)
 
 ### Upgrading

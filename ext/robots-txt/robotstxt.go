@@ -19,6 +19,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -96,6 +98,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	robotstxtv1.AddFunc(app, b.settingsRules)
 	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{b})
+	b.forgetOnSave()
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		b.file.Bind(se, MiddlewareID)
 		se.Router.Bind(&hook.Handler[*core.RequestEvent]{Id: NoIndexMiddlewareID, Priority: NoIndexPriority, Func: b.noIndex})
@@ -158,7 +161,19 @@ type builder struct {
 	mu   sync.Mutex
 	base ContentSignal // defaults, pocketone.yaml and the host's layers; the admin's settings go on top
 	js   []robotstxtv1.Rule
+
+	saved   atomic.Pointer[savedSettings]
+	changes atomic.Int64 // counts forget calls, so a read that started before a save isn't kept after it
 }
+
+// savedSettings is the settings as last read: [builder.noIndex] needs them on every request.
+type savedSettings struct {
+	Settings
+	at time.Time
+}
+
+// settingsAge is how long a read is kept without a save here: another process, such as a command, may have saved.
+const settingsAge = 5 * time.Second
 
 func builderFor(app core.App) *builder {
 	return app.Store().GetOrSet(storeKey, func() any {
@@ -176,12 +191,36 @@ func builderFor(app core.App) *builder {
 	}).(*builder)
 }
 
+// current is the saved settings, read from the database at most once per [settingsAge] and after every save.
 func (b *builder) current() Settings {
+	if s := b.saved.Load(); s != nil && time.Since(s.at) < settingsAge {
+		return s.Settings
+	}
+	changes, at := b.changes.Load(), time.Now()
 	s, err := LoadSettings(b.app)
 	if err != nil {
 		b.app.Logger().Error("robots-txt: can't read settings; using the defaults", "error", err)
+		return s
+	}
+	kept := &savedSettings{s, at}
+	b.saved.Store(kept)
+	if b.changes.Load() != changes {
+		b.saved.CompareAndSwap(kept, nil)
 	}
 	return s
+}
+
+// forgetOnSave drops the kept settings once a stored value has changed (after its transaction commits). kv/v1 has no
+// event of its own; its values are rows of PocketBase's _params.
+func (b *builder) forgetOnSave() {
+	forget := func(e *core.ModelEvent) error {
+		b.changes.Add(1)
+		b.saved.Store(nil)
+		return e.Next()
+	}
+	b.app.OnModelAfterCreateSuccess("_params").BindFunc(forget)
+	b.app.OnModelAfterUpdateSuccess("_params").BindFunc(forget)
+	b.app.OnModelAfterDeleteSuccess("_params").BindFunc(forget)
 }
 
 // settingsRules are the rules the settings add, and the pb_hooks ones (robotstxtv1.AddFunc).
