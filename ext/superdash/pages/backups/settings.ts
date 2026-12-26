@@ -15,9 +15,9 @@ const storage: Input[] = [
   ...([
     { key: 'backups.s3.endpoint', label: 'Endpoint', type: 'text' },
     { key: 'backups.s3.bucket', label: 'Bucket', type: 'text' },
-    { key: 'backups.s3.region', label: 'Region', type: 'text' },
+    { key: 'backups.s3.region', label: 'Region', type: 'text', beside: true },
     { key: 'backups.s3.accessKey', label: 'Access key', type: 'text' },
-    { key: 'backups.s3.secret', label: 'Secret', type: 'secret', onRemove: 'Backups in S3 stop working.' },
+    { key: 'backups.s3.secret', label: 'Secret', type: 'secret', beside: true, onRemove: 'Backups in S3 stop working.' },
     { key: 'backups.s3.forcePathStyle', label: 'Force path-style addressing', type: 'bool', help: 'https://s3.example.com/BUCKET/KEY instead of https://BUCKET.s3.example.com/KEY.' },
   ] as Input[]).map((f) => ({ ...f, showIf: 'backups.s3.enabled' })),
 ]

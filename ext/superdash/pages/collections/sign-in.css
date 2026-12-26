@@ -22,6 +22,6 @@ input+.method{border-top:0}
 td .provider{margin-right:10px}
 .placeholders{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
 .redirect-url{margin:0 0 18px}
-.ends{list-style:none;padding:0}
-.ends li{margin:6px 0}
+.ends{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ends li{margin:0}
 @media (max-width:760px){.method{margin-inline:-16px;padding-inline:16px}.more-of{margin-left:0}.providers .client{margin-left:32px;max-width:100%;flex-basis:100%}}

@@ -242,15 +242,15 @@ scripts.
 
 - **`include('inputs')` and `read()`** draw and read a form from one list of fields. Types: `text`, `textarea`, `code`,
   `lines`, `number`, `bool`, `select`, `url`, `email`, `date`, `color`, `secret`, `readonly`, `heading`. `showIf: '<key of a bool>'`
-  shows a field while that one is on. A `date` input wants `2027-02-06`, so give it the saved value's first ten characters:
-  `o.due.slice(0, 10)`.
+  shows a field while that one is on, and `beside: true` puts a short field in one row with the one before it. A `date`
+  input wants `2027-02-06`, so give it the saved value's first ten characters: `o.due.slice(0, 10)`.
 - **`read()` only refuses a number that isn't one.** PocketBase checks the rest when you save, so put the limits in the
   collection. Two things get past it: a number field that isn't required takes 0 or empty whatever its `min`, and a relation
   takes any record that exists, not just the ones your select offered. Check those yourself.
 - **A select of another collection's records:** `options: ctx.pb().collection('bikes').getFullList({ sort: 'name' }).map((b) => ({ value: b.id, label: b.name }))`.
   To show the name in a list, ask with `expand: 'bike'` and read `o.expand?.bike?.name`. A filter can use `bike.name`.
-- **For a layout of your own**, use `ui.input`, `ui.select` and the others in a `<form method="post">`, and read them with
-  `ctx.req.event.request.postFormValue('name')`, which is always text. `ctx.req.body()` turns `"007"` into 7.
+- **For a layout of your own**, use `ui.input`, `ui.select` and the others in a `<form method="post">`, with short ones side by side in
+  `ui.row(...)`, and read them with `ctx.req.event.request.postFormValue('name')`, which is always text. `ctx.req.body()` turns `"007"` into 7.
 - **Success** redirects with status 303 and a `flash`, which the next page shows. **A refusal** sets status 400 and returns
   what was typed, with `problem` and `errors`. `refused(e)` makes those from PocketBase's answer, and throws anything that
   isn't a refusal.

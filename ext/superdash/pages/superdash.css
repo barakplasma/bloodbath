@@ -98,7 +98,7 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset:disabled{opacity:.75}
 .field{max-width:640px}
-.field:has(>.code,>.code-place,>.wide),form.settings .field:has(>textarea.code){max-width:none}
+.field:has(>.code,>.code-place,>.wide),form:is(.settings,[data-unsaved]) :is(.field,.check,.group){max-width:none}
 .lead{color:var(--muted);max-width:72ch;margin:-6px 0 18px}
 .tabrow~.lead,.views~.lead{margin-top:0}
 :where(main,.signin) small{color:var(--muted)}
@@ -131,7 +131,8 @@ form:is(.settings,[data-unsaved]){max-width:720px;padding:20px 24px 0;margin:0 0
 form:is(.settings,[data-unsaved]):has(.code,.code-place,.wide,table){max-width:960px}
 form:is(.settings,[data-unsaved])>.bar:last-of-type,form:is(.settings,[data-unsaved])>fieldset:not(:has(>legend))>.bar:last-of-type{position:sticky;bottom:0;z-index:3;margin:22px -24px 0;padding:12px 24px;background:color-mix(in oklab,var(--sunk) 50%,var(--card));border-top:1px solid var(--line);border-radius:0 0 9px 9px}
 form:is(.settings,[data-unsaved]):not([data-dirty])>.bar:last-of-type,form:is(.settings,[data-unsaved]):not([data-dirty])>fieldset>.bar:last-of-type{position:static}
-form:is(.settings,[data-unsaved])>label:first-child,form:is(.settings,[data-unsaved])>.field:first-child>label,form:is(.settings,[data-unsaved]) input[type=hidden]:first-child+:is(.field,div)>label:first-of-type,form:is(.settings,[data-unsaved])>:is(input[type=hidden]:first-child+div,div:first-child)>.field:first-child>label,form:is(.settings,[data-unsaved])>div:nth-child(-n+2)>input[type=hidden]:first-child+.check,form:is(.settings,[data-unsaved])>fieldset:not(:has(>legend))>div:first-child>:is(.field:first-child>label,input[type=hidden]:first-child+.check){margin-top:0}
+/* What comes first in the box, however deep, starts at the same height. So does what follows a section's heading. */
+form:is(.settings,[data-unsaved])>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*),form:is(.settings,[data-unsaved])>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*)>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*),form:is(.settings,[data-unsaved])>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*)>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*)>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*),form:is(.settings,[data-unsaved])>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*)>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*)>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*)>:not(:is(:not([type=hidden],[hidden],link,script,template,.unseen))~*){margin-top:0}
 form:is(.settings,[data-unsaved]) .help{margin-bottom:2px}
 form:is(.settings,[data-unsaved]) h2{margin:26px -24px 12px;padding:20px 24px 0;border-top:1px solid var(--line)}
 form:is(.settings,[data-unsaved]) h2:first-child,form:is(.settings,[data-unsaved]) input[type=hidden]:first-child+h2,form:is(.settings,[data-unsaved]) fieldset>h2:first-child{margin-top:0;padding-top:0;border-top:0}
@@ -139,8 +140,7 @@ fieldset:has(>legend){border-top:1px solid var(--line);padding:20px 0 0;margin:2
 form>fieldset:not(.group):has(>legend):first-of-type:not(:is(.field,.check,label,p,h2,div:not([hidden]))~*){border-top:0;padding-top:0;margin-top:0}
 legend{float:left;width:100%;padding:0 0 10px;margin:0;font-size:15px;font-weight:650}
 legend~*{clear:both}
-legend+:is(.field,p,div){margin-top:0}
-fieldset>legend+:is(.field,div)>label:first-child,fieldset>legend+div>.field:first-child>label:first-child,legend+label,legend+.check{margin-top:0}
+legend+*,legend+*>:first-child,legend+*>:first-child>:first-child,legend+*>:first-child>:first-child>:first-child{margin-top:0}
 legend:has(+p){padding-bottom:4px}
 form fieldset.group{border:0;padding:0;margin:16px 0 0;max-width:640px}
 .group>legend{float:none;width:auto;font-size:13px;padding:0 0 5px}
@@ -149,7 +149,10 @@ form fieldset.group{border:0;padding:0;margin:16px 0 0;max-width:640px}
 .group>legend+.check,.group>legend+*>.check:first-child{margin-top:2px}
 .choices{display:flex;flex-wrap:wrap;gap:0 20px;margin-bottom:8px}
 .options{max-height:260px;overflow-y:auto}
-.pair{display:flex;gap:12px}.pair label{flex:1;margin:8px 0 0}
+/* ui.row: fields beside each other, as many as fit. The row has the space above, so all of them start at one height. */
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:16px 12px;margin-top:16px}
+.row>*,.row>*>:first-child,.row>*>:first-child>:first-child,.row>*>:first-child>:first-child>:first-child{margin-top:0}
+.row:not(:has(>:not([hidden]))){display:none}
 .reveal,.copy{display:flex;gap:6px;align-items:center}
 span.copy{display:inline-flex;vertical-align:middle}
 .reveal input,.copy input{flex:1;min-width:0}
@@ -340,6 +343,7 @@ summary::before{content:"";width:6px;height:6px;margin:0 3px 0 4px;border-right:
 details[open]>summary::before{rotate:45deg}
 summary:hover{background:var(--hover)}
 details[open]>summary{margin-bottom:10px}
+:where(main) details:where(:not(.menu))>summary{margin-left:-6px} /* the arrow is under what's above it */
 .menu{position:relative;display:inline-block;margin:0}
 .menu>summary{width:auto;padding:4px 12px;font-weight:500}
 .menu>summary.icon-only{padding:4px}

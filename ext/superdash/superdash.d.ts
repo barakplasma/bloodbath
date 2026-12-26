@@ -107,6 +107,8 @@ declare namespace superdash {
     field(o: Field, ...control: Content[]): Html;
     /** A line of text, or with type a number, date, datetime-local, email, url, color, ... */
     input(o: Control): Html;
+    /** Fields beside each other, as many as fit: short ones that belong together, such as a server and its port. */
+    row(...fields: Content[]): Html;
     /** Several lines of text. code: 'sql', 'filter', 'json' or 'html' colors it, and true is plain code. */
     textarea(o: Control & { value?: any; code?: boolean | string }): Html;
     /** One of several, from a list. */
@@ -197,6 +199,8 @@ declare module 'inputs' {
     required?: boolean;
     /** The key of a bool: shown while it's on. */
     showIf?: string;
+    /** In one row with the field before it. For short ones that belong together. */
+    beside?: boolean;
     /** What stops working without a secret. */
     onRemove?: string;
     min?: number;

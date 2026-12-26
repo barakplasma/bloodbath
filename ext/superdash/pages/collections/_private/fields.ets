@@ -48,7 +48,7 @@ for (const f of fields) {
 <% if (saved.length) { %><p class="help">Untick a file to remove it when you save.<% if (!R.many(f)) { %> A new one takes its place.<% } %></p><% } -%>
 <%- ui.file({ name, 'data-files': true, multiple: R.many(f), accept: f.mimeTypes?.length ? f.mimeTypes.join(',') : undefined, 'aria-label': 'Add ' + f.name, 'aria-describedby': described || undefined, 'aria-invalid': error ? 'true' : undefined }) %>
 <% } else if (f.type === 'geoPoint') { -%>
-<div class="pair">
+<div class="row">
 <%- ui.input({ label: 'Longitude', type: 'number', step: 'any', min: -180, max: 180, name: name + '.lon', value: v.lon }) %>
 <%- ui.input({ label: 'Latitude', type: 'number', step: 'any', min: -90, max: 90, name: name + '.lat', value: v.lat }) %>
 </div>
@@ -73,10 +73,12 @@ for (const f of fields) {
 <%- ui.input({ ...o, type: f.type, required, value: v, autocomplete: 'off' }) %>
 <% } else if (f.type === 'date') { -%>
 <%- ui.input({ ...o, type: 'datetime-local', step: 'any', required, value: v }) %>
-<% } else if (f.type === 'password') { -%>
+<% } else if (f.type === 'password') { const twice = c.auth && f.name === 'password' -%>
+<% if (twice) { %><div class="row"><% } -%>
 <%- ui.input({ ...o, type: 'password', required: required && !locals.rec, autocomplete: 'new-password', placeholder: locals.rec ? 'Leave empty to keep the one it has' : undefined }) %>
-<% if (c.auth && f.name === 'password') { -%>
+<% if (twice) { -%>
 <%- ui.input({ label: 'password again', type: 'password', name: 'passwordConfirm', autocomplete: 'new-password' }) %>
+</div>
 <%- ui.buttons(ui.button({ label: 'Make one up', type: 'button', 'data-make-password': true, hidden: true })) %>
 <% } -%>
 <% } else if (f.type === 'select') { -%>

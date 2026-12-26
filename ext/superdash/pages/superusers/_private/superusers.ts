@@ -19,7 +19,7 @@ export function form(email: string, isNew: boolean) {
   const fields: Input[] = [
     { key: 'email', label: 'Email', type: 'email', required: true },
     { key: 'password', label: isNew ? 'Password' : 'New password', type: 'secret', required: isNew, placeholder: isNew ? ' ' : 'Leave empty to keep the one it has' },
-    { key: 'passwordConfirm', label: 'Password again', type: 'secret', required: isNew, placeholder: ' ' },
+    { key: 'passwordConfirm', label: 'Password again', type: 'secret', required: isNew, beside: true, placeholder: ' ' },
   ]
   return { fields, values: { email, password: '', passwordConfirm: '' }, was: print(email), errors: {}, problem: '', more: [] }
 }

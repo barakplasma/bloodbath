@@ -20,22 +20,23 @@
 <summary>Variables<% if (values.rows.length) { %> <span class="muted"><%= values.rows.map((r) => r.name).join(', ') %></span><% } %></summary>
 <div id="variables">
 <% if (errors.variables) { %><p class="wrong"><%= errors.variables %></p><% } -%>
-<p class="muted">Values every reader gets alike. An SQL one is a read-only query, such as <code>SELECT COUNT(*) AS value FROM users</code>, that runs once when sending starts. To remove one, clear its name and value.</p>
+<p class="muted">Values every reader gets alike. An SQL one is a read-only query, such as <code>SELECT COUNT(*) AS value FROM users</code>, that runs once when sending starts.<noscript> To remove one, clear its name and value.</noscript></p>
 <% for (const [i, v] of [...values.rows, { name: '', type: 'text', value: '' }].entries()) { -%>
 <fieldset class="variable"><legend class="unseen"><%= v.name || 'New variable' %></legend>
-<div class="variable-head">
 <%- ui.input({ label: 'Name', name: 'var_name', id: 'var-name-' + i, value: v.name, placeholder: 'promo', autocomplete: 'off', spellcheck: 'false' }) %>
 <%- ui.select({ label: 'Type', name: 'var_type', id: 'var-type-' + i, value: v.type, options: [{ value: 'text', label: 'Text' }, { value: 'number', label: 'Number' }, { value: 'sql', label: 'SQL' }, { value: 'json', label: 'JSON' }] }) %>
-</div>
 <%- ui.textarea({ label: 'Value', name: 'var_value', id: 'var-value-' + i, value: v.value, rows: 1, spellcheck: 'false' }) %>
+<%- ui.button({ title: 'Remove this variable', icon: 'trash-2', type: 'button', 'data-less': '.variable', hidden: true }) %>
 </fieldset>
 <% } -%>
 <%- ui.button({ label: 'Another variable', icon: 'plus', small: true, type: 'button', 'data-more': '.variable', hidden: true }) %>
 </div>
 </details>
 <fieldset><legend>Name and topic</legend>
+<div class="row">
 <%- inputs('name') %>
 <%- include('topic', { fields, values, errors }) %>
+</div>
 </fieldset>
 <%- ui.buttons(
   data.draft ? ui.button({ label: 'Next: audience', primary: true, name: 'action', value: 'next' }) : '',

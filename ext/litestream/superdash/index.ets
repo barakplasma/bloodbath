@@ -1,10 +1,10 @@
 <%
 const ui = require('ui'), h = data.history
-const kept = ui.details(h.place ? `The history is kept ${h.place}` : 'Where the history is kept', ui.html(include('settings')))
+const kept = ui.details(h.place ? `The history is kept ${h.place}` : 'Where the history is kept', ui.html(include('settings', { beside: ['region', 'secret'] })))
 -%>
 <% if (h.failed) { -%>
 <div role="alert">The history can't be read: <%= h.failed %></div>
-<%- include('settings') %>
+<%- include('settings', { beside: ['region', 'secret'] }) %>
 <% } else if (h.restoring) { -%>
 <%- include('restoring') %>
 <% } else { -%>

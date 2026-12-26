@@ -1,11 +1,13 @@
 <%# An extension's settings: data.settings, from settings.ts. All of these are optional:
     description: false   leaves out the introduction, on a page that has its own
     view: false          leaves out the button that opens what the settings make, such as /robots.txt
-    more: ['key', ...]   these fields are behind "More options" -%>
+    more: ['key', ...]   these fields are behind "More options"
+    beside: ['key', ...] these fields are in one row with the one before them -%>
 <%
 const { info, values, was } = data.settings, ui = require('ui'), errors = data.errors ?? {}
-const more = info.fields.filter((f) => locals.more?.includes(f.key))
-const fields = info.fields.filter((f) => !more.includes(f)), said = data.notices ?? []
+const all = info.fields.map((f) => (locals.beside?.includes(f.key) ? { ...f, beside: true } : f))
+const more = all.filter((f) => locals.more?.includes(f.key))
+const fields = all.filter((f) => !more.includes(f)), said = data.notices ?? []
 if (info.viewPath && locals.view !== false) slot('actions', () => { %><%- ui.button({ label: 'Open ' + info.viewPath, icon: 'external-link', href: info.viewPath, target: '_blank' }) %><% }) -%>
 <%- include('problem') %>
 <% if (info.description && locals.description !== false) { %><%- ui.lead(info.description) %><% } -%>

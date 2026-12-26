@@ -2,11 +2,13 @@
 <%
 const ui = require('ui')
 const errors = locals.errors ?? {}
-for (const f of fields) {
+for (const [i, f] of fields.entries()) {
+  const starts = fields[i + 1]?.beside && !f.beside, ends = f.beside && !fields[i + 1]?.beside
   if (f.type === 'heading') { %><h2><%= f.label %></h2><% if (f.help) { %><p class="muted"><%= f.help %></p><% } continue }
   const v = values[f.key], saved = f.type === 'secret' && values[f.key + 'Set']
   const o = { label: f.label, name: f.key, help: f.help, error: errors[f.key], required: f.required }
 -%>
+<% if (starts) { %><div class="row"><% } -%>
 <div<% if (f.showIf && !saved) { %> data-show-if="<%= f.showIf %>"<% } %>>
 <% if (f.type === 'bool') { -%>
 <input type="hidden" name="has.<%= f.key %>" value="1">
@@ -27,4 +29,5 @@ for (const f of fields) {
 <% if (f.type === 'color' && f.options) { %><datalist id="<%= f.key %>-list"><% for (const x of f.options) { %><option value="<%= x.value %>"><% } %></datalist><% } -%>
 <% } -%>
 </div>
+<% if (ends) { %></div><% } -%>
 <% } -%>

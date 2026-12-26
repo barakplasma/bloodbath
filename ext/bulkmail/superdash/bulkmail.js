@@ -54,18 +54,34 @@
   // <button data-more=".group">: another empty one after the last
   for (const button of document.querySelectorAll('[data-more]')) {
     button.hidden = false
+    let n = document.querySelectorAll(button.dataset.more).length // counts on, so a removed one's ids aren't used again
     button.addEventListener('click', () => {
       const last = [...document.querySelectorAll(button.dataset.more)].at(-1), more = last.cloneNode(true)
-      const n = document.querySelectorAll(button.dataset.more).length
       for (const input of more.querySelectorAll('input,textarea')) input.value = ''
       for (const input of more.querySelectorAll('[id]')) { // each has its own label
         const id = input.id.replace(/\d+$/, n)
         more.querySelector(`[for="${input.id}"]`).htmlFor = id
         input.id = id
       }
+      n++
       more.querySelector('legend').textContent = 'New variable'
       last.after(more)
       more.querySelector('input').focus()
+    })
+    const empty = (one) => [...one.querySelectorAll('input,textarea')].every((input) => !input.value)
+    // The empty one is there for a browser without scripts. The button adds it here.
+    const all = document.querySelectorAll(button.dataset.more)
+    if (all.length > 1 && empty(all[all.length - 1])) all[all.length - 1].remove()
+    // <button data-less=".group">: removes the one it's in. The last one is emptied instead.
+    for (const less of document.querySelectorAll('[data-less]')) less.hidden = false
+    button.parentElement.addEventListener('click', (e) => {
+      const less = e.target.closest('[data-less]')
+      if (!less) return
+      const one = less.closest(less.dataset.less), next = one.nextElementSibling
+      if (document.querySelectorAll(less.dataset.less).length > 1) one.remove()
+      else for (const input of one.querySelectorAll('input,textarea')) input.value = ''
+      button.form.dispatchEvent(new Event('input', { bubbles: true }));
+      (next?.isConnected ? next.querySelector('input') ?? next : button).focus()
     })
   }
 }

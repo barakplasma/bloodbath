@@ -2,7 +2,7 @@
 import { list } from './records'
 
 type Kind = 'whole' | 'number' | 'bool' | 'lines' | 'text' | 'date' | 'collection'
-type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; main?: true; usual?: { [label: string]: string }; more?: More }
+type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; main?: true; beside?: true; usual?: { [label: string]: string }; more?: More }
 // main: one most fields set, so it isn't under More options
 type More = { title: string; text: string; rows: [code: string, means: string][]; end?: string } // opened under the option
 
@@ -43,15 +43,15 @@ const conversion: More = { title: 'How text is converted', text: "A form can onl
 
 export const types: { [type: string]: { label: string; icon: string; required?: string; options: Option[] } } = {
   text: { label: 'Plain text', icon: 'type', options: [
-    { name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '5,000 when empty.' }, pattern,
+    { name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '5,000 when empty.', beside: true }, pattern,
     { name: 'autogeneratePattern', label: 'Make one up from', kind: 'text', help: 'A pattern a new record without a value gets one from, such as [a-z0-9]{8}' }] },
   editor: { label: 'Rich text', icon: 'file-text', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '5 MB when empty.' },
     { name: 'convertURLs', label: "Keep the app's own address out of links and pictures", kind: 'bool' }] },
-  number: { label: 'Number', icon: 'hash', required: "Can't be empty or 0", options: [{ name: 'min', label: 'Smallest', kind: 'number' }, { name: 'max', label: 'Largest', kind: 'number' }, { name: 'onlyInt', label: 'Whole numbers only', kind: 'bool', main: true }] },
+  number: { label: 'Number', icon: 'hash', required: "Can't be empty or 0", options: [{ name: 'min', label: 'Smallest', kind: 'number' }, { name: 'max', label: 'Largest', kind: 'number', beside: true }, { name: 'onlyInt', label: 'Whole numbers only', kind: 'bool', main: true }] },
   bool: { label: 'Yes or no', icon: 'toggle-left', required: 'Must be true', options: [] },
   email: { label: 'Email', icon: 'mail', options: domains },
   url: { label: 'URL', icon: 'link', options: domains },
-  date: { label: 'Date', icon: 'calendar', options: [{ name: 'min', label: 'Earliest (UTC)', kind: 'date' }, { name: 'max', label: 'Latest (UTC)', kind: 'date' }] },
+  date: { label: 'Date', icon: 'calendar', options: [{ name: 'min', label: 'Earliest (UTC)', kind: 'date' }, { name: 'max', label: 'Latest (UTC)', kind: 'date', beside: true }] },
   autodate: { label: 'Automatic date', icon: 'calendar-clock', options: [{ name: 'onCreate', label: 'Set when a record is added', kind: 'bool', start: true, main: true }, { name: 'onUpdate', label: 'Set when a record is changed', kind: 'bool', main: true }] },
   select: { label: 'Choice', icon: 'list', options: [{ name: 'values', label: 'Choices', kind: 'lines', help: 'One on each line.', main: true }, maxSelect('choices')] },
   file: { label: 'File', icon: 'paperclip', options: [maxSelect('files'), { name: 'maxSize', label: 'Largest file in bytes', kind: 'whole', help: '5 MB when empty.' },
@@ -62,7 +62,7 @@ export const types: { [type: string]: { label: string; icon: string; required?: 
     { name: 'cascadeDelete', label: 'Delete this record when the one it points to is deleted', kind: 'bool', main: true }] },
   json: { label: 'JSON', icon: 'braces', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '1 MB when empty.', more: conversion }] },
   geoPoint: { label: 'Place on a map', icon: 'map-pin', options: [] },
-  password: { label: 'Password', icon: 'key-round', options: [{ name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '71 at most.' }, pattern,
+  password: { label: 'Password', icon: 'key-round', options: [{ name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '71 at most.', beside: true }, pattern,
     { name: 'cost', label: 'Bcrypt cost', kind: 'whole', help: '10 when empty.' }] },
 }
 export const typeLabel = (type: string) => types[type]?.label ?? type

@@ -7,9 +7,9 @@ const fields: Input[] = [
   { key: 's3.enabled', label: 'Keep files in S3 storage', type: 'bool' },
   { key: 's3.endpoint', label: 'Endpoint', type: 'text', placeholder: 'https://s3.us-east-1.amazonaws.com', required: true, showIf },
   { key: 's3.bucket', label: 'Bucket', type: 'text', required: true, showIf },
-  { key: 's3.region', label: 'Region', type: 'text', required: true, showIf },
+  { key: 's3.region', label: 'Region', type: 'text', required: true, showIf, beside: true },
   { key: 's3.accessKey', label: 'Access key', type: 'text', required: true, showIf },
-  { key: 's3.secret', label: 'Secret', type: 'secret', required: true, showIf },
+  { key: 's3.secret', label: 'Secret', type: 'secret', required: true, showIf, beside: true },
   { key: 's3.forcePathStyle', label: 'Put the bucket in the path', type: 'bool', showIf, help: 'Some S3-compatible services need this: https://s3.example.com/BUCKET/KEY instead of https://BUCKET.s3.example.com/KEY.' },
 ]
 

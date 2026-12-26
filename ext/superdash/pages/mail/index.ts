@@ -6,9 +6,9 @@ export default settings([
   { key: 'meta.senderAddress', label: 'Sender address', type: 'email', required: true },
   { key: 'smtp.enabled', label: 'Send through an SMTP server', type: 'bool', help: "Recommended. Off, mail goes out with the machine's sendmail command, and more of it ends up as spam." },
   { key: 'smtp.host', label: 'Server', type: 'text', placeholder: 'smtp.example.com', required: true, showIf },
-  { key: 'smtp.port', label: 'Port', type: 'number', min: 0, required: true, showIf },
+  { key: 'smtp.port', label: 'Port', type: 'number', min: 0, required: true, showIf, beside: true },
   { key: 'smtp.username', label: 'Username', type: 'text', showIf },
-  { key: 'smtp.password', label: 'Password', type: 'secret', showIf },
+  { key: 'smtp.password', label: 'Password', type: 'secret', showIf, beside: true },
   {
     key: 'smtp.tls', label: 'Always use TLS', type: 'bool', showIf,
     help: 'Turn it on for port 465. Off, the connection switches to TLS (StartTLS) if the server offers it.',

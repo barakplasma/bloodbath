@@ -45,7 +45,6 @@
 .llm-who li>div>a:hover{text-decoration:underline}
 .llm-who li small{display:block}
 .llm-who li progress{flex:none;width:120px}
-.llm-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
 @media (max-width:760px){
 .llm-usage .views{margin:0}
 .llm-usage .views{gap:0}

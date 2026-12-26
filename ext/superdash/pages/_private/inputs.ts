@@ -15,6 +15,7 @@ export type Input = {
   options?: { value: string; label?: string }[] // of a select; the suggested ones of a color
   required?: boolean
   showIf?: string // the key of a bool: shown while it's on
+  beside?: boolean // in one row with the field before it
   onRemove?: string // what stops working without a secret
   min?: number
   max?: number

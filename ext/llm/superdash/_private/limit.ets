@@ -4,7 +4,7 @@
 <form method="post" class="settings" data-unsaved>
 <input type="hidden" name="for" value="<%= values.scope %>">
 <%- include('inputs', { fields: data.fields.filter((f) => f.key === 'scope'), values, errors }) %>
-<div class="llm-row">
+<div class="row">
 <%- include('inputs', { fields: data.fields.filter((f) => f.key !== 'scope'), values, errors }) %>
 </div>
 <p class="help">Tokens and calls are whole numbers. 0 refuses every call the limit counts.</p>

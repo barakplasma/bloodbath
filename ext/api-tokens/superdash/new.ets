@@ -8,13 +8,13 @@
 <% } else { -%>
 <%- include('problem') %>
 <form method="post" class="settings new-token" data-unsaved>
-<div class="columns">
+<div class="row">
 <%- ui.input({ label: 'Name', name: 'name', value: form.name, placeholder: 'ci', maxlength: 200, required: true }) %>
 <%- ui.input({ label: 'Expires in days', name: 'days', type: 'number', value: form.days, min: 0, step: 'any', placeholder: 'Never' }) %>
 </div>
 <details<% if (!data.mine || form.owner || data.problem && form.ownerCollection !== '_superusers') { %> open<% } %>><summary><%= data.mine ? 'Make it for another account' : 'The account it acts as' %></summary>
 <p class="help">The token acts as this account.<% if (data.mine) { %> Without one it acts as you.<% } %></p>
-<div class="columns">
+<div class="row">
 <%- ui.input({ label: 'Account', name: 'owner', value: form.owner, placeholder: 'Email or id', autocomplete: 'off' }) %>
 <%- ui.select({ label: 'In the collection', name: 'ownerCollection', value: form.ownerCollection, options: data.collections }) %>
 </div>

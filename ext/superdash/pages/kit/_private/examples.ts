@@ -73,6 +73,11 @@ export const groups: Group[] = [
   ui.input({ label: 'Email', name: 'email', type: 'email', value: 'nope', error: 'Must be a valid email address.' }),
   ui.input({ label: 'Locked', name: 'locked', value: 'Set once', disabled: true }),
 ]` },
+      { name: 'ui.row', about: 'Short fields that belong together, in one row. Where there is no room they go under each other.',
+        code: `ui.row(
+  ui.input({ label: 'Server', name: 'host', value: 'smtp.example.com' }),
+  ui.input({ label: 'Port', name: 'port', type: 'number', value: 587, help: 'Most use 587.' }),
+)` },
       { name: 'ui.textarea', about: 'Several lines. code colors it: sql, filter, json or html (add include(\'code\') to the page).',
         code: `[
   ui.textarea({ label: 'Notes', name: 'notes', rows: 3, value: 'Two\\nlines' }),

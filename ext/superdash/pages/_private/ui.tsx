@@ -307,6 +307,9 @@ export function notice(tone: Tone, ...content: Content[]) {
   return <div role="note" class={tone === 'warn' ? 'warn' : undefined}>{content}</div>
 }
 
+/** Fields beside each other, as many as fit: short ones that belong together, such as a server and its port. */
+export const row = (...content: Content[]) => <div class="row">{content}</div>
+
 /** Cards side by side, as many as fit. */
 export const cards = (...content: Content[]) => <div class="cards">{content}</div>
 

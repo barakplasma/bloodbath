@@ -31,7 +31,7 @@ const options: { [provider: string]: Input[] } = {
   apple: [
     { key: '', label: 'Make the secret from your key', type: 'heading', help: "Fill these in instead of the client secret. The key isn't stored." },
     { key: 'teamId', label: 'Team ID', type: 'text' },
-    { key: 'keyId', label: 'Key ID', type: 'text' },
+    { key: 'keyId', label: 'Key ID', type: 'text', beside: true },
     { key: 'privateKey', label: 'Private key', type: 'code', placeholder: '-----BEGIN PRIVATE KEY-----' },
     { key: 'duration', label: 'Seconds the secret works', type: 'number', min: 1, max: maxDuration, help: `At most ${maxDuration}, about 6 months. Make a new one before it ends.` },
   ],
