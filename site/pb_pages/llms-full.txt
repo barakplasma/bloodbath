@@ -40344,6 +40344,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 | File | `ui.file({ label: 'Invoice', name: 'invoice', accept: '.pdf' })` |
 | Secret | `ui.secret({ label: 'API key', name: 'key', saved: true })` |
 | A control of your own, with a label | `ui.field({ label: 'Address', id: 'address', help }, ui.copy(address))` |
+| Short fields that belong together, in one row | `ui.row(ui.input({ label: 'Server', name: 'host' }), ui.input({ label: 'Port', name: 'port', type: 'number' }))` |
 | Small form, such as one button beside the title | `ui.form({ method: 'post' }, ui.button({ label: 'Mark sent', name: 'action', value: 'sent' }))` |
 | Form section | `<fieldset><legend>Sender</legend> ... </fieldset>` |
 | Search box | `ui.search({ value: data.q, label: 'Search orders', clear: '/_/orders' })`. Inputs after the options are filters sent with it: `ui.search({ ... }, ui.select({ label: 'State', name: 'state', options }))` |
@@ -43339,6 +43340,7 @@ The dashboard's components, each shown at /_/kit/: `const ui: superdash.UI = req
 | `header()` | `(o: { title: Content; parents?: { label: Content; href: string }[]; level?: 1 \| 2 }, ...actions: Content[]): Html` | A page's heading. The layout draws it; a page only calls this for a second one. |
 | `field()` | `(o: Field, ...control: Content[]): Html` | A label, the input given after the options, a line of help and what's wrong with it. id is the input's. |
 | `input()` | `(o: Control): Html` | A line of text, or with type a number, date, datetime-local, email, url, color, ... |
+| `row()` | `(...fields: Content[]): Html` | Fields beside each other, as many as fit: short ones that belong together, such as a server and its port. |
 | `textarea()` | `(o: Control & { value?: any; code?: boolean \| string }): Html` | Several lines of text. code: 'sql', 'filter', 'json' or 'html' colors it, and true is plain code. |
 | `select()` | `(o: Control & { value?: string; options: Option[] }): Html` | One of several, from a list. |
 | `checkbox()` | `(o: Control & { checked?: boolean }): Html` | A box to tick. |

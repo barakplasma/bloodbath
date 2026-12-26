@@ -120,6 +120,7 @@ The dashboard's components, each shown at /_/kit/: `const ui: superdash.UI = req
 | `header()` | `(o: { title: Content; parents?: { label: Content; href: string }[]; level?: 1 \| 2 }, ...actions: Content[]): Html` | A page's heading. The layout draws it; a page only calls this for a second one. |
 | `field()` | `(o: Field, ...control: Content[]): Html` | A label, the input given after the options, a line of help and what's wrong with it. id is the input's. |
 | `input()` | `(o: Control): Html` | A line of text, or with type a number, date, datetime-local, email, url, color, ... |
+| `row()` | `(...fields: Content[]): Html` | Fields beside each other, as many as fit: short ones that belong together, such as a server and its port. |
 | `textarea()` | `(o: Control & { value?: any; code?: boolean \| string }): Html` | Several lines of text. code: 'sql', 'filter', 'json' or 'html' colors it, and true is plain code. |
 | `select()` | `(o: Control & { value?: string; options: Option[] }): Html` | One of several, from a list. |
 | `checkbox()` | `(o: Control & { checked?: boolean }): Html` | A box to tick. |
