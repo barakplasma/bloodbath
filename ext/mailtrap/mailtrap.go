@@ -26,6 +26,14 @@ import (
 // Name is the extension's name (its extkit key).
 const Name = "mailtrap"
 
+// Config is the `mailtrap` section of pocketone.yaml.
+type Config struct {
+	Enabled *bool `yaml:"enabled" doc:"On unless false (it only acts in dev mode with SMTP off)."`
+}
+
+// Section is the `mailtrap` section.
+var Section = extkit.NewSection(Name, Config{}, "Turns the dev mail trap off on a single app (`enabled: false`).")
+
 const reason = "No SMTP configured"
 
 // Extension is the extkit form, for a set's Add (ext/standard) and extkit.MustRegister.

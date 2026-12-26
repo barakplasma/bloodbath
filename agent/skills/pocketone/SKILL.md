@@ -256,8 +256,8 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 
 <!-- /skill:extensions -->
 
-To turn a standard extension off, set `enabled: false` in its `pocketone.yaml` section; extensions that require it
-turn off too, and the startup lines say why.
+To turn a standard extension off, set `enabled: false` in its `pocketone.yaml` section. Its commands go with it,
+extensions that require it turn off too, and the startup lines say why.
 
 ## Reference index
 

@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `token` command.
+
 ### Added
 
 - Settings > Access > API tokens in [Superdash](../superdash/README.md): list every token with its owner, what it can do, expiry and last use, open one to see all its scopes, make one, and revoke one. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC.

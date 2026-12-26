@@ -40,6 +40,8 @@ desktop:
   height: 640
 ```
 
+`enabled: false` there removes the `desktop` commands.
+
 Pick the `id` once and keep it: it's where your users' data lives, so a new id is a new, empty app for them.
 
 A `sign` section signs every build for the platforms it names (`--no-sign` skips it): macOS with your Developer ID,

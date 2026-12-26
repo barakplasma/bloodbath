@@ -335,6 +335,7 @@ func isCore(f string) bool {
 
 var (
 	extensionMethod = regexp.MustCompile(`(?m)^func \(\w+ \*?\w+\) Register\(\w+ core\.App, \w+ extkit\.Config\) error`)
+	rootCommand     = regexp.MustCompile(`(?m)^[^/\n]*RootCmd\.AddCommand\(`)
 	conformance     = regexp.MustCompile(`conformance\.(Run|CheckLifecycle)\(`)
 )
 
@@ -369,8 +370,13 @@ func check(dirs []string) []string {
 			}
 			if strings.HasSuffix(p, "_test.go") {
 				tested = tested || conformance.Match(src)
-			} else if extensionMethod.Match(src) {
-				extensions = append(extensions, p)
+			} else {
+				if extensionMethod.Match(src) {
+					extensions = append(extensions, p)
+				}
+				if rootCommand.Match(src) && strings.HasPrefix(dir, "ext/") && !strings.HasPrefix(p, dir+"/example/") && dir != "ext/standard" {
+					problems = append(problems, p+": adds to the root command; an extension provides its commands with clicmdv1.Provide (cli.commands/v1), so they're gone when it's off")
+				}
 			}
 			return nil
 		})

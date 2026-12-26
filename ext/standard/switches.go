@@ -1,9 +1,7 @@
 package standard
 
 import (
-	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/extkit"
-	robotstxt "pocketone.dev/ext/robots-txt"
 	"pocketone.dev/ext/superdash"
 )
 
@@ -13,9 +11,9 @@ type Switch struct {
 	Enabled *bool `yaml:"enabled" doc:"On unless false. Extensions that require it turn off too, and the startup lines say why."`
 }
 
-// switchMembers are the standard members without a section of their own. Members with one (cache, storage, s3redirect, litestream)
-// read `enabled` there themselves.
-var switchMembers = []string{"settings", "templates", "api-tokens", "api-url", "oauth-server", "remotes", "mcp", "llms-txt", "sitemap-xml", "pages", "bulkmail", "ses", "deploy", "uicache", "kv", "llm-chat", "llm-search"}
+// switchMembers are the standard members without a section of their own. The section of a member that has one has the
+// same `enabled` key.
+var switchMembers = []string{"settings", "templates", "api-tokens", "api-url", "oauth-server", "remotes", "mcp", "llms-txt", "sitemap-xml", "pages", "ses", "deploy", "uicache", "kv", "llm-chat", "llm-search"}
 
 // switches are their sections, registered at init so the config file's check knows them before the set is built.
 var switches = map[string]*extkit.Section[Switch]{}
@@ -29,34 +27,18 @@ func init() {
 	}
 }
 
-// ConfiguredSwitches is the settings layer a single app reads from pocketone.yaml: each switch section's `enabled`, and superdash's settings.
+// ConfiguredSwitches is the settings layer a single app reads from pocketone.yaml: the `enabled` key of the section
+// named after the extension, and superdash's settings. An extension with `enabled: false` there isn't registered.
 // RegisterWith uses it; Pocker passes its isolate_config section, then each instance's own `extensions.<name>`.
 func ConfiguredSwitches(name string) extkit.Config {
-	if name == access.Name { // its own section, which also holds the policy's rows
-		if v, found := access.Section.Get(); found && v.Enabled != nil {
-			return extkit.Config{{"enabled": *v.Enabled}}
-		}
-		return nil
-	}
-	if name == robotstxt.Name { // its own section, which also holds the Content-Signal defaults
-		if v, found := robotstxt.Section.Get(); found && v.Enabled != nil {
-			return extkit.Config{{"enabled": *v.Enabled}}
-		}
-		return nil
-	}
-	if name == superdash.Name { // its own section, with all its settings
+	if name == superdash.Name { // all its settings
 		if v, found := superdash.Section.Get(); found {
 			return extkit.Config{v.Layer()}
 		}
 		return nil
 	}
-	sec, ok := switches[name]
-	if !ok {
-		return nil
+	if on := extkit.SectionEnabled(name); on != nil {
+		return extkit.Config{{"enabled": *on}}
 	}
-	v, found := sec.Get()
-	if !found || v.Enabled == nil {
-		return nil
-	}
-	return extkit.Config{{"enabled": *v.Enabled}}
+	return nil
 }

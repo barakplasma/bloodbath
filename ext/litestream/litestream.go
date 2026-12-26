@@ -30,6 +30,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	litestreamv1 "pocketone.dev/ext/contracts/litestream/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 )
@@ -193,6 +194,7 @@ func (p *Extension) SetupApp(app core.App, ac AppConfig) error {
 	app.OnBackupRestore().BindFunc(exclude)
 	app.OnServe().BindFunc(a.onServe) // replication starts when the app serves, not for CLI commands
 	litestreamv1.Contract.Provide(app, provider{a})
+	clicmdv1.Provide(app, p.Command(app))
 	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{a}) // its page in the dashboard, with its S3 destination
 	return nil

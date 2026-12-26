@@ -29,7 +29,7 @@ func (p *Extension) Register(app core.App, _ extkit.Config) error {
 // Contracts implements [extkit.Declarer].
 func (p *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("remote/v1"),
+		Implements: extkit.IDs("remote/v1", "cli.commands/v1"),
 		Defaults:   extkit.IDs("remote/v1"), // a multisite host provides it for its instances instead
 		WorksWith:  extkit.IDs("api-tokens/v1"),
 	}

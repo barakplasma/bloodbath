@@ -79,7 +79,7 @@ type OpRef struct {
 	Scope    string     `json:"scope,omitempty"` // the token scope; a readOnly op also takes scope + ":read"
 	Out      string     `json:"out"`             // json, stream or raw
 	RawIn    bool       `json:"rawIn,omitempty"`
-	Command  string     `json:"command,omitempty"` // the pocketone command; "" for raw public operations
+	Command  string     `json:"command,omitempty"` // the pocketone command; "" when there is none
 	Tool     string     `json:"tool,omitempty"`    // the MCP tool; "" for uploads and downloads
 	ReadOnly bool       `json:"readOnly"`
 	Input    []FieldRef `json:"input,omitempty"`
@@ -112,6 +112,10 @@ func BuildReference(app core.App, root *cobra.Command) Reference {
 		}
 	}
 	walk(root, nil)
+	has := map[string]bool{}
+	for _, c := range ref.Commands {
+		has[c.Path] = true
+	}
 	sort.Slice(ref.Commands, func(i, j int) bool { return ref.Commands[i].Path < ref.Commands[j].Path })
 
 	for _, api := range extkit.APIs(app) {
@@ -122,8 +126,8 @@ func BuildReference(app core.App, root *cobra.Command) Reference {
 			if op.Path != "" {
 				or.REST += "/" + op.Path
 			}
-			if !(op.Public && (op.RawIn || op.Out == extkit.OutRaw)) {
-				or.Command = PathOf(api.ID, op.Name)
+			if p := PathOf(api.ID, op.Name); has[p] {
+				or.Command = p
 			}
 			if op.HasTool() {
 				or.Tool = extkit.ToolName(api.ID, op.Name)

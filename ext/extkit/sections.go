@@ -7,6 +7,7 @@ package extkit
 
 import (
 	"fmt"
+	"reflect"
 	"runtime"
 	"sort"
 	"strings"
@@ -26,6 +27,7 @@ type SectionInfo struct {
 	Owner   string // import path of the package that registered it, e.g. pocketone.dev/ext/litestream
 	Default any    // a fresh copy of the defaults
 	check   func(SectionSource) error
+	enabled func() *bool
 }
 
 var (
@@ -68,8 +70,42 @@ func NewSectionFunc[T any](name string, def func() T, doc string) *Section[T] {
 		v := def()
 		_, err := src.DecodeSection(name, &v)
 		return err
+	}, enabled: func() *bool {
+		v, found := s.Get()
+		if !found {
+			return nil
+		}
+		return enabledField(v)
 	}}
 	return s
+}
+
+// enabledField is v's `enabled` key when its type has one as a *bool, so unset and false differ; else nil.
+func enabledField(v any) *bool {
+	rv := reflect.Indirect(reflect.ValueOf(v))
+	if rv.Kind() != reflect.Struct {
+		return nil
+	}
+	for i := 0; i < rv.NumField(); i++ {
+		if key, _, _ := strings.Cut(rv.Type().Field(i).Tag.Get("yaml"), ","); key == "enabled" {
+			on, _ := rv.Field(i).Interface().(*bool)
+			return on
+		}
+	}
+	return nil
+}
+
+// SectionEnabled is the `enabled` key of the config file's section name: nil when the file has no such section or
+// leaves the key out, or the section has no such key (an `Enabled *bool` field tagged `yaml:"enabled"`). An extension whose section is named after
+// it is turned off by `enabled: false` there: a single app's host never registers it.
+func SectionEnabled(name string) *bool {
+	secMu.RLock()
+	info, ok := secInfos[name]
+	secMu.RUnlock()
+	if !ok {
+		return nil
+	}
+	return info.enabled()
 }
 
 // callerPackage is the import path of the first caller outside this package (the section's owner).

@@ -14,7 +14,7 @@ import (
 )
 
 // MustRegister adds point-in-time restore to a single PocketBase app (call before app.Start) and the `litestream`
-// command. It panics on error, like PocketBase's own extensions.
+// command (cli.commands/v1). It panics on error, like PocketBase's own extensions.
 func MustRegister(app *pocketbase.PocketBase, cfg Config) *Extension {
 	p, err := Register(app, cfg)
 	if err != nil {
@@ -42,7 +42,6 @@ func Register(app *pocketbase.PocketBase, cfg Config) (*Extension, error) {
 			return err
 		},
 	})
-	app.RootCmd.AddCommand(p.Command(app))
 	return p, nil
 }
 

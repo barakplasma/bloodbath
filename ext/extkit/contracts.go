@@ -443,7 +443,7 @@ func (s *Scope) Seal(choices Choices) error {
 	}
 	for id := range choices {
 		if _, ok := s.slots[id]; !ok {
-			errs = append(errs, fmt.Sprintf("providers: %s: no extension here provides or uses it (a typo?)", id))
+			errs = append(errs, fmt.Sprintf("providers: %s: no extension here provides or uses it (a typo, or is the extension off?)", id))
 		}
 	}
 	if len(errs) > 0 {

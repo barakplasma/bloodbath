@@ -29,6 +29,21 @@ func TestEveryMemberHasASection(t *testing.T) {
 	}
 }
 
+// `<member>: {enabled: false}` keeps every member from registering, whether its section is its own or the set's.
+func TestEveryMemberTurnsOff(t *testing.T) {
+	src := yamlSource{}
+	for _, e := range standard.New().Extensions() {
+		src[e.Name()] = "enabled: false"
+	}
+	extkit.SetSectionSource(src)
+	defer extkit.SetSectionSource(nil)
+
+	app, _ := newApp(t, standard.New(), nil)
+	if on := extkit.Extensions(app); len(on) > 0 {
+		t.Fatalf("still on: %v", on)
+	}
+}
+
 // `remotes: {enabled: false}` turns remotes off on a single app, and deploy (which requires remote/v1) with it.
 func TestYAMLSwitchTurnsAMemberOff(t *testing.T) {
 	extkit.SetSectionSource(yamlSource{"remotes": "enabled: false"})

@@ -5,8 +5,9 @@ summary: "The pocketone command tree: every contract operation as a remote comma
 
 # cli.commands/v1
 
-The `pocketone` command tree. Every operation of every wire contract linked into the binary is a command under
-`remote`, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
+The `pocketone` command tree. It's the only way an extension adds commands, so an extension that's off has none. While
+something provides the `remote` command ([Remotes](../../../../remotes/README.md)), every operation of every wire
+contract linked into the binary is a command under it, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
 remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
 provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
 
@@ -31,7 +32,14 @@ A remote that doesn't offer the contract answers "this remote doesn't offer lite
 
 ## Provide
 
-Provide a command in your extension's `Register`. The same path as a generated command replaces it; a new path adds
+Provide your commands in your extension's `Register`. A cobra command goes in with the commands under it,
+their flags, aliases and help (not `PreRun` and the other run hooks):
+
+```go
+clicmdv1.Provide(app, &cobra.Command{Use: "token", Short: "Manage API tokens", ...})
+```
+
+For a command that calls a remote, provide a `Command` under `remote`; it gets the `--remote` flag. The same path as a generated command replaces it; a new path adds
 one:
 
 ```go
@@ -59,8 +67,7 @@ providers:
 ```
 
 A binary builds its tree with `clicmdv1.Mount(app, rootCmd)` once the app's contracts are sealed; the standard set
-does it in `Register`. Commands already on the tree (`remote add`, `remote whoami`) stay unless a provider replaces
-them.
+does it in `Register`.
 
 ## Extensions
 
@@ -68,7 +75,14 @@ them.
 
 | Extension | |
 |---|---|
+| [api-tokens](../../../../../ext/api-tokens/README.md) | provides |
+| [deploy](../../../../../ext/deploy/README.md) | provides |
 | [desktop](../../../../../ext/desktop/README.md) | provides |
+| [litestream](../../../../../ext/litestream/README.md) | provides |
+| [oauth-server](../../../../../ext/oauth-server/README.md) | provides |
+| [pages](../../../../../ext/pages/README.md) | provides |
+| [remotes](../../../../../ext/remotes/README.md) | provides |
+| [templates](../../../../../ext/templates/README.md) | provides |
 
 <!-- /contracts:index -->
 

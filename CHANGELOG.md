@@ -60,21 +60,30 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
   3. Remove a `wasm` section from `pocketone.yaml`; the app doesn't start with it.
   4. In Go, `set.WASM` is gone. The MCP tool `wasm_list_modules` is gone too.
+- **Commands go with their extension:** an extension turned off in `pocketone.yaml` no longer has its commands. `pages` and `litestream` used to stay, and `remote`, with everything under it, now needs [Remotes](ext/remotes/README.md) on. If a command you use is gone, turn its extension back on.
+- `pocketone docker seed` and `docker update` are there only when `pocketone.yaml` has a `docker` section, which they need anyway. Run them in the folder that has the file, or pass `--config`.
+- In Go, an extension provides its commands through [`cli.commands/v1`](ext/contracts/cli/commands/v1/README.md) instead of `app.RootCmd`: `clicmdv1.Provide(app, cmd)` in `Register`. An app that registers extensions without the standard set calls `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get their commands.
+- In Go, an extension that replaces a command another extension provides, such as `deploy` or `remote whoami`, now needs the choice in `pocketone.yaml`: `providers: {cli.commands/v1: {"remote whoami": myextension}}`. The app doesn't start without it.
+- In Go, only `cli.commands/v1` commands under `remote` get a `--remote` flag by themselves. Another command that calls a remote adds the flag in its `Flags`.
+- `vacuum: {enabled: false}` turns [Vacuum](ext/vacuum/README.md) off, **Compact now** included. It used to mean no schedule; remove the line to keep that.
 
 ### Added
 
 - [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions. To let your app's own users sign in to it at `/_/login`, name their collections in `pocketone.yaml`: `superdash: {collections: [staff]}`. `superdash: {enabled: false}` turns it off.
 - Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md). Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
+- The Desktop and Mail Trap extensions can be turned off: `desktop: {enabled: false}`, `mailtrap: {enabled: false}`.
 
 ### Changed
 
 - **No JS limits on your own app.** An app run by the `pocketone` binary has no limit on its hooks' memory, running time, `sleep()` or recursion below 40,000 calls, as with PocketBase. Before, JS stopped at 64 MiB, 5 seconds of computing or 30 seconds in all, and `sleep()` returned after 10 seconds. To keep the old limits, set `app: js_limits: {memory: 64MiB, task_time: 5s, task_wall: 30s, await_time: 15m}` in `pocketone.yaml`. Apps on an isolates host keep their limits.
 - Hooks written for PocketBase get the same sort order, error messages, `Buffer`, `require("util")` and bytes in JSON here. See [the JS engine's changes](ext/jsvm/CHANGELOG.md).
+- `enabled: false` in an extension's `pocketone.yaml` section now always means it isn't loaded. S3 Fallback, S3 Redirect and Litestream used to load and do nothing. `--litestream` and `--s3Redirect` still win over the file.
 
 ### Fixed
 
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.
 - The `pocketone` Agent Skill lists every extension and contract. It was missing 32 contracts, among them `billing/v1`, `cache/v1`, `kv/v1` and all the AI ones, and its description now names those features. Update with `/plugin marketplace update pocketone` or `npx skills update pocketone`.
+- `bulkmail: {enabled: false}`, `cache: {enabled: false}` and `llm: {enabled: false}` turn the extension off. They were accepted and ignored.
 
 ## v0.0.1-alpha.17 (2026-12-24)
 

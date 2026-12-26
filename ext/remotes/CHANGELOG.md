@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `remote`, `login`, `logout` and `link` commands.
+
 ## 0.1.2 (2026-12-24)
 
 ### Added

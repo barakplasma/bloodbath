@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- `mailtrap: {enabled: false}` in `pocketone.yaml` turns it off.
+
 ## 0.0.1 (2026-12-20)
 
 ### Fixed

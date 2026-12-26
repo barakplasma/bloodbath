@@ -4,6 +4,7 @@ import (
 	_ "embed"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 
 	pagesv1 "pocketone.dev/ext/contracts/pages/v1"
 	"pocketone.dev/ext/extkit"
@@ -31,12 +32,13 @@ func (p *Extension) Register(app core.App, _ extkit.Config) error {
 		return err
 	}
 	pagesv1.Contract.Provide(app, pages)
+	clicmdv1.Provide(app, Command())
 	return nil
 }
 
 // Contracts implements [extkit.Declarer].
 func (p *Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("pages/v1"),
+	return extkit.Contracts{Implements: extkit.IDs("pages/v1", "cli.commands/v1"),
 		WorksWith: extkit.IDs("cache/v1", "sitemapxml/v1", "llmstxt/v1", "robotstxt/v1")}
 }
 

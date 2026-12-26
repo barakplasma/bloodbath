@@ -1,8 +1,11 @@
 // Package clicmdv1 is the cli.commands/v1 contract: the `pocketone` command tree. Each command path ("remote restore
-// to") has at most one provider. Every operation of every wire contract linked into the binary is a command by
-// default, under `remote` ([Generated]); an extension replaces one by providing the same path, or adds its own:
+// to") has at most one provider. It's the only way an extension adds commands, so an extension that's off has none:
 //
 //	clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "remote rehash", Short: "...", Run: ...})
+//	clicmdv1.Provide(app, &cobra.Command{Use: "token", ...}) // a cobra command with its subcommands
+//
+// Whoever provides the `remote` command (ext/remotes) also gets a command under it for every operation of every wire
+// contract linked into the binary ([Generated]); an extension replaces one by providing the same path.
 //
 // [Mount] builds the tree once the app's contracts are sealed. Two extensions providing one path are a startup error
 // until pocketone.yaml picks one (`providers: {cli.commands/v1: {"remote rehash": rehasher}}`).
@@ -28,21 +31,54 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Command is one `pocketone` command.
+// Command is one `pocketone` command. One under `remote` also takes --remote, unless its Flags define it.
 type Command struct {
-	Path  string // the words after the binary's name: "remote litestream restore"
-	Use   string // its arguments as help shows them ("<name> <url>"); "" for none
-	Short string
-	Long  string
-	Args  cobra.PositionalArgs // nil: any
-	Flags func(fs *pflag.FlagSet)
-	Run   func(c *Ctx, args []string) error
+	Path    string // the words after the binary's name: "remote litestream restore"
+	Use     string // its arguments as help shows them ("<name> <url>"); "" for none
+	Aliases []string
+	Short   string
+	Long    string
+	Example string
+	Hidden  bool                 // left out of help and the reference
+	Args    cobra.PositionalArgs // nil: any
+	Flags   func(fs *pflag.FlagSet)
+	Run     func(c *Ctx, args []string) error // nil: a group, which only holds the commands under it
 
-	contract extkit.ContractID // a generated command: the contract whose operation it calls
+	source   string // who answers it (CommandRef.Source); "" to tell from Run
+	noRemote bool   // a cobra command: it has the flags it needs
 }
 
 // Contract is cli.commands/v1, keyed by command path.
 var Contract = extkit.NewKeyedContract[Command]("cli.commands/v1", func(c Command) string { return c.Path })
+
+// Provide provides each cobra command and the commands under it, one [Command] per path. Call it from an extension's
+// Register. It keeps their names, aliases, help, arguments, flags (persistent ones too), Hidden and Run (or RunE). Other cobra
+// fields, such as PreRun and PersistentPreRun, are ignored.
+func Provide(app core.App, cmds ...*cobra.Command) {
+	for _, c := range cmds {
+		provide(app, "", c)
+	}
+}
+
+func provide(app core.App, parent string, c *cobra.Command) {
+	name, use, _ := strings.Cut(c.Use, " ")
+	cmd := Command{Path: strings.TrimSpace(parent + " " + name), Use: use, Aliases: c.Aliases, Short: c.Short, Long: c.Long,
+		Example: c.Example, Hidden: c.Hidden, Args: c.Args, Flags: func(fs *pflag.FlagSet) {
+			fs.AddFlagSet(c.Flags())
+			fs.AddFlagSet(c.PersistentFlags())
+			fs.AddFlagSet(c.InheritedFlags())
+		},
+		source: commandSource(c), noRemote: true}
+	if c.RunE != nil {
+		cmd.Run = func(x *Ctx, args []string) error { return c.RunE(x.Cmd, args) }
+	} else if c.Run != nil {
+		cmd.Run = func(x *Ctx, args []string) error { c.Run(x.Cmd, args); return nil }
+	}
+	Contract.Provide(app, cmd)
+	for _, sub := range c.Commands() {
+		provide(app, cmd.Path, sub)
+	}
+}
 
 // Ctx is a running command.
 type Ctx struct {
@@ -129,11 +165,11 @@ func Generated() []Command {
 func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 	fields := inputFields(op.In)
 	return Command{
-		contract: id,
-		Path:     PathOf(id, op.Name),
-		Short:    firstSentence(op.Desc) + " (" + string(id) + ")",
-		Long:     op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " on the remote (" + scopeNote(op) + ").",
-		Args:     cobra.NoArgs,
+		source: "contract:" + string(id),
+		Path:   PathOf(id, op.Name),
+		Short:  firstSentence(op.Desc) + " (" + string(id) + ")",
+		Long:   op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " on the remote (" + scopeNote(op) + ").",
+		Args:   cobra.NoArgs,
 		Flags: func(fs *pflag.FlagSet) {
 			for _, f := range fields {
 				f.define(fs)
@@ -426,8 +462,8 @@ func parseTime(s string) (time.Time, error) {
 // --- the tree --------------------------------------------------------------------------------------------------
 
 // Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its
-// path), then the generated ones nothing provides and root doesn't already have. Call it once app's contracts are
-// sealed (after the standard set's Register, or extkit.Setup).
+// path), then, when something provides the `remote` command, the generated ones nothing provides. Call it once app's
+// contracts are sealed (after extkit.Setup; the standard set's Register does it).
 func Mount(app core.App, root *cobra.Command) {
 	provided := map[string]Command{}
 	for _, c := range Contract.All(app) {
@@ -448,18 +484,19 @@ func Mount(app core.App, root *cobra.Command) {
 	for _, p := range paths {
 		attach(root, provided[p], true, groups)
 	}
-	for _, g := range Generated() {
-		if _, ok := provided[g.Path]; ok {
-			continue
+	if _, ok := provided["remote"]; ok {
+		for _, g := range Generated() {
+			if _, ok := provided[g.Path]; !ok {
+				attach(root, g, false, groups)
+			}
 		}
-		attach(root, g, false, groups)
 	}
 	root.AddCommand(referenceCommand(app, root))
 }
 
 func attach(root *cobra.Command, c Command, replace bool, groups map[string]string) {
 	words := strings.Fields(c.Path)
-	if len(words) == 0 || c.Run == nil {
+	if len(words) == 0 {
 		return
 	}
 	parent := root
@@ -476,22 +513,34 @@ func attach(root *cobra.Command, c Command, replace bool, groups map[string]stri
 		parent = next
 	}
 	leaf := words[len(words)-1]
+	var under []*cobra.Command // the commands already under it
 	if old := child(parent, leaf); old != nil {
 		if !replace {
 			return // a hand-written command already answers here
 		}
 		parent.RemoveCommand(old)
+		under = old.Commands()
+		old.RemoveCommand(under...)
 	}
 	use := leaf
 	if c.Use != "" {
 		use += " " + c.Use
 	}
-	run := c.Run
-	cmd := &cobra.Command{Use: use, Short: c.Short, Long: c.Long, Args: c.Args, SilenceUsage: true,
-		Annotations: map[string]string{annSource: sourceOf(c.Run)}}
-	if c.contract != "" {
-		cmd.Annotations[annSource] = "contract:" + string(c.contract)
+	cmd := &cobra.Command{Use: use, Aliases: c.Aliases, Short: c.Short, Long: c.Long, Example: c.Example, Hidden: c.Hidden, Args: c.Args, SilenceUsage: true}
+	cmd.AddCommand(under...)
+	if c.Flags != nil {
+		c.Flags(cmd.Flags())
 	}
+	parent.AddCommand(cmd)
+	run := c.Run
+	if run == nil {
+		return
+	}
+	source := c.source
+	if source == "" {
+		source = sourceOf(run)
+	}
+	cmd.Annotations = map[string]string{annSource: source}
 	cmd.RunE = func(cc *cobra.Command, args []string) error {
 		ctx := cc.Context()
 		if ctx == nil {
@@ -499,13 +548,9 @@ func attach(root *cobra.Command, c Command, replace bool, groups map[string]stri
 		}
 		return run(&Ctx{Context: ctx, Cmd: cc, Out: cc.OutOrStdout()}, args)
 	}
-	if c.Flags != nil {
-		c.Flags(cmd.Flags())
-	}
-	if cmd.Flags().Lookup("remote") == nil {
+	if words[0] == "remote" && !c.noRemote && cmd.Flags().Lookup("remote") == nil {
 		cmd.Flags().StringP("remote", "r", "", "the remote (a name or URL); default: the project's default remote")
 	}
-	parent.AddCommand(cmd)
 }
 
 func child(parent *cobra.Command, name string) *cobra.Command {

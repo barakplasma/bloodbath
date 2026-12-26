@@ -3,8 +3,8 @@ package remotes
 import (
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
 
-	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	remotev1 "pocketone.dev/ext/contracts/remote/v1"
 )
 
@@ -25,15 +25,11 @@ func MustRegister(app core.App, cfg Config) {
 	}
 }
 
-// Register provides remote/v1 on app (whoami at /api/_c/remote/v1, status, restart, logs) and, on a
-// *pocketbase.PocketBase, adds the remote, login, logout and link commands.
+// Register provides remote/v1 on app (whoami at /api/_c/remote/v1, status, restart, logs) and the
+// remote, login, logout and link commands (cli.commands/v1).
 func Register(app core.App, cfg Config) error {
 	// remote/v1 (whoami at /api/_c/remote/v1, status, restart, logs); the contracts' seal mounts its routes
 	remotev1.Contract.ProvideDefault(app, &remote{app: app, restart: cfg.Restart})
-	if pb, ok := app.(*pocketbase.PocketBase); ok {
-		for _, c := range Commands() {
-			pb.RootCmd.AddCommand(c)
-		}
-	}
+	clicmdv1.Provide(app, Commands()...)
 	return nil
 }

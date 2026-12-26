@@ -17,6 +17,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Changed
 
 - `Set.Register` and `Set.NewApp` run the app's JS with no time, memory or recursion limits, except those set in `jsvm.Config.VM`: the app is the only one in its process. Isolate hosts keep limits on every app.
+- `enabled: false` in a member's own section keeps it from being registered, for every member. `standard.ConfiguredSwitches` reads it for extras too, from the section named after the extension.
+- The `extensions` and `cache` commands are there only while some extension is on.
 
 ## 0.1.5 (2026-12-24)
 

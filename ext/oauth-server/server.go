@@ -30,11 +30,11 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	oauthv1 "pocketone.dev/ext/contracts/oauth/v1"
 )
@@ -221,9 +221,7 @@ func Register(app core.App, cfg Config) (*Server, error) {
 			app.Logger().Warn("oauth-server: cleanup", "error", err)
 		}
 	})
-	if pb, ok := app.(*pocketbase.PocketBase); ok {
-		pb.RootCmd.AddCommand(NewOAuthCommand(s))
-	}
+	clicmdv1.Provide(app, NewOAuthCommand(s))
 	return s, nil
 }
 

@@ -13,8 +13,8 @@ import (
 	"slices"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 )
 
 // Scopes the server registers with the tokens extension.
@@ -65,14 +65,10 @@ func MustRegister(app core.App, cfg Config) *API {
 }
 
 // Register adds the deploy API to a single app (its own files, auth by API tokens with the deploy scope or a
-// superuser JWT, history in _deploy_deploys, logs from the app's _logs) and, on a *pocketbase.PocketBase, the client
-// commands deploy, dev, pull, logs and restart. It returns nil API when cfg.DisableServer.
+// superuser JWT, history in _deploy_deploys, logs from the app's _logs) and the client commands
+// clone, deploy, dev, pull, logs and restart (cli.commands/v1). It returns nil API when cfg.DisableServer.
 func Register(app core.App, cfg Config) (*API, error) {
-	if pb, ok := app.(*pocketbase.PocketBase); ok {
-		for _, c := range Commands() {
-			pb.RootCmd.AddCommand(c)
-		}
-	}
+	clicmdv1.Provide(app, Commands()...)
 	if cfg.DisableServer {
 		return nil, nil
 	}

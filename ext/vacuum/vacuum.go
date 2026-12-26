@@ -35,7 +35,7 @@ const Name = "vacuum"
 //	  enabled: true
 //	  every: 168h
 type Config struct {
-	Enabled bool   `yaml:"enabled" doc:"Compact the databases on a schedule, until the app's admins change it in Settings."`
+	Enabled *bool  `yaml:"enabled" doc:"true compacts the databases on a schedule, until the app's admins change it in Settings. Unset, the admins turn it on there. false turns the extension off."`
 	Every   string `yaml:"every" doc:"How often, e.g. 24h or 168h (weekly)."`
 }
 
@@ -70,7 +70,7 @@ func LoadSettings(app core.App) (Settings, error) {
 	err := app.DB().NewQuery("SELECT value FROM {{_params}} WHERE id = {:id}").Bind(dbx.Params{"id": settingsParam}).Row(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		c, _ := Section.Get()
-		return Settings{Enabled: c.Enabled, Every: c.Every}, nil
+		return Settings{Enabled: c.Enabled != nil && *c.Enabled, Every: c.Every}, nil
 	}
 	if err != nil {
 		return Settings{}, err

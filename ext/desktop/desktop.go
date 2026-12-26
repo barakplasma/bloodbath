@@ -25,6 +25,8 @@ type Config struct {
 	Width  int    `yaml:"width" doc:"The window's starting width. Default: 1024."`
 	Height int    `yaml:"height" doc:"The window's starting height. Default: 768."`
 
+	Enabled *bool `yaml:"enabled" doc:"On unless false. Off, there are no desktop commands."`
+
 	// Sign signs the builds for each platform it names, after every build (--no-sign skips it).
 	Sign SignConfig `yaml:"sign" doc:"Signing for each platform; a build signs the platforms named here (--no-sign skips it). Secrets can be $VAR references to the .env."`
 }
@@ -71,6 +73,7 @@ func (*Extension) Contracts() extkit.Contracts {
 
 // Register implements extkit.Extension.
 func (*Extension) Register(app core.App, _ extkit.Config) error {
+	clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "desktop", Short: "Builds this folder's app as a native desktop app"})
 	clicmdv1.Contract.Provide(app, clicmdv1.Command{
 		Path:  "desktop build",
 		Short: "Build this folder's app as a native desktop app (this platform; --all for every platform)",

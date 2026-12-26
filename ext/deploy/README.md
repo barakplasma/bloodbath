@@ -37,6 +37,7 @@ extkit.Setup(app, []extkit.Extension{
 	remotes.New(remotes.Config{}), // remote/v1 (whoami, restart, logs), login
 	deploy.NewExtension(deploy.Config{}), // deploy/v1 + deploy/dev/pull/logs/restart commands
 }, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the commands
 app.Start()
 ```
 
@@ -249,6 +250,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/deploy"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
@@ -268,6 +270,7 @@ func main() {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd)      // the deploy, remote and login commands; the standard set does this for pocketone
 	jsvm.MustRegister(app, jsvm.Config{}) // deployed pb_hooks and pb_migrations
 
 	if err := app.Start(); err != nil {

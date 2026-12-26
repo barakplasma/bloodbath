@@ -67,6 +67,10 @@ func loadBinary(root string) ([]section, *reference, error) {
 	if err := ask("[", &secs, "config", "--json"); err != nil {
 		return nil, nil, err
 	}
+	// commands that are there only when pocketone.yaml sets their part up belong in the reference too
+	if err := os.WriteFile(filepath.Join(tmp, "pocketone.yaml"), []byte("docker: {binaries: ./bin}\n"), 0o644); err != nil {
+		return nil, nil, err
+	}
 	ref := &reference{}
 	if err := ask("{", ref, "reference"); err != nil {
 		return nil, nil, err

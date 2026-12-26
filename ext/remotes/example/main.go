@@ -14,6 +14,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
@@ -32,6 +33,7 @@ func main() {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd) // the remote, login, logout and link commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

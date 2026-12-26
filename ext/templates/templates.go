@@ -14,10 +14,10 @@ import (
 	"sort"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
@@ -45,16 +45,14 @@ func (x *Extension) Name() string { return Name }
 
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("templates/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("templates/v1", "cli.commands/v1")}
 }
 
-// Register implements [extkit.Extension]: it provides templates/v1 and adds `pocketone templates`.
+// Register implements [extkit.Extension]: it provides templates/v1 and the `pocketone template` command.
 func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	p := &provider{app: app, dir: x.cfg.Dir}
 	templatesv1.Contract.Provide(app, p)
-	if pb, ok := app.(*pocketbase.PocketBase); ok {
-		pb.RootCmd.AddCommand(NewCommand(p))
-	}
+	clicmdv1.Provide(app, NewCommand(p))
 	return nil
 }
 

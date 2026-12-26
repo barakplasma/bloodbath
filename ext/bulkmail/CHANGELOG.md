@@ -28,6 +28,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - A preview or test of a campaign uses its variables as they are now. For a while after an edit it could show an SQL variable's old value.
 - Saving Bulk Mail's settings while a transaction called `$bulkmail.send` could leave both waiting forever.
+- `bulkmail: {enabled: false}` in `pocketone.yaml` turns it off. It was accepted and ignored.
 
 ## 0.2.0 (2026-12-24)
 

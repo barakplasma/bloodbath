@@ -9,13 +9,19 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"pocketone.dev/ext/desktop"
 	"pocketone.dev/ext/extkit/modetest"
+	"pocketone.dev/ext/mailtrap"
+	"pocketone.dev/ext/standard"
+	"pocketone.dev/ext/vacuum"
 )
 
 // serveOne runs body on one single app configured by in.
@@ -282,6 +288,57 @@ func TestProductionMode(t *testing.T) {
 			t.Fatalf("mail trap answers in production mode: %d", res.StatusCode)
 		}
 	})
+}
+
+// The commands an extension adds are there only while it's on: with every extension off, only the program's own are.
+func TestCommandsFollowExtensions(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	list := func(yaml string) []string {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "pocketone.yaml"), []byte(yaml), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, err := modetest.Command(ctx, t, dir, modetest.Env(t), "--help").CombinedOutput()
+		if err != nil {
+			t.Fatalf("--help: %v\n%s", err, out)
+		}
+		_, cmds, _ := strings.Cut(string(out), "Available Commands:\n")
+		cmds, _, _ = strings.Cut(cmds, "\n\n")
+		var names []string
+		for _, l := range strings.Split(cmds, "\n") {
+			names = append(names, strings.Fields(l)[0])
+		}
+		return names
+	}
+	off := ""
+	for _, e := range append(standard.New().Extensions(), vacuum.New(), mailtrap.New(), desktop.New()) {
+		off += e.Name() + ": {enabled: false}\n"
+	}
+	if got, want := list(off), []string{"check", "config", "migrate", "serve", "superuser", "upgrade"}; !slices.Equal(got, want) {
+		t.Errorf("every extension off: commands %v, want %v", got, want)
+	}
+	all := list("{}\n")
+	for name, cmds := range map[string][]string{
+		"api-tokens": {"token", "oauth"}, // the OAuth server requires API tokens
+		"deploy":     {"clone", "deploy", "dev", "logs", "pull", "restart"},
+		"desktop":    {"desktop"},
+		"litestream": {"litestream"},
+		"pages":      {"pages"},
+		"remotes":    {"clone", "deploy", "dev", "link", "login", "logout", "logs", "pull", "remote", "restart"}, // deploy requires remote/v1
+		"templates":  {"template"},
+	} {
+		want := slices.DeleteFunc(slices.Clone(all), func(c string) bool { return slices.Contains(cmds, c) })
+		if len(want) != len(all)-len(cmds) {
+			t.Errorf("with everything on, %v lacks some of %v", all, cmds)
+		}
+		if got := list(name + ": {enabled: false}\n"); !slices.Equal(got, want) {
+			t.Errorf("%s off: commands %v, want %v", name, got, want)
+		}
+	}
+	if slices.Contains(all, "docker") || !slices.Contains(list("docker: {binaries: ./bin}\n"), "docker") {
+		t.Error("docker is there only with a docker section")
+	}
 }
 
 // Flags are on the commands that read them: the root lists only --config and --env-file, serve lists the serve and

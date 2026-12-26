@@ -13,7 +13,7 @@ import (
 func runPages(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	root := &cobra.Command{Use: "pocketbase", SilenceUsage: true, SilenceErrors: true}
-	RegisterCommand(root)
+	root.AddCommand(Command())
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)

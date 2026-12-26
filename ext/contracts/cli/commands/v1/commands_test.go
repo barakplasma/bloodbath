@@ -3,6 +3,8 @@ package clicmdv1_test
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"io"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -53,6 +55,12 @@ func (e *ext) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
+// commands is an extension that provides cobra commands.
+func commands(name string, cmds ...*cobra.Command) *ext {
+	return &ext{name: name, decl: extkit.Contracts{Implements: extkit.IDs("cli.commands/v1")},
+		register: func(app core.App) { clicmdv1.Provide(app, cmds...) }}
+}
+
 type deployer struct{}
 
 func (deployer) Manifest(context.Context, extkit.Auth) (examplev1.Manifest, error) {
@@ -94,12 +102,11 @@ func TestMountBuildsTheTree(t *testing.T) {
 			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "remote rehash", Short: "rehash everything",
 				Run: func(*clicmdv1.Ctx, []string) error { ran = "rehash"; return nil }})
 		}}
-	app := newApp(t, rehasher)
 	root := &cobra.Command{Use: "pocketone"}
 	whoami := &cobra.Command{Use: "whoami", Short: "hand-written", Run: func(*cobra.Command, []string) {}}
 	remote := &cobra.Command{Use: "remote"}
 	remote.AddCommand(whoami)
-	root.AddCommand(remote)
+	app := newApp(t, rehasher, commands("remotes", remote))
 	clicmdv1.Mount(app, root)
 
 	for _, p := range []string{"remote example manifest", "remote litestream status", "remote litestream restore",
@@ -161,7 +168,8 @@ func TestGeneratedCommandCallsTheRemote(t *testing.T) {
 	t.Setenv(remoteclient.EnvVar("TOKEN"), tok)
 	t.Chdir(t.TempDir()) // no project: --remote names the URL
 
-	cli := newApp(t) // the developer's process: no providers, just the linked contracts
+	// the developer's process: the remote command and the linked contracts, no providers
+	cli := newApp(t, commands("remotes", &cobra.Command{Use: "remote"}))
 	run := func(args ...string) (string, error) {
 		root := &cobra.Command{Use: "pocketone", SilenceErrors: true}
 		clicmdv1.Mount(cli, root)
@@ -183,5 +191,56 @@ func TestGeneratedCommandCallsTheRemote(t *testing.T) {
 	_, err = run("remote", "litestream", "status", "--remote", srv.URL)
 	if err == nil || !strings.Contains(err.Error(), "doesn't offer litestream/v1") {
 		t.Fatalf("missing contract: %v", err)
+	}
+}
+
+// With nothing providing the remote command there are no generated commands.
+func TestNoRemoteNoGeneratedCommands(t *testing.T) {
+	root := &cobra.Command{Use: "pocketone"}
+	clicmdv1.Mount(newApp(t), root)
+	for _, c := range root.Commands() {
+		if !c.Hidden {
+			t.Errorf("%q is listed", c.Name())
+		}
+	}
+}
+
+// A cobra command keeps its subcommands, aliases, help, arguments and flags, and gets no --remote of its own.
+func TestProvideCobraCommands(t *testing.T) {
+	var got string
+	add := &cobra.Command{Use: "add <name>", Aliases: []string{"new"}, Example: "things add x", Args: cobra.ExactArgs(1),
+		RunE: func(c *cobra.Command, args []string) error {
+			size, _ := c.Flags().GetInt("size")
+			got = fmt.Sprintf("%s %d", args[0], size)
+			return nil
+		}}
+	add.Flags().Int("size", 0, "")
+	_ = add.MarkFlagRequired("size")
+	things := &cobra.Command{Use: "things", Short: "Manages things"}
+	db := things.PersistentFlags().String("db", "", "")
+	things.AddCommand(add, &cobra.Command{Use: "debug", Hidden: true, Run: func(*cobra.Command, []string) {}})
+
+	root := &cobra.Command{Use: "pocketone", SilenceErrors: true}
+	root.SetOut(io.Discard)
+	clicmdv1.Mount(newApp(t, commands("things", things)), root)
+	if c := find(root, "things"); c == nil || c.Short != "Manages things" || c.Runnable() {
+		t.Fatalf("things: %+v", c)
+	}
+	c := find(root, "things new")
+	if c == nil || c.Use != "add <name>" || c.Example != "things add x" || c.Flags().Lookup("remote") != nil {
+		t.Fatalf("things add: %+v", c)
+	}
+	run := func(args ...string) error { root.SetArgs(args); return root.Execute() }
+	if err := run("things", "add", "a"); err == nil || !strings.Contains(err.Error(), `"size" not set`) {
+		t.Fatalf("a required flag left out: %v", err)
+	}
+	if err := run("things", "add", "--size", "3"); err == nil {
+		t.Fatal("ran without its argument")
+	}
+	if err := run("things", "add", "a", "--size", "3", "--db", "x"); err != nil || got != "a 3" || *db != "x" {
+		t.Fatalf("add: %v, got %q, db %q", err, got, *db)
+	}
+	if c := find(root, "things debug"); c == nil || !c.Hidden {
+		t.Fatalf("a hidden command: %+v", c)
 	}
 }

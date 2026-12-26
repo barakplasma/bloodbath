@@ -27,10 +27,10 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 )
 
 // Prefix starts every token secret, so secret scanners can find leaked ones.
@@ -85,7 +85,7 @@ func MustRegister(app core.App, cfg Config) *Tokens {
 }
 
 // Register adds API tokens to app: the _api_tokens_tokens collection (on bootstrap), the bearer middleware and
-// routes (on serve), and on a *pocketbase.PocketBase the `token` command. Call it before app.Start(), or
+// routes (on serve), and the `token` command (cli.commands/v1). Call it before app.Start(), or
 // from an extension's Register (as [Extension] does).
 func Register(app core.App, cfg Config) (*Tokens, error) {
 	if cfg.Now == nil {
@@ -149,9 +149,7 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 		}
 	})
 
-	if pb, ok := app.(*pocketbase.PocketBase); ok {
-		pb.RootCmd.AddCommand(NewCommand(t))
-	}
+	clicmdv1.Provide(app, NewCommand(t))
 	return t, nil
 }
 

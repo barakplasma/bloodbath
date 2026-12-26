@@ -34,7 +34,8 @@ vacuum:
   every: 168h   # weekly; at least 1h
 ```
 
-Without either, it's off.
+Without either, there's no schedule, and **Compact now** still works. `enabled: false` turns the whole extension off,
+with its dashboard page.
 
 ## Use
 

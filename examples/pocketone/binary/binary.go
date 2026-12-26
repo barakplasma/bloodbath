@@ -108,10 +108,10 @@ func Main(o Options) {
 	app.RootCmd.AddCommand(config.NewCommand(func() config.Options { return cfgOpts }))
 	// `check [folder]`: what won't work when an app moves to PocketOne and the newest PocketBase
 	app.RootCmd.AddCommand(check.NewCommand(app.RootCmd.Name() + " " + o.Version))
-	app.RootCmd.AddCommand(docker.NewCommand(func() (docker.SectionConfig, func(string) string) {
-		sc, _ := docker.Section.Get()
-		return sc, cfg.ResolvePath
-	}))
+	// `docker seed|update`: a Docker host's release binaries, with a `docker` section in pocketone.yaml
+	if sc, found := docker.Section.Get(); found {
+		app.RootCmd.AddCommand(docker.NewCommand(func() (docker.SectionConfig, func(string) string) { return sc, cfg.ResolvePath }))
+	}
 
 	// The standard set: every PocketOne app's extensions (settings, tokens with its OAuth server, remotes, mcp, pages,
 	// storage (s3-fallback), s3redirect, litestream, bulkmail, deploy, wasm, uicache). The flags below reconfigure members; extras are added after them.
@@ -122,7 +122,9 @@ func Main(o Options) {
 	set.Add(desktop.New())                         // `pocketone desktop build`: this folder's app as a native desktop app
 	// `mothership: { serve: true }`: this app is a fleet's control plane (edges and instances collections, and the
 	// instance.watch/v1 stream edges follow); off otherwise
-	set.Add(mothership.NewSchema(), mothership.NewServer())
+	if m, _ := mothership.Section.Get(); m.Serve {
+		set.Add(mothership.NewSchema(), mothership.NewServer())
+	}
 
 	// ---------------------------------------------------------------
 	// Flags: each lives on the commands that read it (flags.go). The app flags go on every command that opens this
@@ -308,11 +310,23 @@ func Main(o Options) {
 		}
 	}
 	// Auto TLS: off unless --autotls; then CertMagic serves the HTTPS certificates of `serve <domain>`
-	set.Add(autotls.NewApp(autoTLSConfig))
+	if autoTLS {
+		set.Add(autotls.NewApp(autoTLSConfig))
+	}
 
 	// members configured from the flags above
 	set.Pages = pages.New(pages.Config{Dir: pagesDir}) // serves pb_pages when the folder exists
 	// S3 redirects: with S3 file storage on, downloads redirect to a signed bucket URL after the access check
+	// the flags win over `enabled` in pocketone.yaml
+	set.Switches = func(name string) extkit.Config {
+		switch name {
+		case s3redirect.Name:
+			return extkit.Config{{"enabled": s3Redirect}}
+		case litestream.Name:
+			return extkit.Config{{"enabled": litestreamEnabled}}
+		}
+		return standard.ConfiguredSwitches(name)
+	}
 	set.S3Redirect = s3redirect.New(s3redirect.Config{Enabled: &s3Redirect, TTL: s3RedirectTTL})
 	// point-in-time restore: on by default (--litestream=false turns it off); history in pb_data/litestream/, restore from
 	// Backups → Point-in-time restore or `pocketone litestream restore`
@@ -331,8 +345,6 @@ func Main(o Options) {
 	if err := registerSet(app, set, jsEngine, jsCfg); err != nil {
 		log.Fatal(err)
 	}
-	pages.RegisterCommand(app.RootCmd)                  // `pocketone pages create <name> [--starter kit]`, `pocketone pages starters`
-	app.RootCmd.AddCommand(set.Litestream.Command(app)) // `pocketone litestream status|restore`
 
 	// migrate command (with js templates)
 	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{

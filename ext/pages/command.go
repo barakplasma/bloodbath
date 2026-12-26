@@ -112,11 +112,8 @@ func Create(dir, kit string) error {
 	})
 }
 
-// RegisterCommand adds `pages create` and `pages starters` to a PocketBase root command:
-//
-//	app := pocketbase.New()
-//	pages.RegisterCommand(app.RootCmd)
-func RegisterCommand(rootCmd *cobra.Command) {
+// Command is `pages create` and `pages starters`.
+func Command() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pages",
 		Short: "Pages: create an app from a starter kit",
@@ -167,5 +164,5 @@ func RegisterCommand(rootCmd *cobra.Command) {
 	}
 
 	cmd.AddCommand(create, starters)
-	rootCmd.AddCommand(cmd)
+	return cmd
 }

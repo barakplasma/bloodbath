@@ -10,12 +10,13 @@ package main
 
 import (
 	"log"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/oauth-server"
 )
 
@@ -23,12 +24,14 @@ func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
-	// the access tokens the server issues are API tokens: register API tokens first
-	extkit.MustRegister(app, kv.New())
-	apitokens.MustRegister(app, apitokens.Config{})
-	oauthserver.MustRegister(app, oauthserver.Config{
+	// the access tokens the server issues are API tokens, and its key is in the Key-Value Store
+	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{
 		Branding: oauthserver.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},
-	})
+	})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	clicmdv1.Mount(app, app.RootCmd) // the oauth and token commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

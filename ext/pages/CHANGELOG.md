@@ -7,11 +7,19 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- In Go, `pages.RegisterCommand` is gone. Register `pages.New` with `extkit.Setup`, then call `clicmdv1.Mount(app, app.RootCmd)` for the `pages` commands.
+
 ### Added
 
 - Page code can `require()` a `.wasm` file: `require('markdown.wasm').run(text)` runs a WASI program ([WebAssembly](../jsvm/docs/webassembly/index.md)).
 - `ctx.pb()` sends uploaded files: `ctx.pb().collection('posts').create({ title, photo: ctx.req.files('photo') })`. A list can have the names of saved files and new files together.
 - For extensions: [`pages/v1`](../contracts/pages/v1/README.md) serves another site made of Pages files, joined from folders built into extensions and one in `pb_pages`. [Superdash](../superdash/README.md) uses it.
+
+### Changed
+
+- The `pages` commands are there only while Pages is on.
 
 ### Fixed
 

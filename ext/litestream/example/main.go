@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/litestream"
 )
 
@@ -25,6 +27,10 @@ func main() {
 		Retention: 72 * time.Hour, // on by default; Enabled: false turns it off
 		// Bucket: &litestream.Bucket{Endpoint: "...", Bucket: "...", Region: "auto", AccessKey: "...", Secret: "...", Label: "EU"},
 	})
+	if _, err := extkit.Setup(app, nil, nil, nil); err != nil { // closes registration, so it comes last
+		log.Fatal(err)
+	}
+	clicmdv1.Mount(app, app.RootCmd) // the litestream command; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
