@@ -58,7 +58,7 @@ fields they cover.
 - **Turn one off:** on a single app, `enabled: false` in its `pocketone.yaml` section (`api-tokens: {enabled: false}`);
   for every instance under Pocker, in its `pocker: isolate_config:` section, and for one instance, in its
   `extensions.<name>`. Extensions that require it turn off too, and
-  say why. cache, storage (s3-fallback), s3redirect and litestream read `enabled` in their own sections: off, they stay registered and do nothing.
+  say why. An extension that's off isn't registered, so its commands, routes and hooks aren't there.
 - **Keep one off in code:** a binary whose own code does what a member does sets `set.Switches`, which `Register`
   reads each member's `enabled` from (nil: `standard.ConfiguredSwitches`, the `pocketone.yaml` sections). Wrap it:
   `if name == "bulkmail" { return extkit.Config{{"enabled": false}} }; return standard.ConfiguredSwitches(name)`.

@@ -6102,7 +6102,7 @@ From [Deploy](https://pocketone.dev/docs/extensions/deploy).
 
 ## pocketone desktop
 
-Commands under desktop
+Builds this folder's app as a native desktop app
 
 From [Desktop](https://pocketone.dev/docs/extensions/desktop).
 
@@ -6134,7 +6134,6 @@ nothing else and works offline once the image is here). --local builds with your
 | `--local` | bool | – | build with your own Go instead of the build image |
 | `--no-sign` | bool | – | skip pocketone.yaml's desktop.sign section (builds stay signed ad hoc) |
 | `--out` | string | `dist` | the folder the apps are written to |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | a PocketOne checkout: `--local` builds against it; a development pocketone builds its image from it (default $P1\_SOURCE, else the checkout this folder is in) |
 | `--target` | stringSlice | – | platforms to build, as os/arch (darwin/arm64,windows/amd64,...) |
 
@@ -6153,7 +6152,6 @@ publishes it as ghcr.io/pocketonehq/pocketone-build:v&lt;version&gt;; a developm
 
 | Flag | Type | Default | |
 |---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | the PocketOne checkout (default $P1\_SOURCE, else the one this folder is in) |
 | `--tag` | string | `pocketone-build:dev` | the image's tag |
 
@@ -6169,7 +6167,6 @@ pocketone desktop prepare <dir>
 
 | Flag | Type | Default | |
 |---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | the PocketOne source tree |
 
 From [Desktop](https://pocketone.dev/docs/extensions/desktop).
@@ -9043,6 +9040,7 @@ Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
+| `enabled` | bool |  | On unless false. |
 | `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
 
 Owned by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail).
@@ -9088,6 +9086,7 @@ How `pocketone desktop build` names and sizes the desktop app built from this fo
 | `id` | string |  | Reverse-DNS app id (dev.example.notes): names the app's data folder on each user's machine and its single-instance lock. Default: app.pocketone.<name>. |
 | `width` | int |  | The window's starting width. Default: 1024. |
 | `height` | int |  | The window's starting height. Default: 768. |
+| `enabled` | bool |  | On unless false. Off, there are no desktop commands. |
 | `sign.macos.identity` | string |  | The signing identity in your keychain, as security find-identity -v -p codesigning shows it: Developer ID Application: Your Name (TEAMID). |
 | `sign.macos.notary_profile` | string |  | The notarytool keychain profile (xcrun notarytool store-credentials <profile>). Set: each DMG is notarized and stapled. Empty: signed, not notarized. |
 | `sign.windows.command` | string |  | The command that signs one executable in place; {file} is its path. signtool on Windows, osslsigncode anywhere, or your signing service's tool. |
@@ -9232,6 +9231,16 @@ Turns the llms-txt extension off on a single app (`enabled: false`). On a multis
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
 Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
+#### `mailtrap:`
+
+Turns the dev mail trap off on a single app (`enabled: false`).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false (it only acts in dev mode with SMTP off). |
+
+Owned by [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap).
 
 #### `mcp:`
 
@@ -9486,7 +9495,7 @@ Defaults for compacting the app's SQLite databases (VACUUM): on or off, and how 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | Compact the databases on a schedule, until the app's admins change it in Settings. |
+| `enabled` | bool |  | true compacts the databases on a schedule, until the app's admins change it in Settings. Unset, the admins turn it on there. false turns the extension off. |
 | `every` | string | `168h` | How often, e.g. 24h or 168h (weekly). |
 
 Owned by [Vacuum](https://pocketone.dev/docs/extensions/vacuum).
@@ -9623,7 +9632,7 @@ Every extension has its own README (its page in the catalogue), a version, a cha
     enabled: false
   ```
 
-  Extensions that require it turn off too, and the startup lines say why.
+  Its commands, pages and API go with it. Extensions that require it turn off too, and the startup lines say why.
 - **Community extensions** are added to a custom build in Go: `set.Add(myextension.New(...))` on the standard set.
 - **On a multisite host**, each instance's `extensions.<name>` settings sit over the defaults, and `enabled: false`
   keeps an extension from running for that instance.
@@ -10002,7 +10011,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | wire | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | wire | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
 | [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | internal | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
-| [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
+| [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | api-tokens, deploy, desktop, litestream, oauth-server, pages, remotes, templates |  |  | @benallfree |
 | [`deploy/v1`](https://pocketone.dev/docs/contracts/deploy/v1) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
 | [`gate/v1`](https://pocketone.dev/docs/contracts/gate/v1) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
 | [`http.wrap/v1`](https://pocketone.dev/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |
@@ -14449,8 +14458,9 @@ Source: https://pocketone.dev/docs/contracts/cli.commands/v1
 
 # cli.commands/v1
 
-The `pocketone` command tree. Every operation of every wire contract linked into the binary is a command under
-`remote`, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
+The `pocketone` command tree. It's the only way an extension adds commands, so an extension that's off has none. While
+something provides the `remote` command ([Remotes](https://pocketone.dev/docs/extensions/remotes)), every operation of every wire
+contract linked into the binary is a command under it, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
 remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
 provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
 
@@ -14475,7 +14485,14 @@ A remote that doesn't offer the contract answers "this remote doesn't offer lite
 
 ## Provide
 
-Provide a command in your extension's `Register`. The same path as a generated command replaces it; a new path adds
+Provide your commands in your extension's `Register`. A cobra command goes in with the commands under it,
+their flags, aliases and help (not `PreRun` and the other run hooks):
+
+```go
+clicmdv1.Provide(app, &cobra.Command{Use: "token", Short: "Manage API tokens", ...})
+```
+
+For a command that calls a remote, provide a `Command` under `remote`; it gets the `--remote` flag. The same path as a generated command replaces it; a new path adds
 one:
 
 ```go
@@ -14503,8 +14520,7 @@ providers:
 ```
 
 A binary builds its tree with `clicmdv1.Mount(app, rootCmd)` once the app's contracts are sealed; the standard set
-does it in `Register`. Commands already on the tree (`remote add`, `remote whoami`) stay unless a provider replaces
-them.
+does it in `Register`.
 
 ## Extensions
 
@@ -14512,7 +14528,14 @@ them.
 
 | Extension | |
 |---|---|
+| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
+| [deploy](https://pocketone.dev/docs/extensions/deploy) | provides |
 | [desktop](https://pocketone.dev/docs/extensions/desktop) | provides |
+| [litestream](https://pocketone.dev/docs/extensions/litestream) | provides |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | provides |
+| [pages](https://pocketone.dev/docs/extensions/pages) | provides |
+| [remotes](https://pocketone.dev/docs/extensions/remotes) | provides |
+| [templates](https://pocketone.dev/docs/extensions/templates) | provides |
 
 <!-- /contracts:index -->
 
@@ -14544,7 +14567,7 @@ Contract is cli.commands/v1, keyed by command path.
 func Mount(app core.App, root *cobra.Command)
 ```
 
-Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its path), then the generated ones nothing provides and root doesn't already have. Call it once app's contracts are sealed (after the standard set's Register, or extkit.Setup).
+Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its path), then, when something provides the \`remote\` command, the generated ones nothing provides. Call it once app's contracts are sealed (after extkit.Setup; the standard set's Register does it).
 
 <a id="go-pathof"></a>
 
@@ -14556,6 +14579,16 @@ func PathOf(id extkit.ContractID, op string) string
 
 PathOf is the command path of a contract operation: \`remote\`, the contract id's words (without a leading "remote"), then the operation, with the last id word dropped from its front: litestream/v1's restore is "remote litestream restore", remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
 
+<a id="go-provide"></a>
+
+#### Provide
+
+```go
+func Provide(app core.App, cmds ...*cobra.Command)
+```
+
+Provide provides each cobra command and the commands under it, one [Command](#go-command) per path. Call it from an extension's Register. It keeps their names, aliases, help, arguments, flags (persistent ones too), Hidden and Run (or RunE). Other cobra fields, such as PreRun and PersistentPreRun, are ignored.
+
 ### Types
 
 <a id="go-command"></a>
@@ -14564,18 +14597,21 @@ PathOf is the command path of a contract operation: \`remote\`, the contract id'
 
 ```go
 type Command struct {
-	Path  string // the words after the binary's name: "remote litestream restore"
-	Use   string // its arguments as help shows them ("<name> <url>"); "" for none
-	Short string
-	Long  string
-	Args  cobra.PositionalArgs // nil: any
-	Flags func(fs *pflag.FlagSet)
-	Run   func(c *Ctx, args []string) error
+	Path    string // the words after the binary's name: "remote litestream restore"
+	Use     string // its arguments as help shows them ("<name> <url>"); "" for none
+	Aliases []string
+	Short   string
+	Long    string
+	Example string
+	Hidden  bool                 // left out of help and the reference
+	Args    cobra.PositionalArgs // nil: any
+	Flags   func(fs *pflag.FlagSet)
+	Run     func(c *Ctx, args []string) error // nil: a group, which only holds the commands under it
 	// contains filtered or unexported fields
 }
 ```
 
-Command is one \`pocketone\` command.
+Command is one \`pocketone\` command. One under \`remote\` also takes --remote, unless its Flags define it.
 
 <a id="go-generated"></a>
 
@@ -14729,7 +14765,7 @@ type OpRef struct {
 	Scope    string     `json:"scope,omitempty"` // the token scope; a readOnly op also takes scope + ":read"
 	Out      string     `json:"out"`             // json, stream or raw
 	RawIn    bool       `json:"rawIn,omitempty"`
-	Command  string     `json:"command,omitempty"` // the pocketone command; "" for raw public operations
+	Command  string     `json:"command,omitempty"` // the pocketone command; "" when there is none
 	Tool     string     `json:"tool,omitempty"`    // the MCP tool; "" for uploads and downloads
 	ReadOnly bool       `json:"readOnly"`
 	Input    []FieldRef `json:"input,omitempty"`
@@ -27276,7 +27312,9 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](https://pocketone.dev/docs/extensions#from-javascript).
 - **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote
-  litestream restore --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
+  litestream restore --at -2h`), flags from its input. Other commands come from the
+  extension too: call `clicmdv1.Provide(app, cmd)` with a cobra command in `Register`, never `app.RootCmd`, so they go
+  when the extension is off. Provide [cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1) to replace
   one with your own, or to add one (`remote rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has
@@ -28312,7 +28350,8 @@ In your own Go build, register it before the app starts:
 
 ```go
 app := pocketbase.New()
-apitokens.MustRegister(app, apitokens.Config{})
+extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{})}, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the token command
 app.Start()
 ```
 
@@ -28626,6 +28665,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
@@ -28649,6 +28689,7 @@ func main() {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd) // the token command; the standard set does this for pocketone
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/hello", func(e *core.RequestEvent) error {
@@ -29114,6 +29155,7 @@ Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
+| `enabled` | bool |  | On unless false. |
 | `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
 
 ## Use
@@ -30227,6 +30269,7 @@ extkit.Setup(app, []extkit.Extension{
 	remotes.New(remotes.Config{}), // remote/v1 (whoami, restart, logs), login
 	deploy.NewExtension(deploy.Config{}), // deploy/v1 + deploy/dev/pull/logs/restart commands
 }, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the commands
 app.Start()
 ```
 
@@ -30460,6 +30503,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/deploy"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
@@ -30479,6 +30523,7 @@ func main() {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd)      // the deploy, remote and login commands; the standard set does this for pocketone
 	jsvm.MustRegister(app, jsvm.Config{}) // deployed pb_hooks and pb_migrations
 
 	if err := app.Start(); err != nil {
@@ -30566,6 +30611,8 @@ desktop:
   height: 640
 ```
 
+`enabled: false` there removes the `desktop` commands.
+
 Pick the `id` once and keep it: it's where your users' data lives, so a new id is a new, empty app for them.
 
 A `sign` section signs every build for the platforms it names (`--no-sign` skips it): macOS with your Developer ID,
@@ -30596,6 +30643,7 @@ How `pocketone desktop build` names and sizes the desktop app built from this fo
 | `id` | string |  | Reverse-DNS app id (dev.example.notes): names the app's data folder on each user's machine and its single-instance lock. Default: app.pocketone.<name>. |
 | `width` | int |  | The window's starting width. Default: 1024. |
 | `height` | int |  | The window's starting height. Default: 768. |
+| `enabled` | bool |  | On unless false. Off, there are no desktop commands. |
 | `sign.macos.identity` | string |  | The signing identity in your keychain, as security find-identity -v -p codesigning shows it: Developer ID Application: Your Name (TEAMID). |
 | `sign.macos.notary_profile` | string |  | The notarytool keychain profile (xcrun notarytool store-credentials <profile>). Set: each DMG is notarized and stapled. Empty: signed, not notarized. |
 | `sign.windows.command` | string |  | The command that signs one executable in place; {file} is its path. signtool on Windows, osslsigncode anywhere, or your signing service's tool. |
@@ -31759,6 +31807,8 @@ In your own Go build, open the app with `litestream.DBConnect` and register it b
 ```go
 app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: litestream.DBConnect})
 litestream.MustRegister(app, litestream.Config{})
+extkit.Setup(app, nil, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the litestream command
 app.Start()
 ```
 
@@ -31776,7 +31826,7 @@ Set it in `pocketone.yaml`:
 
 ```yaml
 litestream:
-  enabled: true          # false turns it off
+  enabled: true          # false turns it off, with the litestream command
   retention: 72h         # how far back a restore can go
   snapshot_interval: 24h # how often a full copy is taken
 ```
@@ -31785,7 +31835,7 @@ Or with flags, which win over the file:
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--litestream` | `true` | Record history while serving. `--litestream=false` turns it off. |
+| `--litestream` | `true` | Record history while serving. `--litestream=false` turns it off for that run. |
 | `--litestreamRetention` | `72h` | How far back a restore can go. |
 
 A shorter `snapshot_interval` makes restores faster and uses more storage.
@@ -31949,7 +31999,9 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/litestream"
 )
 
@@ -31961,6 +32013,10 @@ func main() {
 		Retention: 72 * time.Hour, // on by default; Enabled: false turns it off
 		// Bucket: &litestream.Bucket{Endpoint: "...", Bucket: "...", Region: "auto", AccessKey: "...", Secret: "...", Label: "EU"},
 	})
+	if _, err := extkit.Setup(app, nil, nil, nil); err != nil { // closes registration, so it comes last
+		log.Fatal(err)
+	}
+	clicmdv1.Mount(app, app.RootCmd) // the litestream command; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
@@ -33413,9 +33469,10 @@ set.OAuthServer = oauthserver.New(oauthserver.Config{
 Without the standard set, register it after API tokens, with the [Key-Value Store](https://pocketone.dev/docs/extensions/kv), which keeps its key:
 
 ```go
-extkit.MustRegister(app, kv.New())
-apitokens.MustRegister(app, apitokens.Config{})
-oauthserver.MustRegister(app, oauthserver.Config{})
+extkit.Setup(app, []extkit.Extension{
+	kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}),
+}, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the oauth and token commands
 ```
 
 The module is `pocketone.dev/ext/oauth-server`.
@@ -33619,12 +33676,13 @@ package main
 
 import (
 	"log"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/oauth-server"
 )
 
@@ -33632,12 +33690,14 @@ func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
-	// the access tokens the server issues are API tokens: register API tokens first
-	extkit.MustRegister(app, kv.New())
-	apitokens.MustRegister(app, apitokens.Config{})
-	oauthserver.MustRegister(app, oauthserver.Config{
+	// the access tokens the server issues are API tokens, and its key is in the Key-Value Store
+	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{
 		Branding: oauthserver.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},
-	})
+	})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	clicmdv1.Mount(app, app.RootCmd) // the oauth and token commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
@@ -33740,16 +33800,17 @@ can use your data directly. Coming from the npm PocketPages package? See [Moving
 
 ## Install
 
-Pages is built into `pocketone` and **on whenever a `pb_pages` folder exists** next to `pb_data`. There's no switch:
-no folder, no pages. If the folder appears while the app runs, it starts serving it.
+Pages is built into `pocketone` and **on whenever a `pb_pages` folder exists** next to `pb_data`. If the folder
+appears while the app runs, it starts serving it. `pages: {enabled: false}` in `pocketone.yaml` turns it off, with the
+`pages` commands.
 
 In your own Go build, register it after the JS VM ([ext/jsvm](https://pocketone.dev/docs/extensions/jsvm)), since page code runs there:
 
 ```go
 app := pocketbase.New()
-jsvm.MustRegister(app, jsvm.Config{})   // page code runs in the app's JS VM
-pages.MustRegister(app, pages.Config{}) // serves pb_pages next to pb_data
-pages.RegisterCommand(app.RootCmd)      // the `pages create` and `pages starters` commands
+jsvm.MustRegister(app, jsvm.Config{}) // page code runs in the app's JS VM
+extkit.Setup(app, []extkit.Extension{pages.New(pages.Config{})}, nil, nil) // serves pb_pages next to pb_data
+clicmdv1.Mount(app, app.RootCmd) // the `pages create` and `pages starters` commands
 app.Start()
 ```
 
@@ -34699,7 +34760,7 @@ pocketone deploy prod          # Deploy
 
 ## Install
 
-Remotes is built into `pocketone` and **on**: the `remote`, `login`, `logout` and `link` commands are always there, and
+Remotes is built into `pocketone` and **on**: the `remote`, `login`, `logout` and `link` commands are there while it is, and
 every app provides [remote/v1](https://pocketone.dev/docs/contracts#all-contracts): whoami at `GET /api/_c/remote/v1` (so other machines can sign
 in to it), status, restart and logs. There's nothing to install: it's in the [standard set](https://pocketone.dev/docs/extensions/standard).
 
@@ -34707,7 +34768,8 @@ In your own Go build, use the standard set, or register it through its contracts
 
 ```go
 app := pocketbase.New()
-extkit.Setup(app, []extkit.Extension{remotes.New(remotes.Config{})}, nil, nil) // remote/v1; on *pocketbase.PocketBase also the commands
+extkit.Setup(app, []extkit.Extension{remotes.New(remotes.Config{})}, nil, nil) // remote/v1
+clicmdv1.Mount(app, app.RootCmd) // the commands
 app.Start()
 ```
 
@@ -34879,9 +34941,9 @@ only that instance).
   base URL, bearer token, an HTTP client with short connect timeouts, and `JSON`, `NewRequest`, `Do` and `Whoami`.
   It also holds the linked project (`LoadProject`), saved logins (`LoadCredentials`) and the sign-ins
   (`LoginWithToken`, `OAuthLogin`, `PasswordLogin`). Deploy's commands build on it.
-- **Commands.** `remotes.Commands()` returns the `remote`, `login`, `logout` and `link` commands, for a binary that
-  isn't a `*pocketbase.PocketBase`. The rest of `remote` is generated: every operation of every contract the binary
-  links is a `remote ...` command ([cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1)), such as `remote status`,
+- **Commands.** Remotes provides the `remote`, `login`, `logout` and `link` commands
+  (`remotes.Commands()`). The rest of `remote` is generated while Remotes is on: every operation of every contract the
+  binary links is a `remote ...` command ([cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1)), such as `remote status`,
   `remote restart`, `remote litestream restore --at -2h`.
 - **Login.** `remotes.BrowserLogin` is the sign-in `login` tries first (`remoteclient.OAuthLogin`; tests replace it).
 
@@ -34906,6 +34968,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
@@ -34924,6 +34987,7 @@ func main() {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd) // the remote, login, logout and link commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
@@ -35829,6 +35893,7 @@ Templates is built into `pocketone` and on by default; there's nothing to instal
 
 ```go
 extkit.Setup(app, []extkit.Extension{templates.New(templates.Config{})}, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the template command
 ```
 
 ## Configure
@@ -35905,6 +35970,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/templates"
@@ -35915,6 +35981,7 @@ func main() {
 	if _, err := extkit.Setup(app, []extkit.Extension{templates.New(templates.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd) // the template command; the standard set does this for pocketone
 	// an extension would go:embed its set; this one is inline
 	templatesv1.Add(app, "hello", fstest.MapFS{"page.tpl": {Data: []byte(`<h1>Hello, {{.}}!</h1>`)}})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
@@ -36205,7 +36272,8 @@ vacuum:
   every: 168h   # weekly; at least 1h
 ```
 
-Without either, it's off.
+Without either, there's no schedule, and **Compact now** still works. `enabled: false` turns the whole extension off,
+with its dashboard page.
 
 ### pocketone.yaml reference
 
@@ -36215,7 +36283,7 @@ Defaults for compacting the app's SQLite databases (VACUUM): on or off, and how 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | Compact the databases on a schedule, until the app's admins change it in Settings. |
+| `enabled` | bool |  | true compacts the databases on a schedule, until the app's admins change it in Settings. Unset, the admins turn it on there. false turns the extension off. |
 | `every` | string | `168h` | How often, e.g. 24h or 168h (weekly). |
 
 ## Use
@@ -36398,6 +36466,9 @@ Runtime provider docker: each instance in its own container with the PocketBase 
 ## Use
 
 ### Fetch the binaries
+
+Run these in the folder with your `pocketone.yaml` (or pass `--config`); the commands are there when it has a `docker`
+section:
 
 ```bash
 pocketone docker update   # find the latest patch of each docker.versions minor, record and download it
@@ -39593,12 +39664,13 @@ With ext/standard's set, add it as an extra, as the stock binary does: `set.Add(
 
 ## Configure
 
-There is no `pocketone.yaml` section or settings screen. It turns itself on only when both are true:
+It turns itself on only when both are true:
 
 - the app is in dev mode (`serve --dev`, or a dev instance on a multisite host), and
 - the app's SMTP is off (Settings → Mail → Sender and server).
 
-Turn SMTP on, or run without `--dev`, and it does nothing. Two environment variables move its ports:
+Turn SMTP on, or run without `--dev`, and it does nothing. `mailtrap: {enabled: false}` in `pocketone.yaml` turns it
+off in dev mode too. Two environment variables move its ports:
 
 | Variable | Default |
 |---|---|
@@ -39606,6 +39678,16 @@ Turn SMTP on, or run without `--dev`, and it does nothing. Two environment varia
 | `P1_MAILTRAP_SMTP` | `127.0.0.1:1025` (SMTP) |
 
 Never expose these ports: anyone who can reach them can read the mail.
+
+### pocketone.yaml reference
+
+#### `mailtrap:`
+
+Turns the dev mail trap off on a single app (`enabled: false`).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false (it only acts in dev mode with SMTP off). |
 
 ## Use
 
@@ -39739,7 +39821,7 @@ fields they cover.
 - **Turn one off:** on a single app, `enabled: false` in its `pocketone.yaml` section (`api-tokens: {enabled: false}`);
   for every instance under Pocker, in its `pocker: isolate_config:` section, and for one instance, in its
   `extensions.<name>`. Extensions that require it turn off too, and
-  say why. cache, storage (s3-fallback), s3redirect and litestream read `enabled` in their own sections: off, they stay registered and do nothing.
+  say why. An extension that's off isn't registered, so its commands, routes and hooks aren't there.
 - **Keep one off in code:** a binary whose own code does what a member does sets `set.Switches`, which `Register`
   reads each member's `enabled` from (nil: `standard.ConfiguredSwitches`, the `pocketone.yaml` sections). Wrap it:
   `if name == "bulkmail" { return extkit.Config{{"enabled": false}} }; return standard.ConfiguredSwitches(name)`.

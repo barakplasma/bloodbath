@@ -7,8 +7,9 @@ source: "ext/contracts/cli/commands/v1/README.md"
 
 # cli.commands/v1
 
-The `pocketone` command tree. Every operation of every wire contract linked into the binary is a command under
-`remote`, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
+The `pocketone` command tree. It's the only way an extension adds commands, so an extension that's off has none. While
+something provides the `remote` command ([Remotes](/docs/extensions/remotes)), every operation of every wire
+contract linked into the binary is a command under it, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
 remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
 provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
 
@@ -33,7 +34,14 @@ A remote that doesn't offer the contract answers "this remote doesn't offer lite
 
 ## Provide
 
-Provide a command in your extension's `Register`. The same path as a generated command replaces it; a new path adds
+Provide your commands in your extension's `Register`. A cobra command goes in with the commands under it,
+their flags, aliases and help (not `PreRun` and the other run hooks):
+
+```go
+clicmdv1.Provide(app, &cobra.Command{Use: "token", Short: "Manage API tokens", ...})
+```
+
+For a command that calls a remote, provide a `Command` under `remote`; it gets the `--remote` flag. The same path as a generated command replaces it; a new path adds
 one:
 
 ```go
@@ -61,8 +69,7 @@ providers:
 ```
 
 A binary builds its tree with `clicmdv1.Mount(app, rootCmd)` once the app's contracts are sealed; the standard set
-does it in `Register`. Commands already on the tree (`remote add`, `remote whoami`) stay unless a provider replaces
-them.
+does it in `Register`.
 
 ## Extensions
 
@@ -70,7 +77,14 @@ them.
 
 | Extension | |
 |---|---|
+| [api-tokens](/docs/extensions/api-tokens) | provides |
+| [deploy](/docs/extensions/deploy) | provides |
 | [desktop](/docs/extensions/desktop) | provides |
+| [litestream](/docs/extensions/litestream) | provides |
+| [oauth-server](/docs/extensions/oauth-server) | provides |
+| [pages](/docs/extensions/pages) | provides |
+| [remotes](/docs/extensions/remotes) | provides |
+| [templates](/docs/extensions/templates) | provides |
 
 <!-- /contracts:index -->
 
@@ -102,7 +116,7 @@ Contract is cli.commands/v1, keyed by command path.
 func Mount(app core.App, root *cobra.Command)
 ```
 
-Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its path), then the generated ones nothing provides and root doesn't already have. Call it once app's contracts are sealed (after the standard set's Register, or extkit.Setup).
+Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its path), then, when something provides the \`remote\` command, the generated ones nothing provides. Call it once app's contracts are sealed (after extkit.Setup; the standard set's Register does it).
 
 <a id="go-pathof"></a>
 
@@ -114,6 +128,16 @@ func PathOf(id extkit.ContractID, op string) string
 
 PathOf is the command path of a contract operation: \`remote\`, the contract id's words (without a leading "remote"), then the operation, with the last id word dropped from its front: litestream/v1's restore is "remote litestream restore", remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
 
+<a id="go-provide"></a>
+
+#### Provide
+
+```go
+func Provide(app core.App, cmds ...*cobra.Command)
+```
+
+Provide provides each cobra command and the commands under it, one [Command](#go-command) per path. Call it from an extension's Register. It keeps their names, aliases, help, arguments, flags (persistent ones too), Hidden and Run (or RunE). Other cobra fields, such as PreRun and PersistentPreRun, are ignored.
+
 ### Types
 
 <a id="go-command"></a>
@@ -122,18 +146,21 @@ PathOf is the command path of a contract operation: \`remote\`, the contract id'
 
 ```go
 type Command struct {
-	Path  string // the words after the binary's name: "remote litestream restore"
-	Use   string // its arguments as help shows them ("<name> <url>"); "" for none
-	Short string
-	Long  string
-	Args  cobra.PositionalArgs // nil: any
-	Flags func(fs *pflag.FlagSet)
-	Run   func(c *Ctx, args []string) error
+	Path    string // the words after the binary's name: "remote litestream restore"
+	Use     string // its arguments as help shows them ("<name> <url>"); "" for none
+	Aliases []string
+	Short   string
+	Long    string
+	Example string
+	Hidden  bool                 // left out of help and the reference
+	Args    cobra.PositionalArgs // nil: any
+	Flags   func(fs *pflag.FlagSet)
+	Run     func(c *Ctx, args []string) error // nil: a group, which only holds the commands under it
 	// contains filtered or unexported fields
 }
 ```
 
-Command is one \`pocketone\` command.
+Command is one \`pocketone\` command. One under \`remote\` also takes --remote, unless its Flags define it.
 
 <a id="go-generated"></a>
 
@@ -287,7 +314,7 @@ type OpRef struct {
 	Scope    string     `json:"scope,omitempty"` // the token scope; a readOnly op also takes scope + ":read"
 	Out      string     `json:"out"`             // json, stream or raw
 	RawIn    bool       `json:"rawIn,omitempty"`
-	Command  string     `json:"command,omitempty"` // the pocketone command; "" for raw public operations
+	Command  string     `json:"command,omitempty"` // the pocketone command; "" when there is none
 	Tool     string     `json:"tool,omitempty"`    // the MCP tool; "" for uploads and downloads
 	ReadOnly bool       `json:"readOnly"`
 	Input    []FieldRef `json:"input,omitempty"`

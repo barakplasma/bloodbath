@@ -77,6 +77,7 @@ Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
+| `enabled` | bool |  | On unless false. |
 | `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
 
 Owned by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail).
@@ -122,6 +123,7 @@ How `pocketone desktop build` names and sizes the desktop app built from this fo
 | `id` | string |  | Reverse-DNS app id (dev.example.notes): names the app's data folder on each user's machine and its single-instance lock. Default: app.pocketone.<name>. |
 | `width` | int |  | The window's starting width. Default: 1024. |
 | `height` | int |  | The window's starting height. Default: 768. |
+| `enabled` | bool |  | On unless false. Off, there are no desktop commands. |
 | `sign.macos.identity` | string |  | The signing identity in your keychain, as security find-identity -v -p codesigning shows it: Developer ID Application: Your Name (TEAMID). |
 | `sign.macos.notary_profile` | string |  | The notarytool keychain profile (xcrun notarytool store-credentials <profile>). Set: each DMG is notarized and stapled. Empty: signed, not notarized. |
 | `sign.windows.command` | string |  | The command that signs one executable in place; {file} is its path. signtool on Windows, osslsigncode anywhere, or your signing service's tool. |
@@ -266,6 +268,16 @@ Turns the llms-txt extension off on a single app (`enabled: false`). On a multis
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
 Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
+#### `mailtrap:`
+
+Turns the dev mail trap off on a single app (`enabled: false`).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false (it only acts in dev mode with SMTP off). |
+
+Owned by [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap).
 
 #### `mcp:`
 
@@ -520,7 +532,7 @@ Defaults for compacting the app's SQLite databases (VACUUM): on or off, and how 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | Compact the databases on a schedule, until the app's admins change it in Settings. |
+| `enabled` | bool |  | true compacts the databases on a schedule, until the app's admins change it in Settings. Unset, the admins turn it on there. false turns the extension off. |
 | `every` | string | `168h` | How often, e.g. 24h or 168h (weekly). |
 
 Owned by [Vacuum](https://pocketone.dev/docs/extensions/vacuum).

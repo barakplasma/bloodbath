@@ -193,7 +193,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`bulkmail/v1`](/docs/contracts/bulkmail/v1) | wire | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](/docs/contracts/cache.clear/v1) | wire | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
 | [`cache/v1`](/docs/contracts/cache/v1) | internal | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
-| [`cli.commands/v1`](/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
+| [`cli.commands/v1`](/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | api-tokens, deploy, desktop, litestream, oauth-server, pages, remotes, templates |  |  | @benallfree |
 | [`deploy/v1`](/docs/contracts/deploy/v1) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
 | [`gate/v1`](/docs/contracts/gate/v1) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
 | [`http.wrap/v1`](/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |

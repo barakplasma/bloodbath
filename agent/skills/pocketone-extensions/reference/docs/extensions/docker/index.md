@@ -93,6 +93,9 @@ Runtime provider docker: each instance in its own container with the PocketBase 
 
 ### Fetch the binaries
 
+Run these in the folder with your `pocketone.yaml` (or pass `--config`); the commands are there when it has a `docker`
+section:
+
 ```bash
 pocketone docker update   # find the latest patch of each docker.versions minor, record and download it
 pocketone docker seed     # download whatever is recorded but not in the cache yet

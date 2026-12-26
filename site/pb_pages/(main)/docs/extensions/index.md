@@ -34,7 +34,7 @@ Every extension has its own README (its page in the catalogue), a version, a cha
     enabled: false
   ```
 
-  Extensions that require it turn off too, and the startup lines say why.
+  Its commands, pages and API go with it. Extensions that require it turn off too, and the startup lines say why.
 - **Community extensions** are added to a custom build in Go: `set.Add(myextension.New(...))` on the standard set.
 - **On a multisite host**, each instance's `extensions.<name>` settings sit over the defaults, and `enabled: false`
   keeps an extension from running for that instance.

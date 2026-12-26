@@ -43,6 +43,8 @@ desktop:
   height: 640
 ```
 
+`enabled: false` there removes the `desktop` commands.
+
 Pick the `id` once and keep it: it's where your users' data lives, so a new id is a new, empty app for them.
 
 A `sign` section signs every build for the platforms it names (`--no-sign` skips it): macOS with your Developer ID,
@@ -73,6 +75,7 @@ How `pocketone desktop build` names and sizes the desktop app built from this fo
 | `id` | string |  | Reverse-DNS app id (dev.example.notes): names the app's data folder on each user's machine and its single-instance lock. Default: app.pocketone.<name>. |
 | `width` | int |  | The window's starting width. Default: 1024. |
 | `height` | int |  | The window's starting height. Default: 768. |
+| `enabled` | bool |  | On unless false. Off, there are no desktop commands. |
 | `sign.macos.identity` | string |  | The signing identity in your keychain, as security find-identity -v -p codesigning shows it: Developer ID Application: Your Name (TEAMID). |
 | `sign.macos.notary_profile` | string |  | The notarytool keychain profile (xcrun notarytool store-credentials <profile>). Set: each DMG is notarized and stapled. Empty: signed, not notarized. |
 | `sign.windows.command` | string |  | The command that signs one executable in place; {file} is its path. signtool on Windows, osslsigncode anywhere, or your signing service's tool. |

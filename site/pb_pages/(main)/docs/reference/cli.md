@@ -130,7 +130,7 @@ From [Deploy](/docs/extensions/deploy).
 
 ## pocketone desktop
 
-Commands under desktop
+Builds this folder's app as a native desktop app
 
 From [Desktop](/docs/extensions/desktop).
 
@@ -162,7 +162,6 @@ nothing else and works offline once the image is here). --local builds with your
 | `--local` | bool | – | build with your own Go instead of the build image |
 | `--no-sign` | bool | – | skip pocketone.yaml's desktop.sign section (builds stay signed ad hoc) |
 | `--out` | string | `dist` | the folder the apps are written to |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | a PocketOne checkout: `--local` builds against it; a development pocketone builds its image from it (default $P1\_SOURCE, else the checkout this folder is in) |
 | `--target` | stringSlice | – | platforms to build, as os/arch (darwin/arm64,windows/amd64,...) |
 
@@ -181,7 +180,6 @@ publishes it as ghcr.io/pocketonehq/pocketone-build:v&lt;version&gt;; a developm
 
 | Flag | Type | Default | |
 |---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | the PocketOne checkout (default $P1\_SOURCE, else the one this folder is in) |
 | `--tag` | string | `pocketone-build:dev` | the image's tag |
 
@@ -197,7 +195,6 @@ pocketone desktop prepare <dir>
 
 | Flag | Type | Default | |
 |---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | the PocketOne source tree |
 
 From [Desktop](/docs/extensions/desktop).

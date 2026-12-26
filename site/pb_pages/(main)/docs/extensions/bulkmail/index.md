@@ -114,6 +114,7 @@ Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
+| `enabled` | bool |  | On unless false. |
 | `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
 
 ## Use

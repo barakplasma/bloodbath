@@ -37,7 +37,8 @@ vacuum:
   every: 168h   # weekly; at least 1h
 ```
 
-Without either, it's off.
+Without either, there's no schedule, and **Compact now** still works. `enabled: false` turns the whole extension off,
+with its dashboard page.
 
 ### pocketone.yaml reference
 
@@ -47,7 +48,7 @@ Defaults for compacting the app's SQLite databases (VACUUM): on or off, and how 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | Compact the databases on a schedule, until the app's admins change it in Settings. |
+| `enabled` | bool |  | true compacts the databases on a schedule, until the app's admins change it in Settings. Unset, the admins turn it on there. false turns the extension off. |
 | `every` | string | `168h` | How often, e.g. 24h or 168h (weekly). |
 
 ## Use

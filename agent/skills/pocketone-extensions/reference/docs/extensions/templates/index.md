@@ -15,6 +15,7 @@ Templates is built into `pocketone` and on by default; there's nothing to instal
 
 ```go
 extkit.Setup(app, []extkit.Extension{templates.New(templates.Config{})}, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the template command
 ```
 
 ## Configure
@@ -91,6 +92,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/templates"
@@ -101,6 +103,7 @@ func main() {
 	if _, err := extkit.Setup(app, []extkit.Extension{templates.New(templates.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd) // the template command; the standard set does this for pocketone
 	// an extension would go:embed its set; this one is inline
 	templatesv1.Add(app, "hello", fstest.MapFS{"page.tpl": {Data: []byte(`<h1>Hello, {{.}}!</h1>`)}})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {

@@ -20,16 +20,17 @@ can use your data directly. Coming from the npm PocketPages package? See [Moving
 
 ## Install
 
-Pages is built into `pocketone` and **on whenever a `pb_pages` folder exists** next to `pb_data`. There's no switch:
-no folder, no pages. If the folder appears while the app runs, it starts serving it.
+Pages is built into `pocketone` and **on whenever a `pb_pages` folder exists** next to `pb_data`. If the folder
+appears while the app runs, it starts serving it. `pages: {enabled: false}` in `pocketone.yaml` turns it off, with the
+`pages` commands.
 
 In your own Go build, register it after the JS VM ([ext/jsvm](/docs/extensions/jsvm)), since page code runs there:
 
 ```go
 app := pocketbase.New()
-jsvm.MustRegister(app, jsvm.Config{})   // page code runs in the app's JS VM
-pages.MustRegister(app, pages.Config{}) // serves pb_pages next to pb_data
-pages.RegisterCommand(app.RootCmd)      // the `pages create` and `pages starters` commands
+jsvm.MustRegister(app, jsvm.Config{}) // page code runs in the app's JS VM
+extkit.Setup(app, []extkit.Extension{pages.New(pages.Config{})}, nil, nil) // serves pb_pages next to pb_data
+clicmdv1.Mount(app, app.RootCmd) // the `pages create` and `pages starters` commands
 app.Start()
 ```
 

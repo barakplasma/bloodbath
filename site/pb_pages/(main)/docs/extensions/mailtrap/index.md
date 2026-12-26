@@ -32,12 +32,13 @@ With ext/standard's set, add it as an extra, as the stock binary does: `set.Add(
 
 ## Configure
 
-There is no `pocketone.yaml` section or settings screen. It turns itself on only when both are true:
+It turns itself on only when both are true:
 
 - the app is in dev mode (`serve --dev`, or a dev instance on a multisite host), and
 - the app's SMTP is off (Settings → Mail → Sender and server).
 
-Turn SMTP on, or run without `--dev`, and it does nothing. Two environment variables move its ports:
+Turn SMTP on, or run without `--dev`, and it does nothing. `mailtrap: {enabled: false}` in `pocketone.yaml` turns it
+off in dev mode too. Two environment variables move its ports:
 
 | Variable | Default |
 |---|---|
@@ -45,6 +46,16 @@ Turn SMTP on, or run without `--dev`, and it does nothing. Two environment varia
 | `P1_MAILTRAP_SMTP` | `127.0.0.1:1025` (SMTP) |
 
 Never expose these ports: anyone who can reach them can read the mail.
+
+### pocketone.yaml reference
+
+#### `mailtrap:`
+
+Turns the dev mail trap off on a single app (`enabled: false`).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false (it only acts in dev mode with SMTP off). |
 
 ## Use
 

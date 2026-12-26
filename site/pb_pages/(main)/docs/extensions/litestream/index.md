@@ -32,6 +32,8 @@ In your own Go build, open the app with `litestream.DBConnect` and register it b
 ```go
 app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: litestream.DBConnect})
 litestream.MustRegister(app, litestream.Config{})
+extkit.Setup(app, nil, nil, nil)
+clicmdv1.Mount(app, app.RootCmd) // the litestream command
 app.Start()
 ```
 
@@ -49,7 +51,7 @@ Set it in `pocketone.yaml`:
 
 ```yaml
 litestream:
-  enabled: true          # false turns it off
+  enabled: true          # false turns it off, with the litestream command
   retention: 72h         # how far back a restore can go
   snapshot_interval: 24h # how often a full copy is taken
 ```
@@ -58,7 +60,7 @@ Or with flags, which win over the file:
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--litestream` | `true` | Record history while serving. `--litestream=false` turns it off. |
+| `--litestream` | `true` | Record history while serving. `--litestream=false` turns it off for that run. |
 | `--litestreamRetention` | `72h` | How far back a restore can go. |
 
 A shorter `snapshot_interval` makes restores faster and uses more storage.
@@ -222,7 +224,9 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/litestream"
 )
 
@@ -234,6 +238,10 @@ func main() {
 		Retention: 72 * time.Hour, // on by default; Enabled: false turns it off
 		// Bucket: &litestream.Bucket{Endpoint: "...", Bucket: "...", Region: "auto", AccessKey: "...", Secret: "...", Label: "EU"},
 	})
+	if _, err := extkit.Setup(app, nil, nil, nil); err != nil { // closes registration, so it comes last
+		log.Fatal(err)
+	}
+	clicmdv1.Mount(app, app.RootCmd) // the litestream command; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

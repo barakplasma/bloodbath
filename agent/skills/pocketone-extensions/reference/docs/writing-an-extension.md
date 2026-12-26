@@ -202,7 +202,9 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](https://pocketone.dev/docs/extensions#from-javascript).
 - **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote
-  litestream restore --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
+  litestream restore --at -2h`), flags from its input. Other commands come from the
+  extension too: call `clicmdv1.Provide(app, cmd)` with a cobra command in `Register`, never `app.RootCmd`, so they go
+  when the extension is off. Provide [cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1) to replace
   one with your own, or to add one (`remote rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has

@@ -24,7 +24,7 @@ pocketone deploy prod          # Deploy
 
 ## Install
 
-Remotes is built into `pocketone` and **on**: the `remote`, `login`, `logout` and `link` commands are always there, and
+Remotes is built into `pocketone` and **on**: the `remote`, `login`, `logout` and `link` commands are there while it is, and
 every app provides [remote/v1](/docs/contracts#all-contracts): whoami at `GET /api/_c/remote/v1` (so other machines can sign
 in to it), status, restart and logs. There's nothing to install: it's in the [standard set](/docs/extensions/standard).
 
@@ -32,7 +32,8 @@ In your own Go build, use the standard set, or register it through its contracts
 
 ```go
 app := pocketbase.New()
-extkit.Setup(app, []extkit.Extension{remotes.New(remotes.Config{})}, nil, nil) // remote/v1; on *pocketbase.PocketBase also the commands
+extkit.Setup(app, []extkit.Extension{remotes.New(remotes.Config{})}, nil, nil) // remote/v1
+clicmdv1.Mount(app, app.RootCmd) // the commands
 app.Start()
 ```
 
@@ -204,9 +205,9 @@ only that instance).
   base URL, bearer token, an HTTP client with short connect timeouts, and `JSON`, `NewRequest`, `Do` and `Whoami`.
   It also holds the linked project (`LoadProject`), saved logins (`LoadCredentials`) and the sign-ins
   (`LoginWithToken`, `OAuthLogin`, `PasswordLogin`). Deploy's commands build on it.
-- **Commands.** `remotes.Commands()` returns the `remote`, `login`, `logout` and `link` commands, for a binary that
-  isn't a `*pocketbase.PocketBase`. The rest of `remote` is generated: every operation of every contract the binary
-  links is a `remote ...` command ([cli.commands/v1](/docs/contracts/cli.commands/v1)), such as `remote status`,
+- **Commands.** Remotes provides the `remote`, `login`, `logout` and `link` commands
+  (`remotes.Commands()`). The rest of `remote` is generated while Remotes is on: every operation of every contract the
+  binary links is a `remote ...` command ([cli.commands/v1](/docs/contracts/cli.commands/v1)), such as `remote status`,
   `remote restart`, `remote litestream restore --at -2h`.
 - **Login.** `remotes.BrowserLogin` is the sign-in `login` tries first (`remoteclient.OAuthLogin`; tests replace it).
 
@@ -231,6 +232,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
@@ -249,6 +251,7 @@ func main() {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
+	clicmdv1.Mount(app, app.RootCmd) // the remote, login, logout and link commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
