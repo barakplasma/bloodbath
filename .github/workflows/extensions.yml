@@ -127,17 +127,21 @@ jobs:
       - name: go.mod and go.sum are tidy
         working-directory: ${{ matrix.module }}
         run: |
-          go mod tidy -diff || { echo "::error::${{ matrix.module }}: go.mod or go.sum is out of date; run go mod tidy there and commit it"; exit 1; }
+          go mod tidy -diff || { echo "::error::${{ matrix.module }}: go.mod or go.sum is out of date; run go mod tidy there and commit it (if that changes nothing, the lines are out of order: go mod tidy -diff | patch -p1)"; exit 1; }
       - name: Build, vet and test
         working-directory: ${{ matrix.module }}
         # ext/desktop/runtime (Wails) builds with its cgo-free backend, as `pocketone desktop build` does; the cgo one
         # needs GTK headers the runner doesn't have. Same list as moduleTags in .github/extensions/test.go and go-cache.yml.
         env:
           GOFLAGS: ${{ matrix.module == 'ext/desktop/runtime' && '-tags=purego' || '' }}
+        # -gcflags: -race also turns on Go's pointer checks (checkptr). QuickJS is C translated to Go, a pointer conversion in
+        # nearly every instruction, on memory outside Go's heap: the checks took half of ext/jsvm's test time. They are off
+        # for that module only; the race detector stays on everywhere. Same flags as raceTest in .github/extensions/test.go
+        # and go-cache.yml.
         # P1_WASM_TEST_CACHE: ext/jsvm's WebAssembly tests load the modules go-cache.yml compiled, instead of compiling them under -race
         run: |
           export P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test
-          go build -o /dev/null ./... && go vet ./... && go test -race -count=1 -timeout 10m ./...
+          go build -o /dev/null ./... && go vet ./... && go test -race '-gcflags=pocketone.dev/quickjs/...=-d=checkptr=0' -count=1 -timeout 10m ./...
 
   # The one check to watch or require: fails if the rules failed or any module did.
   extensions:

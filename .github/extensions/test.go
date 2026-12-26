@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -74,7 +75,7 @@ func goSteps(dirs []string, steps [][]string) error {
 			cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 			if err := cmd.Run(); err != nil {
 				if args[0] == "mod" {
-					return fmt.Errorf("%s: go.mod or go.sum is out of date; run `go mod tidy` there and commit it", dir)
+					return fmt.Errorf("%s: go.mod or go.sum is out of date; %s", dir, howToTidy)
 				}
 				return fmt.Errorf("%s: go %s: %w", dir, args[0], err)
 			}
@@ -84,6 +85,53 @@ func goSteps(dirs []string, steps [][]string) error {
 }
 
 var tidyStep = []string{"mod", "tidy", "-diff"}
+
+// howToTidy: go doesn't rewrite a go.sum that only has its lines in the wrong order, though -diff reports it.
+const howToTidy = "run `go mod tidy` there and commit it; if that changes nothing, go.sum's lines are out of order: `go mod tidy -diff | patch -p1`"
+
+// raceTest leaves out one thing -race brings: Go's pointer checks (checkptr) inside QuickJS. That is C translated to Go, a
+// pointer conversion in nearly every instruction, on memory outside Go's heap; the checks took half of ext/jsvm's test
+// time. The race detector stays on everywhere. Same flags in extensions.yml and go-cache.yml.
+var raceTest = []string{"test", "-race", "-gcflags=pocketone.dev/quickjs/...=-d=checkptr=0", "-count=1", "-timeout", "10m", "./..."}
+
+// runTidy checks that every module's go.mod and go.sum are what `go mod tidy` writes, a few at a time (about 2 s). The
+// pre-commit hook runs it on main: a rebase or merge that conflicts in go.sum and is resolved by hand, or by sorting the
+// lines (go orders versions, so v1.4.0 comes before v1.11.1), otherwise fails every such module's job in the release check.
+func runTidy(dirs []string) error {
+	if len(dirs) == 0 {
+		var err error
+		if dirs, err = modules(); err != nil {
+			return err
+		}
+	}
+	out := make([]string, len(dirs))
+	slots := make(chan struct{}, 6)
+	var wg sync.WaitGroup
+	for i, dir := range dirs {
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			cmd := exec.Command("go", tidyStep...)
+			cmd.Dir = dir
+			if b, err := cmd.CombinedOutput(); err != nil {
+				out[i] = fmt.Sprintf("%s (%v)\n%s", dir, err, b)
+			}
+		})
+	}
+	wg.Wait()
+	var bad []string
+	for i, o := range out {
+		if o != "" {
+			fmt.Println(o)
+			bad = append(bad, dirs[i])
+		}
+	}
+	if len(bad) > 0 {
+		return fmt.Errorf("go.mod or go.sum is out of date in %s; %s", strings.Join(bad, " "), howToTidy)
+	}
+	fmt.Printf("%d modules are tidy\n", len(dirs))
+	return nil
+}
 
 func runTest(dirs []string) error {
 	start := time.Now()
@@ -101,7 +149,7 @@ func runTest(dirs []string) error {
 		tidyStep,
 		{"build", "-o", os.DevNull, "./..."},
 		{"vet", "./..."},
-		{"test", "-race", "-count=1", "-timeout", "10m", "./..."},
+		raceTest,
 	}); err != nil {
 		return err
 	}

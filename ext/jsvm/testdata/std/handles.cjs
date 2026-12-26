@@ -57,7 +57,7 @@ t("write flags", async () => { const w = fs.createWriteStream(p("s"), { flags: "
 t("bad range", () => fs.createReadStream(p("s"), { start: 5, end: 2 }))
 t("bad path", () => fs.createReadStream(5))
 t("copy big", async () => {
-	const b = Buffer.from(Array.from({ length: 300000 }, (_, i) => (i * 7) & 255))
+	const b = Buffer.alloc(300000, Buffer.from(Array.from({ length: 256 }, (_, i) => (i * 7) & 255)))
 	fs.writeFileSync(p("big"), b)
 	await pipeline(fs.createReadStream(p("big")), new Transform({ transform(c, e, cb) { cb(null, c.map((x) => x ^ 1)) } }), fs.createWriteStream(p("big2")))
 	return fs.readFileSync(p("big2")).equals(b.map((x) => x ^ 1))

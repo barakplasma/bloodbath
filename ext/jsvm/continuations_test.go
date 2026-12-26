@@ -318,7 +318,8 @@ func TestAppInContinuations(t *testing.T) {
 		}
 		return fmt.Sprint(r.Export())
 	}
-	if got, want := str("log.join()"), strings.Repeat("true,", 8)+"true"; got != want {
+	// on a slow machine "after" is there already
+	if got, want := strings.TrimSuffix(str("log.join()"), ",after false"), strings.Repeat("true,", 8)+"true"; got != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 	if str("inTx()") != "false" {

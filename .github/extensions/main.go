@@ -7,6 +7,7 @@
 //	go run ./.github/extensions contracts                 # write each contract README's provides/requires/works-with index
 //	go run ./.github/extensions approvers <base> <head>   # who may approve each area a change touches (owners at base)
 //	go run ./.github/extensions test [dir...]             # what CI runs on a pull request, locally (default: what you changed)
+//	go run ./.github/extensions tidy [dir...]             # every go.mod and go.sum is tidy (default: every module)
 //	go run ./.github/extensions release vX.Y.Z            # cut a release: raise each extension with unreleased changes, stamp the changelogs
 //	go run ./.github/extensions prepare-release           # stamp the next release (.github/candidate.sh); prints its version
 //	go run ./.github/extensions merge-release vX.Y.Z      # a released candidate's changelogs, back into main (candidate.go)
@@ -100,6 +101,10 @@ func main() {
 		if err := runQuick(os.Args[2:]); err != nil {
 			fail(err)
 		}
+	case "tidy":
+		if err := runTidy(os.Args[2:]); err != nil {
+			fail(err)
+		}
 	case "release":
 		if len(os.Args) < 3 || len(os.Args) > 4 {
 			usage()
@@ -164,7 +169,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: extensions affected <base> <head> | extensions check [dir...] | extensions examples | extensions contracts | extensions approvers <base> <head> | extensions test [dir...] | extensions quick [dir...] | extensions release vX.Y.Z [YYYY-MM-DD] | extensions release-notes vX.Y.Z | extensions prepare-release | extensions merge-release vX.Y.Z")
+	fmt.Fprintln(os.Stderr, "usage: extensions affected <base> <head> | extensions check [dir...] | extensions examples | extensions contracts | extensions approvers <base> <head> | extensions test [dir...] | extensions quick [dir...] | extensions tidy [dir...] | extensions release vX.Y.Z [YYYY-MM-DD] | extensions release-notes vX.Y.Z | extensions prepare-release | extensions merge-release vX.Y.Z")
 	os.Exit(2)
 }
 

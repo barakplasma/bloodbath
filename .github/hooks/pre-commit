@@ -4,6 +4,8 @@
 # generated files. Commits on any other branch skip the check: a branch (an extension's above all) changes only its
 # own files, and its generated files are rebuilt when it merges into main (this hook runs on that merge commit too).
 #
+# It also refuses one with a module that isn't tidy (`go run ./.github/extensions tidy`, ~2 s).
+#
 # Turn on once per clone:  git config core.hooksPath .github/hooks
 #
 # The staged files are copied to <git dir>/regen-check (a fixed path, so Go's build cache stays warm: ~3 s, ~10 s
@@ -36,6 +38,13 @@ limit=()
 command -v timeout >/dev/null && limit=(timeout 300)
 if ! (cd "$copy" && env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE ${limit[@]+"${limit[@]}"} .github/regenerate.sh) >"$log" 2>&1; then
   echo "regenerate check: .github/regenerate.sh failed on the staged files; its output:" >&2
+  tail -30 "$log" >&2
+  exit 1
+fi
+
+echo "$(date +%T) go.mod and go.sum check" >&2
+if ! (cd "$copy" && env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE ${limit[@]+"${limit[@]}"} go run ./.github/extensions tidy) >"$log" 2>&1; then
+  echo "commit refused, a go.mod or go.sum is out of date (the last line says where and what to run):" >&2
   tail -30 "$log" >&2
   exit 1
 fi

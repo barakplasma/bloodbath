@@ -125,10 +125,33 @@ func TestWebSocketEndsWithItsCall(t *testing.T) {
 	wait("the top level's", -1)
 }
 
+// loadedVM is a VM with these limits, set once it has loaded WebSocket: compiling the modules behind it takes longer than
+// the short limits under -race on a slow machine, and isn't what the tests are about.
+func loadedVM(t *testing.T, limits VMConfig) (*VM, *[]string) {
+	t.Helper()
+	vm, lines := nodeVM(t, t.TempDir())
+	if err := vm.Eval("WebSocket", "load.js"); err != nil {
+		t.Fatal(err)
+	}
+	if err := vm.Do(func() {
+		for _, l := range []struct{ to, from *time.Duration }{
+			{&vm.cfg.TaskBudget, &limits.TaskBudget}, {&vm.cfg.TaskWall, &limits.TaskWall},
+			{&vm.cfg.AwaitLimit, &limits.AwaitLimit}, {&vm.cfg.WaitTimeout, &limits.WaitTimeout},
+		} {
+			if *l.from != 0 {
+				*l.to = *l.from
+			}
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return vm, lines
+}
+
 // A WebSocket stays open and keeps getting messages long past every time limit: each message is a task of its own.
 func TestWebSocketOutlastsTimeLimits(t *testing.T) {
 	url, _ := wsServer(t)
-	vm, lines := nodeVMWith(t, t.TempDir(), VMConfig{TaskBudget: 100 * time.Millisecond, TaskWall: 200 * time.Millisecond, AwaitLimit: 300 * time.Millisecond, WaitTimeout: 300 * time.Millisecond})
+	vm, lines := loadedVM(t, VMConfig{TaskBudget: 100 * time.Millisecond, TaskWall: 200 * time.Millisecond, AwaitLimit: 300 * time.Millisecond, WaitTimeout: 300 * time.Millisecond})
 	runFinished(t, vm, `let n = 0, closed = 0
 	const ws = new WebSocket("`+url+`")
 	ws.onopen = () => setInterval(() => ws.send("tick"), 50)
@@ -143,7 +166,7 @@ func TestWebSocketOutlastsTimeLimits(t *testing.T) {
 // A listener stopped by the time limit loses its message; the ones after it still arrive.
 func TestWebSocketAfterAStoppedListener(t *testing.T) {
 	url, _ := wsServer(t)
-	vm, lines := nodeVMWith(t, t.TempDir(), VMConfig{TaskBudget: 100 * time.Millisecond})
+	vm, lines := loadedVM(t, VMConfig{TaskBudget: 100 * time.Millisecond})
 	runFinished(t, vm, `let n = 0
 	const ws = new WebSocket("`+url+`")
 	ws.addEventListener("open", () => { setInterval(() => ws.send("tick"), 50); for (;;) {} })

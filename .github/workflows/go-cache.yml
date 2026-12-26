@@ -7,7 +7,7 @@
 # saved it and every later job found the key taken.
 #
 # For each extension module it runs exactly what a test job compiles: `go build`, `go vet` and the -race test binaries
-# (`go test -race -run '^$'`, which builds and links every test binary but runs no test), with the same build tags.
+# (`go test -race -run '^$'`, which builds and links every test binary but runs no test), with the same build tags and compiler flags.
 # It also fills the compilation cache of ext/jsvm's WebAssembly tests (see its step).
 # Each run restores the previous cache, so it compiles only what main changed, and saves under a new key (cache keys
 # are immutable); restores pick the newest by prefix. Go only trims entries unused for 5 days, so every push's
@@ -67,7 +67,7 @@ jobs:
             tags=""
             [ "$mod" = ext/desktop/runtime ] && tags="-tags=purego"
             echo "::group::$(date +%T) $mod"
-            if ! (cd "$mod" && GOFLAGS="$tags" bash -c 'go mod download && go build -o /dev/null ./... && go vet ./... && go test -race -count=1 -run "^$" ./... >/dev/null'); then
+            if ! (cd "$mod" && GOFLAGS="$tags" bash -c 'go mod download && go build -o /dev/null ./... && go vet ./... && go test -race "-gcflags=pocketone.dev/quickjs/...=-d=checkptr=0" -count=1 -run "^$" ./... >/dev/null'); then
               failed+=("$mod")
             fi
             echo "::endgroup::"

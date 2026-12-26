@@ -72,9 +72,10 @@ Rules every extension follows:
   contract indexes and each extension README's `## Example` (copied from `example/main.go`; edit the example). Turn on
   the hooks once per clone (`git config core.hooksPath .github/hooks`): on `main` only, `pre-commit` and
   `pre-merge-commit` refuse a commit that leaves a generated file stale; run `.github/regenerate.sh`, `git add` what it
-  lists, commit again. Other branches leave generated files to their merge commit into `main`. Outside pull requests
-  never commit generated files (`cd site/sync && go run . --validate` checks the site builds);
-  `.github/workflows/site.yml` regenerates on `main` after the merge.
+  lists, commit again. They also refuse one with an untidy `go.mod` or `go.sum` (after a conflict in `go.sum`, take
+  either side and run `go mod tidy`; never sort its lines). Other branches leave generated files to their merge commit
+  into `main`. Outside pull requests never commit generated files (`cd site/sync && go run . --validate` checks the site
+  builds); `.github/workflows/site.yml` regenerates on `main` after the merge.
 - **Screenshots** are listed in `site/screenshots.json`; a change to a screen or starter kit a screenshot shows retakes it
   in the same commit, as a lossless WebP from `node site/screenshot.mjs` ([site/README.md](site/README.md#screenshots)).
 - Agent Skills (`agent/`, listed in `.claude-plugin/marketplace.json`): `site/sync` writes each skill's `reference/`
