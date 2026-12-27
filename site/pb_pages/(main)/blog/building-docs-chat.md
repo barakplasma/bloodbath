@@ -4,6 +4,7 @@ description: Docs Chat was my first app on $llm. What it taught me is now pocket
 date: 2026-11-22
 author: Ben Allfree
 tags: examples, AI, Pages, llm
+image: /blog/img/building-docs-chat-social.png
 ---
 
 Docs Chat started as a test. I wanted to see how inference clouds actually perform when you call them from a PocketOne app, and I needed something real to exercise the new inference interface in the JSVM engine. Then I got curious about what a simple chatbot would look like that could teach you something about PocketOne.

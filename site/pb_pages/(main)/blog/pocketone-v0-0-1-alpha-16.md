@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.16 adds mail templates for emails your code 
 date: 2026-12-20
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-16-social.png
 ---
 
 This one is mostly about email, plus a check for moving apps over and a security fix.

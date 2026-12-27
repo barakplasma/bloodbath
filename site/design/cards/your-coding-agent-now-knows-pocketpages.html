@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- A robot reading the PocketPages skill by lamplight, beside books named for what the skill teaches -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const book = (y, x, w, color, ink, label) => `<rect x="${x}" y="${y}" width="${w}" height="68" rx="8" fill="${color}"/><path d="M${x + 22} ${y} v68 M${x + w - 22} ${y} v68" stroke="${ink}" stroke-opacity="0.35" stroke-width="6"/>${text(x + w / 2, y + 47, 38, ink, 'word', label)}`
+  const eye = (x) => `<circle cx="${x}" cy="212" r="27" fill="#7ee0b5"/><circle cx="${x}" cy="222" r="13" fill="#14163a"/><circle cx="${x + 5}" cy="217" r="4" fill="#fff"/><path d="M${x - 30} 196 Q${x} 184 ${x + 30} 196 V180 H${x - 30} Z" fill="#1b1f2e"/>`
+  const hand = (x) => `<rect x="${x - 27}" y="446" width="54" height="68" rx="24" fill="url(#metal)" stroke="#4a5170" stroke-width="5"/><path d="M${x - 24} 468 h48 M${x - 24} 490 h48" stroke="#4a5170" stroke-width="5"/>`
+  scene(`<rect width="1200" height="630" fill="#2b1d2a"/>
+    <path d="M849 181 L400 536 H1040 L1005 263 Z" fill="#ffd25a" fill-opacity="0.13"/><circle cx="960" cy="230" r="420" fill="url(#warm)"/>
+    <g transform="translate(30 0)">
+    <path d="M620 92 V60" stroke="#8d95b3" stroke-width="9"/><circle cx="620" cy="46" r="17" fill="#f08a4b"/><circle cx="620" cy="46" r="32" fill="#f08a4b" fill-opacity="0.22"/>
+    <rect x="482" y="172" width="30" height="72" rx="12" fill="#565d7a"/><rect x="728" y="172" width="30" height="72" rx="12" fill="#565d7a"/>
+    <rect x="500" y="90" width="240" height="196" rx="46" fill="url(#metal)"/><rect x="526" y="146" width="188" height="112" rx="34" fill="#1b1f2e"/>
+    ${eye(574)}${eye(666)}<path d="M604 240 q16 12 32 0" fill="none" stroke="#7ee0b5" stroke-width="6" stroke-linecap="round"/>
+    <rect x="590" y="284" width="60" height="32" fill="#4a5170"/><rect x="466" y="310" width="308" height="230" rx="54" fill="url(#metal)"/>
+    <path d="M402 340 Q510 304 620 344 Q730 304 838 340 V372 H402 Z" fill="#f4f1ea"/><path d="M620 344 V372" stroke="#c9c3b4" stroke-width="5"/>
+    <path d="M388 356 Q506 326 620 362 Q734 326 852 356 V528 Q734 500 620 534 Q506 500 388 528 Z" fill="#4f46e5"/><path d="M620 362 V534" stroke="#37309f" stroke-width="14"/>
+    ${[1, -1].map((s) => `<path transform="translate(620 0) scale(${s} 1)" d="M26 384 Q120 352 210 378 V502 Q120 480 26 506 Z" fill="none" stroke="#f4f1ea" stroke-opacity="0.7" stroke-width="5" stroke-dasharray="14 10"/>`).join('')}
+    ${text(737, 440, 32, '#f4f1ea', 'mono', 'SKILL.md')}${at(502 - 256 * 0.2, 387, 0.2, JOEY)}
+    ${hand(392)}${hand(848)}</g>
+    <rect y="536" width="1200" height="94" fill="#8a5a30"/><rect y="536" width="1200" height="12" fill="#b97d47"/>
+    ${book(468, 46, 330, '#f08a4b', '#1b1f2e', 'Runtime')}${book(400, 66, 290, '#f4f1ea', '#1b1f2e', 'Routing')}${book(332, 40, 316, '#7ee0b5', '#1b1f2e', 'Templates')}${book(264, 60, 310, '#ffd25a', '#1b1f2e', 'Context API')}
+    <path d="M1080 530 L1130 300 L980 150" fill="none" stroke="#c3c9dd" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1130" cy="300" r="16" fill="#6d7593"/>
+    <rect x="990" y="518" width="180" height="24" rx="12" fill="#c3c9dd"/>
+    <g transform="translate(960 160) rotate(28)"><ellipse cy="72" rx="42" ry="30" fill="#fff3c4"/><path d="M-34 -40 H34 L88 70 H-88 Z" fill="#f0645b" stroke="#f0645b" stroke-width="12" stroke-linejoin="round"/></g>`)
+</script>
+</body>

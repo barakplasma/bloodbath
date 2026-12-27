@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.17 speeds up JavaScript hooks and WASM modul
 date: 2026-12-24
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-17-social.png
 ---
 
 Most of this release is speed. There are a few renames too, so read the upgrade steps before you update.

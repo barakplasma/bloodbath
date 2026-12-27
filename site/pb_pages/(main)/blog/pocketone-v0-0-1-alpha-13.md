@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.13 replaces Agent with LLM, adds search buck
 date: 2026-11-24
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-13-social.png
 ---
 
 This one is mostly about AI. Agent is gone and LLM takes its place, and there's a lot riding along with it.

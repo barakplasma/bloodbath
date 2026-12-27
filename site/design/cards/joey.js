@@ -16,3 +16,19 @@ const POCKET = `
 const paw = (x) => `<ellipse cx="${x}" cy="226" rx="34" ry="24" fill="#f08a4b"/>
   <path d="M${x - 12} 220 v12 M${x + 12} 220 v12" stroke="#c4602a" stroke-width="5" stroke-linecap="round"/>`
 const put = (id, svg) => (document.getElementById(id).innerHTML = svg)
+
+// Helpers for cards written as one template: scene(svg) draws the whole card.
+const scene = (svg) => {
+  document.body.innerHTML = `<svg viewBox="0 0 1200 630" width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="#4f46e5" stop-opacity="0.55"/><stop offset="1" stop-color="#4f46e5" stop-opacity="0"/></radialGradient>
+    <radialGradient id="warm"><stop offset="0" stop-color="#ffd25a" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="metal" x2="0" y2="1"><stop offset="0" stop-color="#c3c9dd"/><stop offset="1" stop-color="#6d7593"/></linearGradient></defs>${svg}</svg>`
+}
+const at = (x, y, scale, svg, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">${svg}</g>`
+const MARK = JOEY + POCKET + paw(178) + paw(334)
+const text = (x, y, size, fill, cls, words, anchor = 'middle') =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" class="${cls}" text-anchor="${anchor}">${words}</text>`
+// A window or terminal with three buttons
+const win = (w, h, bar, body, inner = '') => `<rect width="${w}" height="${h}" rx="16" fill="${body}"/>
+  <path d="M0 48 V16 a16 16 0 0 1 16 -16 H${w - 16} a16 16 0 0 1 16 16 V48 Z" fill="${bar}"/>
+  <circle cx="28" cy="24" r="8" fill="#f0645b"/><circle cx="54" cy="24" r="8" fill="#ffd25a"/><circle cx="80" cy="24" r="8" fill="#7ee0b5"/>${inner}`

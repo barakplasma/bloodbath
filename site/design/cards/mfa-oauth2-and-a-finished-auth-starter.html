@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- A padlock that takes two keys: a password and a one-time code -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const key = (color) => `<circle r="62" fill="none" stroke="${color}" stroke-width="30"/><path d="M76 0 H300 M236 0 v44 M284 0 v56" stroke="${color}" stroke-width="28" fill="none" stroke-linejoin="round"/>`
+  const tag = (x, y, turn, label, fs) => at(x, y, 1, `<rect x="-150" y="-46" width="300" height="92" rx="14" fill="#f4f1ea"/>${text(0, 17, fs, '#1b1f2e', 'mono', label)}`, turn)
+  scene(`<rect width="1200" height="630" fill="#141731"/><circle cx="600" cy="340" r="560" fill="url(#glow)"/>
+    <path d="M470 290 V196 a130 130 0 0 1 260 0 V290" fill="none" stroke="#c3c9dd" stroke-width="50"/>
+    <rect x="410" y="266" width="380" height="322" rx="44" fill="#4f46e5"/><rect x="432" y="288" width="336" height="278" rx="30" fill="none" stroke="#f4f1ea" stroke-opacity="0.7" stroke-width="6" stroke-dasharray="16 12"/>
+    ${[510, 690].map((x) => `<circle cx="${x}" cy="404" r="30" fill="#14163a"/><path d="M${x - 14} 414 h28 l12 78 h-52 z" fill="#14163a"/>`).join('')}
+    ${at(130, 210, 0.95, key('#f08a4b'), 20)}${at(1070, 210, 0.95, `<g transform="scale(-1 1)">${key('#ffd25a')}</g>`, -20)}
+    ${tag(196, 420, -5, '••••••••', 48)}${tag(1004, 420, 5, '482 913', 50)}`)
+</script>
+</body>

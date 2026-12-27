@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.9 fixes Pocker instances that failed to star
 date: 2026-11-19
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-9-social.png
 ---
 
 Alpha.8 shipped with a bug that only shows up on multisite hosts running Pocker. I found it the hard way, rolling it out to PocketHost's edges this morning.

@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- The joey on stage at PocketCon -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const folds = (x, dir) => [0, 1, 2, 3].map((i) => `<path d="M${x + dir * i * 48} 0 h${dir * 50} q${dir * 6} 300 ${dir * -10} 540 h${dir * -46} z" fill="${i % 2 ? '#8f2f3c' : '#b23c4b'}"/>`).join('')
+  const heads = Array.from({ length: 13 }, (_, i) => `<circle cx="${40 + i * 94}" cy="${600 + (i % 2) * 10}" r="36" fill="#0b0d12"/><path d="M${40 + i * 94 - 26} ${574 + (i % 2) * 10} l-6 -40 l26 26 z M${40 + i * 94 + 26} ${574 + (i % 2) * 10} l6 -40 l-26 26 z" fill="#0b0d12"/>`).join('')
+  scene(`<rect width="1200" height="630" fill="#1a1c33"/><path d="M600 -60 L250 540 H950 Z" fill="#ffd25a" fill-opacity="0.14"/>
+    <rect y="500" width="1200" height="130" fill="#6b4425"/><ellipse cx="600" cy="520" rx="330" ry="34" fill="#ffd25a" fill-opacity="0.25"/>
+    ${folds(0, 1)}${folds(1200, -1)}
+    ${text(600, 104, 92, '#f4f1ea', 'word', 'PocketCon')}${text(600, 158, 40, '#ffd25a', 'word', 'February 6, 2027')}
+    ${at(600 - 256 * 0.74, 178, 0.74, MARK)}
+    <path d="M774 526 V330" stroke="#c3c9dd" stroke-width="8"/><rect x="752" y="272" width="44" height="66" rx="22" fill="#c3c9dd"/><path d="M744 528 h60" stroke="#c3c9dd" stroke-width="12" stroke-linecap="round"/>${heads}`)
+</script>
+</body>

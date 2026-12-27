@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- One app and 10,000 dots, one for each realtime client -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  let dots = ''
+  const N = 10000, colors = ['#7ee0b5', '#a5a8ff', '#a5a8ff', '#f08a4b', '#6f74e8', '#ffd25a']
+  for (let i = 0; i < N; i++) {
+    const r = Math.sqrt(0.075 + 0.925 * (i / N)), a = i * 2.399963
+    dots += `<circle cx="${(600 + 588 * r * Math.cos(a)).toFixed(1)}" cy="${(315 + 304 * r * Math.sin(a)).toFixed(1)}" r="2.3" fill="${colors[(i * 7 + (i >> 3)) % 6]}"/>`
+  }
+  scene(`<rect width="1200" height="630" fill="#0b0d12"/><circle cx="600" cy="315" r="420" fill="url(#glow)"/>${dots}
+    <ellipse cx="600" cy="315" rx="172" ry="150" fill="#0b0d12"/>${at(600 - 256 * 0.5, 315 - 257 * 0.5, 0.5, MARK)}`)
+</script>
+</body>

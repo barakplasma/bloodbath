@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- A balance: the 136 KB built stylesheet against the hand-written 22 KB site.css -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  // A pan hanging from (0,0), with its load standing on y=350
+  const pan = (load) => `<path d="M-170 350 L0 0 L170 350" fill="none" stroke="#c3c9dd" stroke-width="6" stroke-linejoin="round"/>${load}
+    <path d="M-186 350 H186 Q160 398 0 398 Q-160 398 -186 350 Z" fill="#ffd25a"/><circle r="15" fill="#ffd25a"/>`
+  const weight = `<path d="M-38 150 V132 a38 38 0 0 1 76 0 V150" fill="none" stroke="#6d7593" stroke-width="22"/>
+    <path d="M-104 148 H104 a14 14 0 0 1 14 11 L150 336 a12 12 0 0 1 -12 14 H-138 a12 12 0 0 1 -12 -14 L-118 159 a14 14 0 0 1 14 -11 Z" fill="url(#metal)"/>${text(0, 274, 64, '#1b1f2e', 'word', '136 KB')}`
+  const line = (x, y, w, c) => `<rect x="${x}" y="${y}" width="${w}" height="10" rx="5" fill="${c}"/>`
+  const css = `<path d="M-104 108 H66 L104 146 V350 H-104 Z" fill="#f4f1ea"/><path d="M66 108 V146 H104 Z" fill="#c3c9dd"/>
+    ${text(-86, 184, 34, '#4f46e5', 'mono', 'site.css', 'start')}
+    ${line(-86, 206, 84, '#f08a4b')}${line(-64, 228, 130, '#a5a8ff')}${line(-64, 250, 96, '#a5a8ff')}
+    ${text(0, 328, 60, '#1b1f2e', 'word', '22 KB')}`
+  const a = (12 * Math.PI) / 180, L = 330, X = L * Math.cos(a), Y = L * Math.sin(a)
+  scene(`<rect width="1200" height="630" fill="#102a2c"/><rect y="590" width="1200" height="40" fill="#0a1c1e"/>
+    <path d="M600 110 V560" stroke="#c3c9dd" stroke-width="20"/>
+    ${at(600, 110, 1, `<rect x="${-L}" y="-10" width="${2 * L}" height="20" rx="10" fill="#c3c9dd"/>`, -12)}
+    <circle cx="600" cy="110" r="28" fill="#ffd25a"/><circle cx="600" cy="110" r="10" fill="#102a2c"/>
+    ${at(600 - X, 110 + Y, 1, pan(weight))}${at(600 + X, 110 - Y, 1, pan(css))}
+    ${at(600 - 256 * 0.6, 292, 0.6, MARK)}`)
+</script>
+</body>

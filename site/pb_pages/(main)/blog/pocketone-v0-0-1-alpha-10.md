@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.10 fixes ctx.pb() writes and require() at re
 date: 2026-11-20
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-10-social.png
 ---
 
 Alpha.10 fixes two PocketPages bugs that broke ordinary apps.

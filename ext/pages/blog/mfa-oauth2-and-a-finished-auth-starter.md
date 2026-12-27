@@ -4,6 +4,7 @@ description: pocketpages-plugin-auth 0.3.0 adds PocketBase MFA, OAuth2 got a rou
 date: 2026-11-08
 author: Ben Allfree
 tags: auth, plugins, starters, release
+image: /blog/img/mfa-oauth2-and-a-finished-auth-starter-social.png
 ---
 
 > This post is about PocketPages 0.x, the npm package. PocketPages v1 is built into PocketOne: see [Moving from PocketPages 0.x](../docs/moving-from-0x.md).

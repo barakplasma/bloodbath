@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Shelves of pockets, one instance each, on a Pocker host; the broken one is patched and running again -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const shelves = [0, 1, 2].map((r) => {
+    const y = 20 + r * 200
+    const row = Array.from({ length: 7 }, (_, i) => at(22 + i * 170, y, 0.32, MARK)).join('')
+    return `${row}<rect y="${y + 163}" width="1200" height="16" fill="#3a406b"/>`
+  }).join('')
+  const plaster = `<rect x="-118" y="-37" width="236" height="74" rx="37" fill="#ffc7a3"/><rect x="-42" y="-37" width="84" height="74" fill="#f4f1ea"/>
+    ${[-92, -68, 68, 92].map((x) => [-14, 14].map((y) => `<circle cx="${x}" cy="${y}" r="5" fill="#c4602a" fill-opacity="0.6"/>`).join('')).join('')}`
+  const wrench = `<path d="M-19 -80 V120 a19 19 0 0 0 38 0 V-80 Z" fill="url(#metal)"/><path d="M-24 -190 A62 62 0 1 0 24 -190 V-140 L0 -124 L-24 -140 Z" fill="#c3c9dd"/><circle cy="116" r="8" fill="#1b1f2e"/>`
+  scene(`<rect width="1200" height="630" fill="#1a1d36"/><g opacity="0.5">${shelves}</g>
+    <circle cx="600" cy="320" r="430" fill="url(#warm)"/>
+    ${at(600 - 256 * 1.18, 10, 1.18, MARK)}${at(676, 470, 1.15, plaster, -28)}
+    ${at(900, 410, 1.15, wrench, 24)}`)
+</script>
+</body>

@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Three lanes, each car as far along as its speedup in the post: 19, about 4 and about 2 times -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const lanes = [['JSON.stringify', 19, '#f08a4b'], ['JSON.parse', 4, '#7ee0b5'], ['other JavaScript', 2, '#a5a8ff']]
+  const car = (color) => `<path d="M-96 18 q0 -34 34 -36 l24 -30 h54 l30 32 q46 4 50 34 v12 h-192 z" fill="${color}"/>
+    <path d="M-30 -20 l16 -20 h24 v20 z M18 -40 h12 l18 20 h-30 z" fill="#1b1f2e"/><circle cx="-52" cy="32" r="22" fill="#0b0d12" stroke="#c3c9dd" stroke-width="7"/><circle cx="52" cy="32" r="22" fill="#0b0d12" stroke="#c3c9dd" stroke-width="7"/>${text(0, 22, 36, '#1b1f2e', 'mono', '{}')}`
+  const flag = Array.from({ length: 42 }, (_, i) => `<rect x="${1130 + (i % 2) * 22}" y="${60 + (i >> 1) * 26}" width="22" height="26" fill="${(i + (i >> 1)) % 2 ? '#f4f1ea' : '#1b1f2e'}"/>`).join('')
+  scene(`<rect width="1200" height="630" fill="#101328"/><rect y="60" width="1200" height="546" fill="#1f2340"/>${flag}
+    ${[242, 424].map((y) => `<path d="M0 ${y} H1120" stroke="#f4f1ea" stroke-opacity="0.4" stroke-width="6" stroke-dasharray="46 34"/>`).join('')}
+    ${lanes.map(([name, x, color], i) => {
+      const y = 172 + i * 182, cx = 110 + x * 46
+      return `<rect y="${y + 2}" width="${cx - 60}" height="22" rx="11" fill="${color}" fill-opacity="0.3"/>
+        ${i ? text(cx + 285, y + 22, 40, '#f4f1ea', 'mono', name, 'start') : text(34, y - 44, 40, '#f4f1ea', 'mono', name, 'start')}${at(cx, y, 1.15, car(color))}
+        ${i ? text(cx + 150, y + 26, 76, color, 'word', x + '×', 'start') : text(cx - 160, y + 32, 104, color, 'word', x + '×', 'end')}`
+    }).join('')}`)
+</script>
+</body>

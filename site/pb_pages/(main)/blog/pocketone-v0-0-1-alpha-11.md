@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.11 adds new installation tools and pocketone
 date: 2026-11-21
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-11-social.png
 ---
 
 Two things this time. It's easier to get PocketOne onto your machine, and easier to get your app back off the server.

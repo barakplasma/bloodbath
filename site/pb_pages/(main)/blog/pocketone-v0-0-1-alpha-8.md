@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.8 gives every app a language model ($agent),
 date: 2026-11-19
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-8-social.png
 ---
 
 This is the biggest PocketOne release so far. Three new things ship in the `pocketone` binary: a language model your hooks can call, WASM modules you can drop into `pb_hooks`, and a command that turns your app into a desktop app.

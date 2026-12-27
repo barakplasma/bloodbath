@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- A gauge with a WebAssembly module at its hub; the post's range is 1.6 to 13 times -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const cx = 600, cy = 478, R = 372
+  const pt = (v, r) => { const a = Math.PI * (1 - (v - 0) / 14); return [cx + r * Math.cos(a), cy - r * Math.sin(a)] }
+  const arc = (a, b, r) => `M${pt(a, r)} A${r} ${r} 0 0 1 ${pt(b, r)}`
+  const ticks = Array.from({ length: 29 }, (_, i) => { const v = i / 2, big = i % 2 === 0; return `<path d="M${pt(v, R - 34)} L${pt(v, R - (big ? 66 : 50))}" stroke="#f4f1ea" stroke-width="${big ? 6 : 3}" stroke-opacity="${big ? 0.9 : 0.4}"/>` }).join('')
+  const nums = [1, 4, 7, 10, 13].map((v) => { const [x, y] = pt(v, R - 104); return text(x, y + 16, 46, '#f4f1ea', 'word', v + '×') }).join('')
+  scene(`<rect width="1200" height="630" fill="#0e1024"/><circle cx="600" cy="480" r="600" fill="url(#glow)"/>
+    <path d="${arc(0, 14, R)}" fill="none" stroke="#2a2f55" stroke-width="40"/><path d="${arc(1.6, 13, R)}" fill="none" stroke="#f08a4b" stroke-width="40"/>${ticks}${nums}
+    <path d="M${pt(13, R - 166)} L${pt(6.4, 34)} L${pt(19.6 - 28, 34)} Z" fill="#ffd25a"/>
+    <path d="M522 400 h50 a28 28 0 0 0 56 0 h50 v156 h-156 z" fill="#654ff0"/>${text(600, 538, 48, '#fff', 'word', 'WASM')}`)
+</script>
+</body>

@@ -4,6 +4,7 @@ description: I changed how PocketOne runs your pb_hooks, so a hook that's waitin
 date: 2026-12-23
 author: Ben Allfree
 tags: JSVM, performance, realtime
+image: /blog/img/optimizing-quickjs-for-10k-realtime-clients-social.png
 ---
 
 This one started with a bug report on Discord. A chat app had a hook on `messages`, an enrich hook on `users`, and a few people connected to realtime. Someone would post a message and the whole app would hang, logins included.

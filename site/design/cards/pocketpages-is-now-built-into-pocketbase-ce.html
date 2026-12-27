@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- A pb_pages folder going into the pocket next to pb_data -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  // A folder centered on x=0 with its top edge at y=0
+  const folder = (w, back, front, label, size, inner = '') => `<path d="M${-w / 2} 200 V-22 a14 14 0 0 1 14 -14 h${w * 0.32} l26 36 H${w / 2 - 14} a14 14 0 0 1 14 14 V200 Z" fill="${back}"/>${inner}
+    <rect x="${-w / 2}" y="26" width="${w}" height="225" rx="14" fill="${front}"/>${text(0, 104, size, '#1b1f2e', 'mono', label)}`
+  const sheet = (x, y, turn, label) => at(x, y, 1, `<rect x="-66" width="132" height="180" rx="8" fill="#f4f1ea"/>${text(0, 46, 38, '#4f46e5', 'mono', label)}`, turn)
+  const pocket = `<path d="M160 366 H1040 V486 L600 590 L160 486 Z" fill="#4f46e5" stroke="#4f46e5" stroke-width="28" stroke-linejoin="round"/>
+    <path d="M170 390 H1030 V477 L600 577 L170 477 Z" fill="none" stroke="#f4f1ea" stroke-opacity="0.7" stroke-width="6" stroke-dasharray="16 12" stroke-linejoin="round"/>
+    <path d="M574 438 L604 416 V528" fill="none" stroke="#f4f1ea" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>`
+  const s = 1.04
+  scene(`<rect width="1200" height="630" fill="#141731"/><circle cx="820" cy="250" r="430" fill="url(#warm)"/>
+    ${at(330, 222, 1, folder(290, '#6d7593', '#a3abc6', 'pb_data', 50))}
+    ${at(590 - 256 * s, 352 - 226 * s, s, JOEY)}
+    ${at(880, 146, 1, folder(318, '#d9a52e', '#ffd25a', 'pb_pages', 56, sheet(-70, -70, -4, '.ejs') + sheet(76, -58, 4, '.tsx')), 6)}
+    ${pocket}
+    ${at(590 - 256 * s, 352 - 226 * s, s, paw(178) + paw(334))}
+    <path d="M1122 150 V282 M1086 246 L1122 284 L1158 246" fill="none" stroke="#ffd25a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`)
+</script>
+</body>

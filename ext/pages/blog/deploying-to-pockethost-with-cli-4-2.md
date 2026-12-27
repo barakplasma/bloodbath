@@ -4,6 +4,7 @@ description: phio is now the pockethost CLI, version 4.2 ships your node_modules
 date: 2026-11-08
 author: Ben Allfree
 tags: deploying, PocketHost, starters
+image: /blog/img/deploying-to-pockethost-with-cli-4-2-social.png
 ---
 
 > This post is about PocketPages 0.x, the npm package. PocketPages v1 is built into PocketOne: see [Moving from PocketPages 0.x](../docs/moving-from-0x.md).

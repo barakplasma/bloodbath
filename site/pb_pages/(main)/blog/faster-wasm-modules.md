@@ -4,6 +4,7 @@ description: With one client, WASM modules in PocketOne now answer 1.6 to 13 tim
 date: 2026-12-23
 author: Ben Allfree
 tags: WASM, performance
+image: /blog/img/faster-wasm-modules-social.png
 ---
 
 PocketOne can run WASM modules. You write a small program in Rust, Zig, Go or C, build it to a `.pb.wasm` file, put it in `pb_hooks`, and call it from your JavaScript:

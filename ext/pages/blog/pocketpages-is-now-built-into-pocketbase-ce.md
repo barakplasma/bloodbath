@@ -4,6 +4,7 @@ description: PocketPages v1 ships inside PocketOne. No npm install, no boot file
 date: 2026-11-11
 author: Ben Allfree
 tags: release, v1, PocketOne
+image: /blog/img/pocketpages-is-now-built-into-pocketbase-ce-social.png
 ---
 
 PocketPages used to be an npm package you installed next to PocketBase and booted from a hook file. As of today it's

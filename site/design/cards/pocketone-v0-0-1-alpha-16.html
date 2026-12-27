@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- A mail template sliding out of a pocket-stitched envelope, and the finished emails flying off -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  // A sealed envelope, 200x130 around its center, stamped with the joey
+  const mail = `<path d="M-200 -34 H-134 M-232 4 H-134 M-190 42 H-134" stroke="#a5a8ff" stroke-opacity="0.6" stroke-width="8" stroke-linecap="round"/>
+    <rect x="-100" y="-65" width="200" height="130" rx="12" fill="#f4f1ea"/><path d="M-94 58 L-22 0 M94 58 L22 0" stroke="#c9c3b4" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-95 -60 L0 22 L95 -60" fill="#e4dece" stroke="#c9c3b4" stroke-width="6" stroke-linejoin="round"/>
+    <circle cy="16" r="30" fill="#4f46e5"/>${at(-31, -13, 0.12, JOEY)}`
+  const bar = (y, w) => `<rect x="42" y="${y}" width="${w}" height="16" rx="8" fill="#cfc9ba"/>`
+  scene(`<rect width="1200" height="630" fill="#12213a"/><circle cx="400" cy="330" r="520" fill="url(#glow)"/>
+    <path d="M90 322 L370 70 Q400 46 430 70 L710 322 V420 H90 Z" fill="#2f2990"/>
+    <g transform="translate(140 44)"><rect width="520" height="440" rx="14" fill="#f4f1ea"/>
+      <rect x="42" y="38" width="150" height="46" rx="23" fill="#f08a4b"/>${text(117, 70, 28, '#1b1f2e', 'mono', 'welcome')}
+      ${text(42, 156, 40, '#1b1f2e', 'mono', 'Hi <tspan fill="#4f46e5">{{record.name}}</tspan>', 'start')}
+      ${bar(190, 430)}${bar(222, 350)}${bar(254, 400)}${bar(286, 430)}${bar(318, 300)}${bar(350, 400)}</g>
+    <path d="M80 326 Q80 306 100 316 L380 446 Q400 455 420 446 L700 316 Q720 306 720 326 V574 a22 22 0 0 1 -22 22 H102 a22 22 0 0 1 -22 -22 Z" fill="#4f46e5"/>
+    <path d="M104 350 V572 H696 V350 L400 486 Z" fill="none" stroke="#f4f1ea" stroke-opacity="0.7" stroke-width="6" stroke-dasharray="16 12" stroke-linejoin="round"/>
+    ${at(1000, 500, 1.1, mail, -10)}${at(1040, 300, 0.92, mail, -18)}${at(1070, 116, 0.74, mail, -26)}`)
+</script>
+</body>

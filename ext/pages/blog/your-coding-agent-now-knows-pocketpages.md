@@ -4,6 +4,7 @@ description: Every new project ships with the official PocketPages agent skill, 
 date: 2026-11-08
 author: Ben Allfree
 tags: AI agents, tooling, create-pocketpages
+image: /blog/img/your-coding-agent-now-knows-pocketpages-social.png
 ---
 
 > This post is about PocketPages 0.x, the npm package. PocketPages v1 is built into PocketOne: see [Moving from PocketPages 0.x](../docs/moving-from-0x.md).

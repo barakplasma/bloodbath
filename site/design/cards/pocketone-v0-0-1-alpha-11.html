@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- The same app on a server and on a laptop, copied over by pocketone clone -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  // The app itself: one drawing, used on both machines
+  const app = win(360, 250, '#a5a8ff', '#f4f1ea', `<rect x="22" y="70" width="136" height="158" rx="12" fill="#4f46e5"/>${at(26, 82, 0.25, JOEY)}
+    <path d="M30 154 h120 v44 l-60 24 l-60 -24 z" fill="#ffd25a"/>
+    <path d="M184 86 h146 M184 122 h110" stroke="#1b1f2e" stroke-width="16" stroke-linecap="round"/><path d="M184 158 h130" stroke="#c3c9dd" stroke-width="16" stroke-linecap="round"/>
+    <rect x="176" y="188" width="112" height="40" rx="20" fill="#f08a4b"/>`)
+  const unit = (y) => `<rect x="84" y="${y}" width="332" height="62" rx="8" fill="#3a4170"/><circle cx="112" cy="${y + 31}" r="9" fill="#7ee0b5"/><circle cx="140" cy="${y + 31}" r="9" fill="#ffd25a"/>
+    <path d="M230 ${y + 20} h160 M230 ${y + 42} h160" stroke="#1b1f3d" stroke-width="8" stroke-linecap="round"/>`
+  scene(`<rect width="1200" height="630" fill="#141731"/><circle cx="840" cy="330" r="480" fill="url(#glow)"/><rect y="540" width="1200" height="90" fill="#0e1024"/>
+    <path d="M90 560 v30 M410 560 v30" stroke="#5a638f" stroke-width="28"/><rect x="60" y="40" width="380" height="530" rx="18" fill="#5a638f"/><rect x="74" y="54" width="352" height="502" rx="10" fill="#1b1f3d"/>
+    ${[60, 127, 422, 489].map(unit).join('')}${at(84, 190, 0.922, app)}
+    <path d="M470 300 C520 170 800 120 862 186" fill="none" stroke="#ffd25a" stroke-width="12" stroke-dasharray="26 20" stroke-linecap="round"/><path d="M838 190 L892 178 L876 228 Z" fill="#ffd25a" stroke="#ffd25a" stroke-width="8" stroke-linejoin="round"/>
+    ${text(800, 108, 60, '#f4f1ea', 'mono', 'pocketone clone')}
+    <rect x="650" y="240" width="440" height="312" rx="22" fill="#c3c9dd"/><rect x="668" y="258" width="404" height="276" rx="8" fill="#1b1f3d"/>${at(690, 271, 1, app)}
+    <path d="M580 552 H1160 L1136 586 a14 14 0 0 1 -12 6 H616 a14 14 0 0 1 -12 -6 Z" fill="#8a92b3"/><path d="M810 552 h120 l-10 14 h-100 z" fill="#5a638f"/>`)
+</script>
+</body>

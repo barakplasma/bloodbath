@@ -4,6 +4,7 @@ description: pocketpages.dev dropped Tailwind and daisyUI for one hand-written s
 date: 2026-11-08
 author: Ben Allfree
 tags: no-build, CSS, site
+image: /blog/img/this-site-has-no-build-step-social.png
 ---
 
 PocketPages is all about no-build: write a file, reload, see it. Until this week, our own website didn't follow that rule. Every style change went through the Tailwind CLI and a daisyUI plugin, producing a 136 KB stylesheet we had to remember to rebuild.

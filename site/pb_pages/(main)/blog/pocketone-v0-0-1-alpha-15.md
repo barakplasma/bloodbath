@@ -4,6 +4,7 @@ description: PocketOne v0.0.1-alpha.15 adds Billing with Stripe, Paddle and Cree
 date: 2026-12-03
 author: Ben Allfree
 tags: release
+image: /blog/img/pocketone-v0-0-1-alpha-15-social.png
 ---
 
 This one is about money. Your app can sell things now.

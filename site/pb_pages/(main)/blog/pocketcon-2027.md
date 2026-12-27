@@ -4,6 +4,7 @@ description: PocketCon is a free online conference for people who build with Poc
 date: 2026-12-04
 author: Ben Allfree
 tags: pocketcon, event
+image: /blog/img/pocketcon-2027-social.png
 ---
 
 PocketCon is a free, online conference for people who build with PocketBase. It's on **Saturday, February 6, 2027**, starting at 9am Pacific (17:00 UTC), and it's streamed live, so you can watch from wherever you are.

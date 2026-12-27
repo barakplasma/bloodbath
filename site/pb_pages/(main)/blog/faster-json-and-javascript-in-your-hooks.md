@@ -4,6 +4,7 @@ description: JSON.stringify in a PocketOne hook now runs 19 times as fast as it 
 date: 2026-12-23
 author: Ben Allfree
 tags: JSVM, performance, QuickJS
+image: /blog/img/faster-json-and-javascript-in-your-hooks-social.png
 ---
 
 PocketOne runs your hooks on QuickJS, and PocketBase runs them on an engine called goja. When I compared the two, QuickJS was slow at heavy JSON. goja did the same work in less than half the time, and I got curious about where the time was going.
