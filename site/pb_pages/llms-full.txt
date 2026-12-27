@@ -9743,7 +9743,7 @@ provider's own contract can return more fields and convert its results to the sh
 ### Generated APIs
 
 Contracts are **internal** (only code in the app calls them) or **wire** (clients can too;
-[the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). A wire contract's Go interface generates its HTTP endpoint under `/api/_c/<id>/`, its `pocketone remote` command, its
+[the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). A wire contract's Go interface generates its HTTP endpoint under `/api/_c/<id>/`, its `pocketone` command, its
 MCP tool, its Go and JavaScript hooks, a typed Go client and its reference page. Every one of those paths checks the
 same token scopes and runs the same hooks.
 
@@ -11242,7 +11242,7 @@ Every contract is a Go interface, looked up in the same process (`fallbackv1.Con
 `//op:` line is also an **operation**: an HTTP endpoint under `/api/_c/<id>/` with its own method and path
 (`//op: POST restart`; a `{name}` segment in a GET or DELETE path, `//op: GET /{id}`, fills the input field of that
 name) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
-MCP server, a `pocketone remote` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
+MCP server, a `pocketone` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
 client method. Inputs and results are JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams
 (`extkit.Stream`, sent as server-sent events: a GET or a POST, pushed as they happen with `Run` or polled with `Poll`).
 Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods without `//op:` stay in-process: Go types
@@ -23401,7 +23401,7 @@ hook. A suppression list adds the address, a CRM marks the contact. The contract
 reports arrive through [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1), another provider's through its own extension.
 
 `Status` is an operation: `GET /api/_c/mail.feedback/v1/status` (superusers, or a token with `mail_feedback` or
-`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone remote`. Every provider answers, one entry
+`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone mail feedback status`. Every provider answers, one entry
 each:
 
 ```json
