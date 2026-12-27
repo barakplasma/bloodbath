@@ -211,6 +211,9 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 		return errf(400, "%s is a folder", rel)
 	}
 	if err := root.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		if st, serr := root.Stat(filepath.Dir(file)); serr != nil && !errors.Is(serr, fs.ErrNotExist) || serr == nil && !st.IsDir() {
+			return errf(409, "a file is in the way of %s", rel)
+		}
 		return err
 	}
 	// the upload so far: a file this API made, never a link to another one
@@ -250,7 +253,7 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if off != 0 {
-		if st, err := f.Stat(); err != nil || !os.SameFile(st, soFar) {
+		if st, err := f.Stat(); err != nil || !os.SameFile(st, soFar) || hardLinked(st) {
 			f.Close()
 			return errf(409, "%s changed during the upload; start it again", rel)
 		}

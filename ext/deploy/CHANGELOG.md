@@ -12,6 +12,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the deploy commands.
 - `pocketone logs` and `pocketone restart` are for the app in this folder. For the linked app, pass `--remote`, or `--remote=prod` instead of `prod`.
 - `pocketone pull` stops when it would overwrite files you edited here. In a script, or in a fresh checkout whose files differ from the app's, pass `--force` to overwrite them as before.
+- If your app runs with `--dir` set to a name that starts with `pb_`: stop `dev`, upgrade `pocketone` on your computer, then upgrade the server. An older `dev` that's running when the server is upgraded can delete the copy of that folder in your project.
 
 ### Changed
 
@@ -27,6 +28,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 - Deploy leaves the app's data folder alone when `--dir` gives it another name that starts with `pb_`, and on disks that ignore upper and lower case. Before, a deploy to an app started with `--dir=pb_prod` handled that folder as code and could delete the database.
 - `deploy`, `dev` and `pull` leave a data folder in your project alone, whatever its name: a folder with `data.db` and `auxiliary.db` in it is never sent, overwritten or deleted.
+- `pocketone deploy` stops, with `--force` too, when the server runs an older version that would delete its data folder. Upgrade the server first.
+- `deploy` leaves out the data folder of a package linked into `node_modules`.
 - An upload to the files API stops when a symbolic link is in the place of its temporary file.
 - When the app's data folder can't be read, the deploy API answers 503.
 - `pocketone pull pb_hooks` pulls that path from the default remote. Before, it failed looking for a remote named `pb_hooks`.

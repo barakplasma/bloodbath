@@ -67,11 +67,16 @@ func (d DataFolder) Is(p string) bool {
 
 // Holds reports whether rel (slash-separated, in the instance folder dir) is a data folder or something in one: the
 // instance's own, or another one ([LooksLikeData]).
-func (d DataFolder) Holds(dir, rel string) bool {
+func (d DataFolder) Holds(dir, rel string) bool { return d.holds(dir, rel, true) }
+
+// HoldsOwn is [DataFolder.Holds] for the instance's own data folder only: a package in node_modules may ship databases.
+func (d DataFolder) HoldsOwn(dir, rel string) bool { return d.holds(dir, rel, false) }
+
+func (d DataFolder) holds(dir, rel string, others bool) bool {
 	p := dir
 	for _, seg := range strings.Split(rel, "/") {
 		p = filepath.Join(p, seg)
-		if d.Is(p) || LooksLikeData(p) {
+		if d.Is(p) || others && LooksLikeData(p) {
 			return true
 		}
 	}

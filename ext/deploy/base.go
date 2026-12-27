@@ -38,16 +38,25 @@ func (e *ServerChangesError) Error() string {
 	return b.String()
 }
 
+// RemoteDataError stops a deploy to a server that lists a data folder as code: it runs a version that would delete the
+// folder, since the project doesn't have it.
+type RemoteDataError struct {
+	Remote  string
+	Folders []string
+}
+
+func (e *RemoteDataError) Error() string {
+	return fmt.Sprintf("%s runs an older version that would delete its data folder (%s) in this deploy. Nothing was deployed. Upgrade the server first.",
+		e.Remote, strings.Join(e.Folders, ", "))
+}
+
 // serverChanges compares the remote's code set with the base and with what this deploy sends (manifest): a file the
 // remote changed since the base, and that the deploy would leave different from the remote's copy, is one the deploy
-// would overwrite. ok is false when there's no base for this remote, or the remote can't list its files.
+// would overwrite. It fails with a [RemoteDataError] when the deploy would delete the remote's data. ok is false when there's no base for this remote, or the remote can't list its files.
 func serverChanges(ctx context.Context, c *Client, opts CollectOptions, manifest map[string]string) (changes []ServerChange, ok bool, err error) {
 	s, err := NewSyncer(c, SyncOptions{CollectOptions: opts})
 	if err != nil {
 		return nil, false, err
-	}
-	if s.firstRun {
-		return nil, false, nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -56,6 +65,12 @@ func serverChanges(ctx context.Context, c *Client, opts CollectOptions, manifest
 			return nil, false, nil
 		}
 		return nil, false, err
+	}
+	if len(s.remoteData) > 0 {
+		return nil, false, &RemoteDataError{Remote: c.Remote.URL, Folders: s.remoteData}
+	}
+	if s.firstRun {
+		return nil, false, nil
 	}
 	base := s.state.Files
 	seen := map[string]bool{}

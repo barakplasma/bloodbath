@@ -184,7 +184,7 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 			if err != nil {
 				return err
 			}
-			if !st.Mode().IsRegular() && data.Holds(dir, name) {
+			if !st.Mode().IsRegular() && (data.Is(fsPath) || !inNM && fsv1.LooksLikeData(fsPath)) {
 				continue
 			}
 			mode := st.Mode()
@@ -255,7 +255,11 @@ func (s *Store) checkManifest(m Manifest) error {
 		}
 		h, ok := held[folder]
 		if !ok {
-			h = data.Holds(s.instanceDir, folder)
+			if isNodeModulesPath(p) {
+				h = data.HoldsOwn(s.instanceDir, folder)
+			} else {
+				h = data.Holds(s.instanceDir, folder)
+			}
 			held[folder] = h
 		}
 		if h {

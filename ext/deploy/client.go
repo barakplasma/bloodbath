@@ -505,14 +505,13 @@ func Deploy(ctx context.Context, c *Client, opts DeployOptions) (*CommitResult, 
 	}
 	log(fmt.Sprintf("Deploying %d files to %s (%s)", len(set.Files), c.Remote.URL, orStr(c.TokenSource, "no login")))
 
-	if !opts.Force {
-		changes, _, err := serverChanges(ctx, c, opts.CollectOptions, manifest)
-		if err != nil {
-			return nil, err
-		}
-		if len(changes) > 0 {
-			return nil, &ServerChangesError{Remote: c.Remote.URL, Changes: changes}
-		}
+	// with --force too: it overwrites changes, but a deploy never deletes the server's data
+	changes, _, err := serverChanges(ctx, c, opts.CollectOptions, manifest)
+	if err != nil {
+		return nil, err
+	}
+	if len(changes) > 0 && !opts.Force {
+		return nil, &ServerChangesError{Remote: c.Remote.URL, Changes: changes}
 	}
 
 	up := &uploader{c: c, byHash: byHash, verbose: opts.Verbose, log: log}

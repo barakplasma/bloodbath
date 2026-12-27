@@ -106,6 +106,7 @@ type Syncer struct {
 	beforePush func()               // tests: runs between the plan and the push (a server edit landing meanwhile)
 	remoteTop  string
 	dataDirs   map[string]bool // the remote's data folders, when it lists them (an older server)
+	remoteData []string        // the data folders the remote itself lists
 	noBundle   bool            // the remote has no /files/bundle (an older server): download file by file
 }
 
@@ -315,10 +316,12 @@ func (s *Syncer) fetchRemote(ctx context.Context) error {
 			listed[path.Join(p, e.Name)] = !e.Dir
 		}
 	}
+	isListed := func(p string) bool { return listed[p] }
+	s.remoteData = slices.Sorted(maps.Keys(dataFolders(isListed, slices.Collect(maps.Keys(listed)))))
 	for p := range s.state.Files {
 		listed[p] = true // one that's gone here and there still isn't ours to delete
 	}
-	s.dataDirs = dataFolders(func(p string) bool { return listed[p] }, slices.Collect(maps.Keys(listed)))
+	s.dataDirs = dataFolders(isListed, slices.Collect(maps.Keys(listed)))
 	files, sizes := map[string]string{}, map[string]int64{}
 	for p, n := range nodes {
 		for _, e := range n.Entries {

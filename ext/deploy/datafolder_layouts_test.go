@@ -7,13 +7,16 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
@@ -241,6 +244,16 @@ func TestUploadDoesNotFollowLinks(t *testing.T) {
 		}
 	}
 	wantText(t, filepath.Join(out, "x"), "OUT")
+	// a hard link: writing the rest of an upload would write to the other name
+	if err := os.Link(filepath.Join(out, "x"), filepath.Join(dir, "pb_hooks/b.js"+uploadSuffix)); err == nil && runtime.GOOS != "windows" {
+		if s, b := p.call("PUT", "/files/raw?path=pb_hooks/b.js&offset=3", []byte("NEW")); s != 409 {
+			t.Errorf("hard link: %d %s", s, b)
+		}
+		wantText(t, filepath.Join(out, "x"), "OUT")
+	}
+	if s, b := p.call("PUT", "/files/raw?final=1&path=pb_hooks/z/under", []byte("NEW")); s != 409 {
+		t.Errorf("below a file: %d %s", s, b)
+	}
 	// an ordinary upload in two parts still works, and so does starting over
 	for _, c := range []struct{ q, body string }{{"", "old"}, {"", "ab"}, {"&offset=2&final=1", "cd"}} {
 		if s, b := p.call("PUT", "/files/raw?path=pb_new/f.txt"+c.q, []byte(c.body)); s != 200 {
@@ -319,5 +332,71 @@ func TestCollectSkipsNestedData(t *testing.T) {
 	}
 	if strings.Join(got, " ") != "pb_local/a.js" {
 		t.Errorf("collected %v", got)
+	}
+}
+
+// A server from before this rule lists its data folder as code, and a deploy without that folder would delete it.
+func TestDeployStopsAtListedDataFolder(t *testing.T) {
+	var after atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/tree") {
+			after.Add(1)
+			writeJSON(w, 200, map[string]any{"missing": []string{}})
+			return
+		}
+		file := func(name string) TreeEntry { return TreeEntry{Name: name, Hash: hashText(name), Size: 1} }
+		writeJSON(w, 200, TreeNode{Hash: "r", Exists: true, Entries: []TreeEntry{{Name: "pb_prod", Dir: true, Hash: "p"}},
+			Folders: []TreeNode{{Path: "pb_prod", Hash: "p", Exists: true, Entries: []TreeEntry{file("auxiliary.db"), file("data.db")}}}})
+	}))
+	defer srv.Close()
+	p := &folderAPI{t, srv.URL}
+	for _, force := range []bool{false, true} {
+		for _, base := range []bool{false, true} {
+			loc := t.TempDir()
+			putFile(t, filepath.Join(loc, "pb_hooks/a.js"), "1")
+			if base {
+				j, _ := json.Marshal(syncState{Remote: srv.URL, Files: map[string]string{"pb_hooks/a.js": hashText("1")}})
+				putFile(t, filepath.Join(loc, ".pocketone/sync.json"), string(j))
+			}
+			_, err := Deploy(context.Background(), p.client(), DeployOptions{CollectOptions: CollectOptions{Dir: loc}, Force: force})
+			var de *RemoteDataError
+			if !errors.As(err, &de) {
+				t.Errorf("force %v, base %v: %v", force, base, err)
+			}
+		}
+	}
+	if n := after.Load(); n != 0 {
+		t.Errorf("%d requests after the check", n)
+	}
+}
+
+func TestLinkedPackageData(t *testing.T) {
+	loc, srv := t.TempDir(), t.TempDir()
+	putFile(t, filepath.Join(loc, "package.json"), `{"dependencies":{"app":"*"}}`)
+	putFile(t, filepath.Join(loc, "packages/app/package.json"), `{"name":"app","version":"1.0.0"}`)
+	putFile(t, filepath.Join(loc, "packages/app/pb_data/data.db"), "DB")
+	putFile(t, filepath.Join(loc, "packages/app/pb_data/auxiliary.db"), "x")
+	if err := os.MkdirAll(filepath.Join(loc, "node_modules"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	symlink(t, "../packages/app", filepath.Join(loc, "node_modules/app"))
+	// an earlier version sent it
+	putFile(t, filepath.Join(srv, "node_modules/app/pb_data/data.db"), "DB")
+	putFile(t, filepath.Join(srv, "node_modules/app/pb_data/auxiliary.db"), "x")
+	p := newFolderAPI(t, srv, filepath.Join(srv, "pb_data"))
+	if _, err := Deploy(context.Background(), p.client(), DeployOptions{CollectOptions: CollectOptions{Dir: loc}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(srv, "node_modules/app/pb_data/data.db")); err == nil {
+		t.Error("the package's data folder is still on the server")
+	}
+	if _, err := os.Stat(filepath.Join(srv, "node_modules/app/package.json")); err != nil {
+		t.Error(err)
+	}
+	// an installed package that ships both files deploys
+	for _, v := range []string{"1", "2"} {
+		if s, b := p.commit(map[string]string{"node_modules/q/fix/data.db": v, "node_modules/q/fix/auxiliary.db": "x"}, nil); s != 200 {
+			t.Errorf("%s: %d %s", v, s, b)
+		}
 	}
 }
