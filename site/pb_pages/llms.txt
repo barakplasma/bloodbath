@@ -259,39 +259,39 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Go API: PocketBase
 
-- [pocketbase](https://pocketone.dev/docs/reference/go/pocketbase)
-- [apis](https://pocketone.dev/docs/reference/go/pocketbase/apis)
+- [pocketbase](https://pocketone.dev/docs/reference/go/pocketbase): The exported functions and types of PocketBase's Go package pocketbase.
+- [apis](https://pocketone.dev/docs/reference/go/pocketbase/apis): The exported functions and types of PocketBase's Go package apis.
 - [core](https://pocketone.dev/docs/reference/go/pocketbase/core): Package core is the backbone of PocketBase.
 - [core: Records and collections](https://pocketone.dev/docs/reference/go/pocketbase/core/records): The Records and collections types of PocketBase's Go package core.
 - [core: Fields](https://pocketone.dev/docs/reference/go/pocketbase/core/fields): The Fields types of PocketBase's Go package core.
 - [core: Events](https://pocketone.dev/docs/reference/go/pocketbase/core/events): The Events types of PocketBase's Go package core.
 - [core: Settings](https://pocketone.dev/docs/reference/go/pocketbase/core/settings): The Settings types of PocketBase's Go package core.
 - [core/validators](https://pocketone.dev/docs/reference/go/pocketbase/core/validators): Package validators implements some common custom PocketBase validators.
-- [forms](https://pocketone.dev/docs/reference/go/pocketbase/forms)
+- [forms](https://pocketone.dev/docs/reference/go/pocketbase/forms): The exported functions and types of PocketBase's Go package forms.
 - [mails](https://pocketone.dev/docs/reference/go/pocketbase/mails): Package mails implements various helper methods for sending common emails like forgotten password, verification, etc.
 - [plugins/ghupdate](https://pocketone.dev/docs/reference/go/pocketbase/plugins/ghupdate): Package ghupdate implements a new command to selfupdate the current PocketBase executable with the latest GitHub release.
 - [plugins/migratecmd](https://pocketone.dev/docs/reference/go/pocketbase/plugins/migratecmd): Package migratecmd adds a new "migrate" command support to a PocketBase instance.
 - [plugins/update](https://pocketone.dev/docs/reference/go/pocketbase/plugins/update): Package update implements a new command to replace the current PocketBase executable with the one from the latest BugStage releases.
 - [tests](https://pocketone.dev/docs/reference/go/pocketbase/tests): Package tests provides common helpers and mocks used in PocketBase application tests.
-- [tools/archive](https://pocketone.dev/docs/reference/go/pocketbase/tools/archive)
-- [tools/auth](https://pocketone.dev/docs/reference/go/pocketbase/tools/auth)
+- [tools/archive](https://pocketone.dev/docs/reference/go/pocketbase/tools/archive): The exported functions and types of PocketBase's Go package archive.
+- [tools/auth](https://pocketone.dev/docs/reference/go/pocketbase/tools/auth): The exported functions and types of PocketBase's Go package auth.
 - [tools/cron](https://pocketone.dev/docs/reference/go/pocketbase/tools/cron): Package cron implements a crontab-like service to execute and schedule repeative tasks/jobs.
-- [tools/dbutils](https://pocketone.dev/docs/reference/go/pocketbase/tools/dbutils)
-- [tools/filesystem](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem)
+- [tools/dbutils](https://pocketone.dev/docs/reference/go/pocketbase/tools/dbutils): The exported functions and types of PocketBase's Go package dbutils.
+- [tools/filesystem](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem): The exported functions and types of PocketBase's Go package filesystem.
 - [tools/filesystem/blob](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem/blob): Package blob defines a lightweight abstration for interacting with various storage services (local filesystem, S3, etc.).
-- [tools/hook](https://pocketone.dev/docs/reference/go/pocketbase/tools/hook)
-- [tools/inflector](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector)
-- [tools/list](https://pocketone.dev/docs/reference/go/pocketbase/tools/list)
-- [tools/logger](https://pocketone.dev/docs/reference/go/pocketbase/tools/logger)
-- [tools/mailer](https://pocketone.dev/docs/reference/go/pocketbase/tools/mailer)
-- [tools/osutils](https://pocketone.dev/docs/reference/go/pocketbase/tools/osutils)
-- [tools/picker](https://pocketone.dev/docs/reference/go/pocketbase/tools/picker)
-- [tools/router](https://pocketone.dev/docs/reference/go/pocketbase/tools/router)
-- [tools/routine](https://pocketone.dev/docs/reference/go/pocketbase/tools/routine)
-- [tools/search](https://pocketone.dev/docs/reference/go/pocketbase/tools/search)
-- [tools/security](https://pocketone.dev/docs/reference/go/pocketbase/tools/security)
-- [tools/store](https://pocketone.dev/docs/reference/go/pocketbase/tools/store)
-- [tools/subscriptions](https://pocketone.dev/docs/reference/go/pocketbase/tools/subscriptions)
+- [tools/hook](https://pocketone.dev/docs/reference/go/pocketbase/tools/hook): The exported functions and types of PocketBase's Go package hook.
+- [tools/inflector](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector): The exported functions and types of PocketBase's Go package inflector.
+- [tools/list](https://pocketone.dev/docs/reference/go/pocketbase/tools/list): The exported functions and types of PocketBase's Go package list.
+- [tools/logger](https://pocketone.dev/docs/reference/go/pocketbase/tools/logger): The exported functions and types of PocketBase's Go package logger.
+- [tools/mailer](https://pocketone.dev/docs/reference/go/pocketbase/tools/mailer): The exported functions and types of PocketBase's Go package mailer.
+- [tools/osutils](https://pocketone.dev/docs/reference/go/pocketbase/tools/osutils): The exported functions and types of PocketBase's Go package osutils.
+- [tools/picker](https://pocketone.dev/docs/reference/go/pocketbase/tools/picker): The exported functions and types of PocketBase's Go package picker.
+- [tools/router](https://pocketone.dev/docs/reference/go/pocketbase/tools/router): The exported functions and types of PocketBase's Go package router.
+- [tools/routine](https://pocketone.dev/docs/reference/go/pocketbase/tools/routine): The exported functions and types of PocketBase's Go package routine.
+- [tools/search](https://pocketone.dev/docs/reference/go/pocketbase/tools/search): The exported functions and types of PocketBase's Go package search.
+- [tools/security](https://pocketone.dev/docs/reference/go/pocketbase/tools/security): The exported functions and types of PocketBase's Go package security.
+- [tools/store](https://pocketone.dev/docs/reference/go/pocketbase/tools/store): The exported functions and types of PocketBase's Go package store.
+- [tools/subscriptions](https://pocketone.dev/docs/reference/go/pocketbase/tools/subscriptions): The exported functions and types of PocketBase's Go package subscriptions.
 - [tools/template](https://pocketone.dev/docs/reference/go/pocketbase/tools/template): Package template is a thin wrapper around the standard html/template and text/template packages that implements a convenient registry to load and cache templates on the fly concurrently.
 - [tools/tokenizer](https://pocketone.dev/docs/reference/go/pocketbase/tools/tokenizer): Package tokenizer implements a rudimentary tokens parser of buffered io.Reader while respecting quotes and parenthesis boundaries.
 - [tools/types](https://pocketone.dev/docs/reference/go/pocketbase/tools/types): Package types implements some commonly used db serializable types like datetime, json, etc.
