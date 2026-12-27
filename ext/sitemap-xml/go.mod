@@ -110,6 +110,8 @@ replace pocketone.dev/ext/remotes => ../remotes
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
 
+replace pocketone.dev/ext/files => ../files
+
 replace pocketone.dev/ext/s3-fallback => ../s3-fallback
 
 replace pocketone.dev/ext/s3redirect => ../s3redirect

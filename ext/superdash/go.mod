@@ -140,6 +140,8 @@ replace pocketone.dev/ext/api-url => ../api-url
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
 
+replace pocketone.dev/ext/files => ../files
+
 replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 
 replace pocketone.dev/ext/ses => ../ses

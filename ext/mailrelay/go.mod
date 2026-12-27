@@ -97,6 +97,7 @@ require (
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/files v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000 // indirect
@@ -204,6 +205,8 @@ replace pocketone.dev/ext/llms-txt => ../llms-txt
 replace pocketone.dev/ext/api-url => ../api-url
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/files => ../files
 
 replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 

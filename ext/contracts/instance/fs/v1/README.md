@@ -69,6 +69,7 @@ whether it runs, how to stop it and how to start it again.
 | [pocker](../../../../../ext/pocker/README.md) | provides |
 | [deploy](../../../../../ext/deploy/README.md) | provides (default) |
 | [deploy](../../../../../ext/deploy/README.md) | requires |
+| [files](../../../../../ext/files/README.md) | works with |
 
 <!-- /contracts:index -->
 

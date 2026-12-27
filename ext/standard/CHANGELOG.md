@@ -13,6 +13,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- [Files](../files/README.md) (`files`) joins the set, on by default: superusers read and download the app's code and logs. `files: {enabled: false}` turns it off. `set.Files` holds it in a Go build.
 - [Superdash](../superdash/README.md) (`superdash`) joins the set, on by default: a second dashboard, which a superuser chooses with a link at the top of PocketBase's. Only superusers may sign in to it until one turns on **Superdash** on another auth collection's Sign-in tab. `superdash: {enabled: false}` turns it off. `set.Superdash` configures it in a Go build.
 - A running single app holds a lock in `pb_data/.server` and keeps its address in `.pocketbase/remotes.local.json`, so a command can use the server running on the folder (`locallink.Find` in Go). Backups leave `.server` out.
 

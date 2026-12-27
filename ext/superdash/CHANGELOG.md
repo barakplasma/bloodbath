@@ -7,7 +7,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ## Unreleased
 
 - New: a second dashboard at `/_/` that superusers and your app's own users can both sign in to. PocketBase's opens until a superuser chooses this one with **Try the new Superdash!**. Each superuser's choice is saved with their account. Users sign in at `/_/login`.
-- New: a sidebar with what you work in: Home, Collections, Database, Mail, AI, Billing, your app's own pages, Logs, Backups and Scheduled jobs. What you set up once is in Settings, by group. **Go to…** (Cmd+K or Ctrl+K) finds any page or collection.
+- New: a sidebar with what you work in: Home, Collections, Database, Mail, AI, Billing, your app's own pages, Logs, Files, Backups and Scheduled jobs. What you set up once is in Settings, by group. **Go to…** (Cmd+K or Ctrl+K) finds any page or collection.
 - New: a **Superdash** switch on an auth collection's Sign-in tab lets its accounts sign in. It works at once, without a restart.
 - New: a home page with what needs doing, the last day's requests, the newest records and a card for each area in use. Extensions and your app add their own with `home` in `+superdash.ts`.
 - New: records, log entries and forms open in a panel over their list, so the list stays where it is.

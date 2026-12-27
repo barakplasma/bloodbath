@@ -252,7 +252,8 @@ type Table = Attrs & {
   rows: Row[]
   /** What to say when there are no rows. Without it, the empty table is drawn. */
   empty?: Content
-  /** Boxes to tick rows with: the name they're sent under (a row's id is the value), and what the box for all says. */
+  /** Boxes to tick rows with: the name they're sent under (a row's id is the value), and what the box for all says. A
+   * row without an id has no box. */
   select?: { name: string; all: string }
   /** Attributes of the rows' <tbody>. */
   body?: Attrs
@@ -276,7 +277,7 @@ export function table({ columns, rows, empty: none, select: sel, body, ...attrs 
       {rows.map((r) => {
         const row = Array.isArray(r) ? { cells: r } : r
         return <tr {...row.attrs}>
-          {sel ? <td class="tick"><input type="checkbox" name={sel.name} value={row.id} aria-label={'Select ' + row.id} /></td> : ''}
+          {sel ? <td class="tick">{row.id === undefined ? '' : <input type="checkbox" name={sel.name} value={row.id} aria-label={'Select ' + row.id} />}</td> : ''}
           {row.cells.map((cell, i) => <td class={cols[i] && cls(cols[i])}>{cell}</td>)}
         </tr>
       })}

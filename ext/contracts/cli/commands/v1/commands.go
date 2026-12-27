@@ -18,8 +18,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
@@ -177,6 +179,9 @@ func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 				fs.String("file", "-", "the body to send (- for stdin)")
 				fs.String("content-type", "application/octet-stream", "the body's content type")
 			}
+			if op.Out == extkit.OutRaw {
+				fs.StringP("output", "o", "", "the file to write (- for stdout); without it, the download's own name in this folder")
+			}
 		},
 		Run: func(c *Ctx, _ []string) error {
 			var in any
@@ -221,8 +226,8 @@ func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, in any) error {
 			return err
 		}
 		defer ro.Body.Close()
-		_, err = io.Copy(c.Out, ro.Body)
-		return err
+		output, _ := c.Flags().GetString("output")
+		return save(c.Out, ro, output)
 	case op.Out == extkit.OutStream:
 		ctx, stop := signal.NotifyContext(c, os.Interrupt)
 		defer stop()
@@ -259,6 +264,39 @@ func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, in any) error {
 		return err
 	}
 	return printJSON(c.Out, out)
+}
+
+// save writes a download to output, or under its own name in the current folder. It never replaces a file by itself: the
+// name is the server's.
+func save(stdout io.Writer, ro extkit.RawOut, output string) error {
+	if output == "-" || output == "" && ro.Name == "" {
+		_, err := io.Copy(stdout, ro.Body)
+		return err
+	}
+	flags := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	if output == "" {
+		if output = ro.Name; !filepath.IsLocal(output) || strings.ContainsAny(output, `/\:`) || strings.HasPrefix(output, ".") {
+			return fmt.Errorf("the download's name is %q; name the file to write with --output", ro.Name)
+		}
+		flags = os.O_WRONLY | os.O_CREATE | os.O_EXCL
+	}
+	f, err := os.OpenFile(output, flags, 0o644)
+	if errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("%s is already here; name another file with --output", output)
+	}
+	if err != nil {
+		return err
+	}
+	n, err := io.Copy(f, ro.Body)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(output)
+		return fmt.Errorf("the download stopped: %w", err)
+	}
+	_, err = fmt.Fprintf(stdout, "%s (%d bytes)\n", output, n)
+	return err
 }
 
 // explain turns a contract error into a message for people.

@@ -81,6 +81,8 @@ replace pocketone.dev/ext/pages => ../pages
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
 
+replace pocketone.dev/ext/files => ../files
+
 replace pocketone.dev/ext/pocker => ../pocker
 
 replace pocketone.dev/ext/sandbox => ../sandbox

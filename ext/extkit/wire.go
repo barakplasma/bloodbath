@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"mime"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -40,6 +41,9 @@ type Auth struct {
 	Collection string
 	RecordID   string
 	Email      string
+
+	// IP is the client's address, for a call over the app's HTTP API ("" otherwise): for a public operation to check.
+	IP string
 
 	host bool // authenticated by a multisite host's own auth (HostHandler), which decides who may call
 }
@@ -92,7 +96,16 @@ type RawOut struct {
 	Body        io.ReadCloser
 	ContentType string
 	Status      int // the HTTP status; 0 means 200
+
+	// Name is the file name of a download. With one, browsers save the answer and never show it, and nothing caches it.
+	Name string
+	// Size is the body's length when it's known (0: it isn't), so a client can show progress and notice a short answer.
+	Size int64
 }
+
+// RawStall is how long a RawOut may go without the client taking any of it before the connection ends. It replaces the
+// server's time limit for a whole answer, which a large download would run into.
+var RawStall = 2 * time.Minute
 
 // Stream is an operation result that keeps sending entries: the route sends them as server-sent events, one
 // `event: <op>` per entry, the initial ones first, then either what Run pushes as it happens (an answer being written)
@@ -701,7 +714,7 @@ func Run[T, In, Out any](ctx context.Context, g *Guard[T], a Auth, op string, in
 	}
 	if o.Public {
 		if a.Kind != "" && a.Scopes != nil && !o.Identity && !holdsNamespace(a.Scopes, g.w.NS) {
-			a = Auth{Via: a.Via}
+			a = Auth{Via: a.Via, IP: a.IP}
 		}
 	} else if err := g.check(ctx, a, o, in); err != nil {
 		return out, err
@@ -889,9 +902,9 @@ func readOpRequest(r *http.Request, rawIn bool) (OpRequest, error) {
 // id and scopes.
 func authOf(e *core.RequestEvent) Auth {
 	if e.Auth == nil {
-		return Auth{Via: "http"}
+		return Auth{Via: "http", IP: e.RealIP()}
 	}
-	a := Auth{Kind: "record", ID: e.Auth.Id, Via: "http",
+	a := Auth{Kind: "record", ID: e.Auth.Id, Via: "http", IP: e.RealIP(),
 		Collection: e.Auth.Collection().Name, RecordID: e.Auth.Id, Email: e.Auth.Email()}
 	if e.Auth.IsSuperuser() {
 		a.Kind = "superuser"
@@ -984,21 +997,56 @@ func writeOut(rw http.ResponseWriter, r *http.Request, op string, kind OutKind, 
 			rw.WriteHeader(http.StatusNoContent)
 			return nil
 		}
-		defer ro.Body.Close()
-		if ro.ContentType != "" {
-			rw.Header().Set("Content-Type", ro.ContentType)
-		}
-		if ro.Status != 0 {
-			rw.WriteHeader(ro.Status)
-		}
-		_, err := io.Copy(rw, ro.Body)
-		return err
+		return writeRaw(rw, ro)
 	case OutStream:
 		s, _ := out.(Stream)
 		return writeStream(rw, r, op, s)
 	}
 	rw.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(rw).Encode(out)
+}
+
+func writeRaw(rw http.ResponseWriter, ro RawOut) error {
+	defer ro.Body.Close()
+	h := rw.Header()
+	if ro.ContentType != "" {
+		h.Set("Content-Type", ro.ContentType)
+	}
+	if ro.Name != "" {
+		disposition := mime.FormatMediaType("attachment", map[string]string{"filename": ro.Name})
+		if disposition == "" { // a name no header can hold
+			disposition = "attachment"
+		}
+		h.Set("Content-Disposition", disposition)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		h.Set("Cache-Control", "no-store")
+	}
+	if ro.Size > 0 {
+		h.Set("Content-Length", strconv.FormatInt(ro.Size, 10))
+	}
+	if ro.Status != 0 {
+		rw.WriteHeader(ro.Status)
+	}
+	rc := http.NewResponseController(rw)
+	if _, err := io.Copy(&patientWriter{rw, rc}, ro.Body); err != nil {
+		// the status is sent, so the client can't be told; end the connection, or a cut body would look complete
+		_ = rc.SetWriteDeadline(time.Unix(1, 0))
+		return err
+	}
+	_ = rc.SetWriteDeadline(time.Time{})
+	return nil
+}
+
+// patientWriter gives each write its own time limit (RawStall).
+type patientWriter struct {
+	w  io.Writer
+	rc *http.ResponseController
+}
+
+func (p *patientWriter) Write(b []byte) (int, error) {
+	_ = p.rc.SetWriteDeadline(time.Now().Add(RawStall)) // not every server has it
+	return p.w.Write(b)
 }
 
 // writeStream sends s as server-sent events until the client goes away.
@@ -1172,7 +1220,11 @@ func (c *Caller) CallRawOut(ctx context.Context, method, path string, in any) (R
 	if err != nil {
 		return RawOut{}, err
 	}
-	return RawOut{Body: res.Body, ContentType: res.Header.Get("Content-Type")}, nil
+	out := RawOut{Body: res.Body, ContentType: res.Header.Get("Content-Type"), Size: max(res.ContentLength, 0)}
+	if _, params, err := mime.ParseMediaType(res.Header.Get("Content-Disposition")); err == nil {
+		out.Name = params["filename"]
+	}
+	return out, nil
 }
 
 // CallStream opens a GET streaming operation (CallStreamMethod with GET).

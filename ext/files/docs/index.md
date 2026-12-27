@@ -1,0 +1,67 @@
+---
+title: Files
+description: Look at the files in your app's folder on the server, read its logs, and download them.
+path: /docs/files
+section: Deploy and run
+---
+
+# Files
+
+Superusers can look at the app's folder on the server: list its folders, read its code and logs, and download them.
+Nothing can be changed there. To change files, use [`pocketone deploy`](/docs/deploy).
+
+## In the dashboard
+
+Sign in at `https://<your app>/_/` as a superuser and open **Files**. It's in PocketBase's dashboard and in
+[Superdash](/docs/superdash).
+
+- Click a folder to open it, and a file to read it as text. A log opens at its end.
+- The download button on a row downloads that file, or that folder as a ZIP. To download several at once, tick them.
+
+## What's there
+
+| | |
+|---|---|
+| Code folders such as `pb_hooks`, `pb_migrations`, `pb_pages` and `pb_public`, and the app's `package.json` and similar files | Read and download |
+| `logs`, where the host keeps the app's log files (PocketHost and other multisite hosts) | Read and download |
+| `pb_data` | Names, sizes and dates. To get the data, [make a backup](/docs/going-to-production). |
+| `.env` files, and names that start with `.git` or `pocketone.yaml`, in any folder | Listed, can't be opened |
+
+Anything else in the app's folder isn't listed. Symbolic links are listed and never followed. A ZIP leaves out what
+can't be opened, and holds up to 1 GB and 50,000 files.
+
+On a multisite host, each app's Files page shows that app's own folder.
+
+## From the command line
+
+After [`pocketone link`](/docs/remote-control) or `pocketone login`:
+
+```bash
+pocketone remote files list --path pb_hooks
+pocketone remote files read --path pb_hooks/main.pb.js
+pocketone remote files read --path logs/app.log --offset -65536   # the last 64 KB
+pocketone remote files download --paths pb_hooks,pb_public        # saves a ZIP in this folder
+pocketone remote files download --paths pb_public/logo.png -o logo.png
+```
+
+`list` and `read` print JSON. A long list or file comes in parts: pass `next` from the answer as `--after` for a list,
+or as `--offset` for a file.
+
+## From an AI assistant
+
+An assistant connected over [MCP](/docs/mcp) as a superuser has the tools `files_list`, `files_read` and `files_link`.
+`files_link` makes a download link that works once, within five minutes, without signing in.
+
+## API tokens
+
+An [API token](/docs/extensions/api-tokens) made by a superuser can read files with the `files:read` scope. Other
+accounts can't, whatever their token says.
+
+## Turn it off
+
+In `pocketone.yaml`:
+
+```yaml
+files:
+  enabled: false
+```

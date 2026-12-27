@@ -129,6 +129,7 @@ require (
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/files v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-chat v0.0.0-00010101000000-000000000000 // indirect
@@ -241,6 +242,8 @@ replace pocketone.dev/ext/llms-txt => ../../ext/llms-txt
 replace pocketone.dev/ext/api-url => ../../ext/api-url
 
 replace pocketone.dev/ext/robots-txt => ../../ext/robots-txt
+
+replace pocketone.dev/ext/files => ../../ext/files
 
 replace pocketone.dev/ext/sitemap-xml => ../../ext/sitemap-xml
 

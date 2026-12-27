@@ -15,6 +15,7 @@ require (
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/files v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000
@@ -202,6 +203,8 @@ replace pocketone.dev/ext/llms-txt => ../llms-txt
 replace pocketone.dev/ext/api-url => ../api-url
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/files => ../files
 
 replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 

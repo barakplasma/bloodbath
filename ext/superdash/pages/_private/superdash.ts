@@ -13,7 +13,7 @@ const settings = 'Settings'
 const sections = [
   { label: 'Data', items: ['Collections', 'Database'] },
   { label: 'Features', items: ['Mail', 'AI', 'Billing'] }, // and the items folders name themselves
-  { label: 'System', items: ['Logs', 'Backups', 'Scheduled jobs'] },
+  { label: 'System', items: ['Logs', 'Files', 'Backups', 'Scheduled jobs'] },
   { label: '', items: [settings] }, // at the bottom, without a name
 ]
 
