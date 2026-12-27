@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -166,7 +167,8 @@ func (vm *VM) wasmCompile(ctx context.Context, w *wasmVM, code []byte) (*wasmMod
 	if most := vm.cfg.MemoryLimit / 4; int64(len(code)) > most {
 		return nil, fmt.Errorf("the module is %d bytes, over the limit of %d (a quarter of the app's memory)", len(code), most)
 	}
-	info, code, err := parseWasm(code, uint64(vm.cfg.MemoryLimit)/4/8)
+	// a table's maximum is 32 bits, which a VM without a memory limit is over; capTables has the same cap
+	info, code, err := parseWasm(code, min(uint64(vm.cfg.MemoryLimit)/4/8, math.MaxInt32))
 	if err != nil {
 		return nil, err
 	}

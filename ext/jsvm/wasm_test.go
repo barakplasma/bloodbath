@@ -32,10 +32,12 @@ func wasmTestVM(t testing.TB, cfg VMConfig) (*VM, *[]string) {
 // The WebAssembly API does what Node's does, compiled and interpreted.
 func TestWebAssemblyMatchesNode(t *testing.T) {
 	for _, interpret := range []bool{false, true} {
-		vm, lines := wasmTestVM(t, VMConfig{})
-		vm.wasmInterpret = interpret
-		runFinished(t, vm, `require("./cases.cjs")`)
-		compareLines(t, *lines, "testdata/wasm/cases.golden")
+		for _, cfg := range []VMConfig{{}, VMConfig{}.OrNoLimits()} {
+			vm, lines := wasmTestVM(t, cfg)
+			vm.wasmInterpret = interpret
+			runFinished(t, vm, `require("./cases.cjs")`)
+			compareLines(t, *lines, "testdata/wasm/cases.golden")
+		}
 	}
 }
 
@@ -132,6 +134,19 @@ func TestWebAssemblyMemoryLimit(t *testing.T) {
 	}
 	evalBool(t, vm, `s = null; new WebAssembly.Memory({ initial: 100 }).buffer.byteLength === 6553600`)
 	evalBool(t, vm, `s = new WebAssembly.Table({ element: "externref", initial: 1 }); let g = 0; try { for (;;) { s.grow(100000); g++ } } catch (e) { e instanceof RangeError && g > 1 && g < 21 }`)
+}
+
+// Without a memory limit, a table and a memory that name no maximum still get one that WebAssembly can hold.
+func TestWebAssemblyWithoutMemoryLimit(t *testing.T) {
+	vm, _ := wasmTestVM(t, VMConfig{}.OrNoLimits())
+	// (module (table (export "t") 1 funcref) (memory (export "m") 1))
+	evalBool(t, vm, `
+		const { t, m } = new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0,
+			4, 4, 1, 0x70, 0, 1, 5, 3, 1, 0, 1, 7, 9, 2, 1, 116, 1, 0, 1, 109, 2, 0]))).exports
+		t.grow(1000) === 1 && t.length === 1001 && m.grow(10) === 1 && m.buffer.byteLength === 11 * 65536`)
+	evalBool(t, vm, `
+		const own = new WebAssembly.Table({ element: "anyfunc", initial: 1 })
+		own.grow(1000) === 1 && own.length === 1001`)
 }
 
 // While an import waits for Go, other JS runs, but not in the same instance.
