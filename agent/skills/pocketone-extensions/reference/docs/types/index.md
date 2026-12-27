@@ -107,7 +107,7 @@ Each types package is named for what its data is, with its major version: `types
 
 | Package | Go name | What it holds | Used by contracts | Owners |
 |---|---|---|---|---|
-| [`types/edge/v1`](https://pocketone.dev/docs/types/edge/v1) | `edgetypesv1` | One edge server of a fleet, as a control plane lists it: its id, name, internal address, region and status. | instance.resolve/v1, instance.watch/v1 | @benallfree |
+| [`types/edge/v1`](https://pocketone.dev/docs/types/edge/v1) | `edgetypesv1` | One edge server of a fleet, as a control plane lists it: its id, name, internal address, region and status. | edge.traffic/v1, instance.resolve/v1, instance.watch/v1 | @benallfree |
 | [`types/grant/v1`](https://pocketone.dev/docs/types/grant/v1) | `granttypesv1` | What an API token grants (owner, scopes, audience), the rules for reading scope lists, and the verdict of a token check. | api-tokens.issue/v1, api-tokens.verify/v1, api-tokens/v1, instance.tokens/v1 | @benallfree |
 | [`types/instance/v1`](https://pocketone.dev/docs/types/instance/v1) | `instancetypesv1` | An instance record: one app a multisite host serves (id, hosts, version, secrets, limits, extension settings), and a change to one. | gate/v1, instance.lookup/v1, instance.resolve/v1, instance.source/v1, instance.watch/v1, runtime/v1 | @benallfree |
 | [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1) | `llmcalltypesv1` | What every llm.* contract takes and returns: model references, files, usage and prices, model info, jobs, results and errors. | llm.align/v1, llm.chat/v1, llm.embed/v1, llm.image/v1, llm.music/v1, llm.search/v1, llm.speech/v1, llm.text/v1, llm.transcribe/v1, llm.video/v1 | @benallfree |

@@ -47,6 +47,17 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 
 Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1). Answered by [Deploy](https://pocketone.dev/docs/extensions/deploy) in the standard set.
 
+## edge.traffic/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/edge.traffic/v1).
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `POST /api/_c/edge.traffic/v1/report` | Replaces an edge's counts with those of its latest window. | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `requests` (int), `errors` (int), `hosts` (json), `ips` (json), `countries` (json) |
+| `POST /api/_c/edge.traffic/v1/sample` | Passes one edge's sampled requests on to whoever is watching. | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `total` (int), `served_by` (json), `requests` (json) |
+| `GET /api/_c/edge.traffic/v1/edges` | Lists the fleet's edges, sorted by name. | `edge_traffic` |  |
+| `GET /api/_c/edge.traffic/v1/stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). (stream) | `edge_traffic` |  |
+
 ## instance.watch/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/instance.watch/v1).

@@ -786,6 +786,102 @@ pocketone remote default <name>
 
 From [Remotes](/docs/extensions/remotes).
 
+### pocketone remote edge
+
+Commands under remote edge
+
+### pocketone remote edge traffic
+
+Calls edge.traffic/v1 on a remote
+
+### pocketone remote edge traffic edges
+
+Lists the fleet's edges, sorted by name (edge.traffic/v1)
+
+```
+pocketone remote edge traffic edges
+```
+
+Lists the fleet's edges, sorted by name.
+
+Calls GET /api/\_c/edge.traffic/v1/edges on the remote (token scope: edge\_traffic or edge\_traffic:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
+
+### pocketone remote edge traffic report
+
+Replaces an edge's counts with those of its latest window (edge.traffic/v1)
+
+```
+pocketone remote edge traffic report
+```
+
+Replaces an edge's counts with those of its latest window.
+
+Calls POST /api/\_c/edge.traffic/v1/report on the remote (token scope: edge\_traffic).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--countries` | string | – | a JSON value (@file reads a file) |
+| `--edge` | string | – |  |
+| `--errors` | int64 | `0` |  |
+| `--hosts` | string | – | a JSON value (@file reads a file) |
+| `--ips` | string | – | a JSON value (@file reads a file) |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--requests` | int64 | `0` |  |
+| `--since` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+| `--until` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+
+From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
+
+### pocketone remote edge traffic sample
+
+Passes one edge's sampled requests on to whoever is watching (edge.traffic/v1)
+
+```
+pocketone remote edge traffic sample
+```
+
+Passes one edge's sampled requests on to whoever is watching.
+
+Calls POST /api/\_c/edge.traffic/v1/sample on the remote (token scope: edge\_traffic).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--edge` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--requests` | string | – | a JSON value (@file reads a file) |
+| `--served-by` | string | – | a JSON value (@file reads a file) |
+| `--since` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+| `--total` | int64 | `0` |  |
+| `--until` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+
+From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
+
+### pocketone remote edge traffic stream
+
+Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events) (edge.traffic/v1)
+
+```
+pocketone remote edge traffic stream
+```
+
+Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). The fleet is watched while at least one stream is open.
+
+Calls GET /api/\_c/edge.traffic/v1/stream on the remote (token scope: edge\_traffic or edge\_traffic:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
+
 ### pocketone remote instance
 
 Commands under remote instance

@@ -128,6 +128,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [cache/v1](https://pocketone.dev/docs/contracts/cache/v1): Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it.
 - [cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1): The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands.
 - [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1): A project's code files on an app: check, upload, commit, list, read, write, delete, tree.
+- [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1): The requests a fleet's edges serve: each edge's latest counts, and a live sample of its requests while someone is watching.
 - [gate/v1](https://pocketone.dev/docs/contracts/gate/v1): What admits requests on a multisite host: peer checks, client IPs and rate limits, in order.
 - [http.wrap/v1](https://pocketone.dev/docs/contracts/http.wrap/v1): Middleware around everything a multisite host serves, nested in order.
 - [instance.fs/v1](https://pocketone.dev/docs/contracts/instance.fs/v1): An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change.
@@ -223,6 +224,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Docker](https://pocketone.dev/docs/extensions/docker): A host provider that runs each instance in its own container.
 - [Edge](https://pocketone.dev/docs/extensions/edge): Forwards each request to the edge that owns the instance.
 - [Firewall](https://pocketone.dev/docs/extensions/firewall): Peer allow-lists, trusted proxies and rate limits for a host.
+- [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map): A live map in Superdash of a fleet's edges and the requests they serve.
 - [Mothership](https://pocketone.dev/docs/extensions/mothership): A control plane and its edges, across regions.
 - [Multisite](https://pocketone.dev/docs/extensions/multisite): Many instances behind one listener, routed by hostname, run by one provider.
 - [Pocker](https://pocketone.dev/docs/extensions/pocker): Hundreds of PocketBase instances in one Go process, routed by hostname.

@@ -30,6 +30,7 @@ wrapv1.Contract.ProvideIn(h.Scope, myWrapper)
 
 | Extension | |
 |---|---|
+| [mothership](https://pocketone.dev/docs/extensions/mothership) | provides |
 | [servertiming](https://pocketone.dev/docs/extensions/servertiming) | provides |
 
 <!-- /contracts:index -->

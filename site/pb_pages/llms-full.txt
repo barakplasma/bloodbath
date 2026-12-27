@@ -6758,6 +6758,102 @@ pocketone remote default <name>
 
 From [Remotes](https://pocketone.dev/docs/extensions/remotes).
 
+### pocketone remote edge
+
+Commands under remote edge
+
+### pocketone remote edge traffic
+
+Calls edge.traffic/v1 on a remote
+
+### pocketone remote edge traffic edges
+
+Lists the fleet's edges, sorted by name (edge.traffic/v1)
+
+```
+pocketone remote edge traffic edges
+```
+
+Lists the fleet's edges, sorted by name.
+
+Calls GET /api/\_c/edge.traffic/v1/edges on the remote (token scope: edge\_traffic or edge\_traffic:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1) (generated).
+
+### pocketone remote edge traffic report
+
+Replaces an edge's counts with those of its latest window (edge.traffic/v1)
+
+```
+pocketone remote edge traffic report
+```
+
+Replaces an edge's counts with those of its latest window.
+
+Calls POST /api/\_c/edge.traffic/v1/report on the remote (token scope: edge\_traffic).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--countries` | string | – | a JSON value (@file reads a file) |
+| `--edge` | string | – |  |
+| `--errors` | int64 | `0` |  |
+| `--hosts` | string | – | a JSON value (@file reads a file) |
+| `--ips` | string | – | a JSON value (@file reads a file) |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--requests` | int64 | `0` |  |
+| `--since` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+| `--until` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+
+From [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1) (generated).
+
+### pocketone remote edge traffic sample
+
+Passes one edge's sampled requests on to whoever is watching (edge.traffic/v1)
+
+```
+pocketone remote edge traffic sample
+```
+
+Passes one edge's sampled requests on to whoever is watching.
+
+Calls POST /api/\_c/edge.traffic/v1/sample on the remote (token scope: edge\_traffic).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--edge` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--requests` | string | – | a JSON value (@file reads a file) |
+| `--served-by` | string | – | a JSON value (@file reads a file) |
+| `--since` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+| `--total` | int64 | `0` |  |
+| `--until` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+
+From [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1) (generated).
+
+### pocketone remote edge traffic stream
+
+Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events) (edge.traffic/v1)
+
+```
+pocketone remote edge traffic stream
+```
+
+Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). The fleet is watched while at least one stream is open.
+
+Calls GET /api/\_c/edge.traffic/v1/stream on the remote (token scope: edge\_traffic or edge\_traffic:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1) (generated).
+
 ### pocketone remote instance
 
 Commands under remote instance
@@ -8757,6 +8853,17 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `cache_clear` | Empties one of the app's cache buckets, or every bucket it has. |  | `cache_clear` | `bucket` (string) |
 
+## edge.traffic/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/edge.traffic/v1).
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `edge_traffic_report` | Replaces an edge's counts with those of its latest window. |  | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `requests` (int), `errors` (int), `hosts` (json), `ips` (json), `countries` (json) |
+| `edge_traffic_sample` | Passes one edge's sampled requests on to whoever is watching. |  | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `total` (int), `served_by` (json), `requests` (json) |
+| `edge_traffic_edges` | Lists the fleet's edges, sorted by name. | yes | `edge_traffic` |  |
+| `edge_traffic_stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). | yes | `edge_traffic` |  |
+
 ## instance.watch/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/instance.watch/v1).
@@ -9767,6 +9874,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Docker](https://pocketone.dev/docs/extensions/docker) | A host provider that runs each instance in its own container. |
 | [Edge](https://pocketone.dev/docs/extensions/edge) | Forwards each request to the edge that owns the instance. |
 | [Firewall](https://pocketone.dev/docs/extensions/firewall) | Peer allow-lists, trusted proxies and rate limits for a host. |
+| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in Superdash of a fleet's edges and the requests they serve. |
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](https://pocketone.dev/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |
@@ -10013,8 +10121,9 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | internal | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
 | [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | api-tokens, deploy, desktop, litestream, oauth-server, pages, remotes, templates |  |  | @benallfree |
 | [`deploy/v1`](https://pocketone.dev/docs/contracts/deploy/v1) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
+| [`edge.traffic/v1`](https://pocketone.dev/docs/contracts/edge.traffic/v1) | wire | The requests a fleet's edges serve: each edge's latest counts, and a live sample of its requests while someone is watching. | mothership | fleet-map |  | @benallfree |
 | [`gate/v1`](https://pocketone.dev/docs/contracts/gate/v1) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
-| [`http.wrap/v1`](https://pocketone.dev/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |
+| [`http.wrap/v1`](https://pocketone.dev/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | mothership, servertiming |  |  | @benallfree |
 | [`instance.fs/v1`](https://pocketone.dev/docs/contracts/instance.fs/v1) | internal | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy |  | @benallfree |
 | [`instance.lookup/v1`](https://pocketone.dev/docs/contracts/instance.lookup/v1) | internal | A multisite host asks what a hostname it doesn't know serves. | mothership |  |  | @benallfree |
 | [`instance.resolve/v1`](https://pocketone.dev/docs/contracts/instance.resolve/v1) | internal | On a control plane: what a hostname serves for an edge, and the records the answer was built from. | mothership (default) | mothership |  | @benallfree |
@@ -10049,7 +10158,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | internal | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
 | [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-url, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | internal | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | access, api-tokens, api-url, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
+| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | access, api-tokens, api-url, billing, bulkmail, creem, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | internal | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server, superdash | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | internal | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | wire | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -10200,7 +10309,7 @@ Each types package is named for what its data is, with its major version: `types
 
 | Package | Go name | What it holds | Used by contracts | Owners |
 |---|---|---|---|---|
-| [`types/edge/v1`](https://pocketone.dev/docs/types/edge/v1) | `edgetypesv1` | One edge server of a fleet, as a control plane lists it: its id, name, internal address, region and status. | instance.resolve/v1, instance.watch/v1 | @benallfree |
+| [`types/edge/v1`](https://pocketone.dev/docs/types/edge/v1) | `edgetypesv1` | One edge server of a fleet, as a control plane lists it: its id, name, internal address, region and status. | edge.traffic/v1, instance.resolve/v1, instance.watch/v1 | @benallfree |
 | [`types/grant/v1`](https://pocketone.dev/docs/types/grant/v1) | `granttypesv1` | What an API token grants (owner, scopes, audience), the rules for reading scope lists, and the verdict of a token check. | api-tokens.issue/v1, api-tokens.verify/v1, api-tokens/v1, instance.tokens/v1 | @benallfree |
 | [`types/instance/v1`](https://pocketone.dev/docs/types/instance/v1) | `instancetypesv1` | An instance record: one app a multisite host serves (id, hosts, version, secrets, limits, extension settings), and a change to one. | gate/v1, instance.lookup/v1, instance.resolve/v1, instance.source/v1, instance.watch/v1, runtime/v1 | @benallfree |
 | [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1) | `llmcalltypesv1` | What every llm.* contract takes and returns: model references, files, usage and prices, model info, jobs, results and errors. | llm.align/v1, llm.chat/v1, llm.embed/v1, llm.image/v1, llm.music/v1, llm.search/v1, llm.speech/v1, llm.text/v1, llm.transcribe/v1, llm.video/v1 | @benallfree |
@@ -14893,6 +15002,432 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/edge.traffic/v1
+
+# edge.traffic/v1
+
+The requests a fleet's edges serve. Each edge reports counts for its latest window: requests, errors, and the most
+frequent hostnames, visitor addresses and countries. While someone is watching, it also sends a sample of its requests
+every second: which edge served each one, its status and how long it took. A live map of the fleet draws both.
+
+A wire contract ([traffic.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/edge/traffic/v1/traffic.go)) at `/api/_c/edge.traffic/v1/`. Superusers only (scope `edge_traffic`).
+Counts name visitors' IP addresses and apps' hostnames, so think before granting the scope. Samples name neither.
+
+## Use
+
+| Operation | | |
+|---|---|---|
+| `report` | `POST /report {edge, since, until, requests, errors, hosts, ips, countries}` | An edge's counts for its latest window, in place of the ones before. Answers `{watched}` |
+| `sample` | `POST /sample {edge, since, until, total, served_by, requests}` | An edge's sampled requests, passed on and never stored. Answers `{watched}` |
+| `edges` | `GET /edges` | Every edge: name, region, status and last heartbeat, with the provider's time (`at`) to compare it to |
+| `stream` | `GET /stream` | Server-sent events: `hello` with every edge's latest counts, then `counts` and `sample` as edges send them, and `ping` when idle |
+
+The fleet is watched while a stream is open. An edge learns of it from `watched` in the answer to its next report, up to
+10 seconds later, and sends samples until an answer says `false`.
+
+## Provide
+
+Provide it on the app that manages the fleet. Keep each edge's last counts, and pass samples to the open streams without
+waiting for a slow one. [ext/mothership](https://pocketone.dev/docs/extensions/mothership)'s `Server` does, with the edges
+[instance.resolve/v1](https://pocketone.dev/docs/contracts/instance.resolve/v1) lists. Its client counts and reports on each edge.
+
+## Commands and APIs
+
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+
+### report
+
+Replaces an edge's counts with those of its latest window.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/edge.traffic/v1/report` |
+| CLI | `pocketone remote edge traffic report --edge <value> --since <time> --until <time> --requests <n> --errors <n> --hosts <json> --ips <json> --countries <json>` |
+| MCP | `edge_traffic_report` |
+| Token scope | `edge_traffic` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `edge` | `--edge` | string |
+| `since` | `--since` | time |
+| `until` | `--until` | time |
+| `requests` | `--requests` | int |
+| `errors` | `--errors` | int |
+| `hosts` | `--hosts` | json |
+| `ips` | `--ips` | json |
+| `countries` | `--countries` | json |
+
+### sample
+
+Passes one edge's sampled requests on to whoever is watching.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/edge.traffic/v1/sample` |
+| CLI | `pocketone remote edge traffic sample --edge <value> --since <time> --until <time> --total <n> --served-by <json> --requests <json>` |
+| MCP | `edge_traffic_sample` |
+| Token scope | `edge_traffic` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `edge` | `--edge` | string |
+| `since` | `--since` | time |
+| `until` | `--until` | time |
+| `total` | `--total` | int |
+| `served_by` | `--served-by` | json |
+| `requests` | `--requests` | json |
+
+### edges
+
+Lists the fleet's edges, sorted by name.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/edge.traffic/v1/edges` |
+| CLI | `pocketone remote edge traffic edges` |
+| MCP | `edge_traffic_edges` |
+| Token scope | `edge_traffic` |
+
+### stream
+
+Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). The fleet is watched while at least one stream is open.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/edge.traffic/v1/stream` |
+| CLI | `pocketone remote edge traffic stream` |
+| MCP | `edge_traffic_stream` |
+| Token scope | `edge_traffic` |
+| Answer | a stream of JSON entries (server-sent events); the command prints one line each |
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [mothership](https://pocketone.dev/docs/extensions/mothership) | provides |
+| [fleet-map](https://pocketone.dev/docs/extensions/fleet-map) | requires |
+
+<!-- /contracts:index -->
+
+## Go API
+
+```go
+import trafficv1 "pocketone.dev/ext/contracts/edge/traffic/v1"
+```
+
+Every exported name in [`ext/contracts/edge/traffic/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/edge/traffic/v1), with its doc comment.
+
+### Constants
+
+<a id="go-sampleevery"></a><a id="go-maxrequests"></a><a id="go-maxtop"></a><a id="go-reportevery"></a><a id="go-pingevery"></a>
+
+```go
+const (
+	// SampleEvery is how often an edge sends a sample while the fleet is watched.
+	SampleEvery = time.Second
+	// MaxRequests is the most requests one sample holds. Half are kept for errors (status 500 and up), so a few
+	// failures show among many successes.
+	MaxRequests = 40
+	// MaxTop is the most entries in each of Counts' lists.
+	MaxTop = 10
+	// ReportEvery is how often an edge reports its counts, so also the longest a watcher waits for the first samples.
+	ReportEvery = 10 * time.Second
+	// PingEvery is how often an idle stream gets a ping, so a dead one shows.
+	PingEvery = 25 * time.Second
+)
+```
+
+<a id="go-kindhello"></a><a id="go-kindcounts"></a><a id="go-kindsample"></a><a id="go-kindping"></a>
+
+```go
+const (
+	KindHello  = "hello"  // the first event: Edges, every edge's latest counts
+	KindCounts = "counts" // an edge reported: Counts
+	KindSample = "sample" // an edge sent a sample: Sample
+	KindPing   = "ping"   // nothing happened for PingEvery
+)
+```
+
+Event kinds, in Event.Kind.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Traffic]("edge.traffic/v1", extkit.One)
+```
+
+Contract is edge.traffic/v1.
+
+<a id="go-errinvalid"></a>
+
+```go
+var ErrInvalid = &extkit.Error{Code: "invalid", Message: "invalid traffic report", Status: 400}
+```
+
+ErrInvalid: a report or sample names no edge, or holds more than the contract allows.
+
+<a id="go-errunknownedge"></a>
+
+```go
+var ErrUnknownEdge = &extkit.Error{Code: "unknown_edge", Message: "no edge has that name", Status: 404}
+```
+
+ErrUnknownEdge: the fleet has no edge with that name.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is edge.traffic/v1's operations: routes at /api/\_c/edge.traffic/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onedges"></a>
+
+#### OnEdges
+
+```go
+func OnEdges(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnEdges binds fn to edges calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+<a id="go-onreport"></a>
+
+#### OnReport
+
+```go
+func OnReport(owner any, fn func(e *extkit.CallEvent, in *Counts) error)
+```
+
+OnReport binds fn to report calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onsample"></a>
+
+#### OnSample
+
+```go
+func OnSample(owner any, fn func(e *extkit.CallEvent, in *Sample) error)
+```
+
+OnSample binds fn to sample calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onstream"></a>
+
+#### OnStream
+
+```go
+func OnStream(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnStream binds fn to stream calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is edge.traffic/v1's operations over HTTP, for the CLI and other apps. It implements Traffic; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls edge.traffic/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientedges"></a>
+
+#### Client.Edges
+
+```go
+func (c *Client) Edges(ctx context.Context, _ extkit.Auth) (EdgeList, error)
+```
+
+<a id="go-clientreport"></a>
+
+#### Client.Report
+
+```go
+func (c *Client) Report(ctx context.Context, _ extkit.Auth, in Counts) (Result, error)
+```
+
+<a id="go-clientsample"></a>
+
+#### Client.Sample
+
+```go
+func (c *Client) Sample(ctx context.Context, _ extkit.Auth, in Sample) (Result, error)
+```
+
+<a id="go-clientstream"></a>
+
+#### Client.Stream
+
+```go
+func (c *Client) Stream(ctx context.Context, _ extkit.Auth) (extkit.Stream, error)
+```
+
+<a id="go-count"></a>
+
+#### Count
+
+```go
+type Count struct {
+	Value    string `json:"value"`
+	Requests int    `json:"requests"`
+}
+```
+
+Count is how many requests had one value.
+
+<a id="go-counts"></a>
+
+#### Counts
+
+```go
+type Counts struct {
+	Edge     string    `json:"edge"` // the edge id, such as lax-1
+	Since    time.Time `json:"since"`
+	Until    time.Time `json:"until"`
+	Requests int       `json:"requests"`
+	Errors   int       `json:"errors"` // answered with status 500 and up, whether by the host or by an app it runs
+	// The most frequent of each, most first, up to MaxTop.
+	Hosts     []Count `json:"hosts,omitempty"`     // hostnames
+	IPs       []Count `json:"ips,omitempty"`       // visitors' addresses
+	Countries []Count `json:"countries,omitempty"` // ISO 3166-1 alpha-2; empty when the edge can't tell
+}
+```
+
+Counts is what entered one edge in a window of time.
+
+<a id="go-edgelist"></a>
+
+#### EdgeList
+
+```go
+type EdgeList struct {
+	Edges []edgetypesv1.Edge `json:"edges"`
+	At    time.Time          `json:"at"` // now, by the provider's clock: an edge's LastSeen is by it too
+}
+```
+
+EdgeList is every edge of the fleet.
+
+<a id="go-event"></a>
+
+#### Event
+
+```go
+type Event struct {
+	Kind   string   `json:"kind"`
+	Edges  []Counts `json:"edges,omitempty"`  // hello
+	Counts *Counts  `json:"counts,omitempty"` // counts
+	Sample *Sample  `json:"sample,omitempty"` // sample
+}
+```
+
+Event is one entry on the stream.
+
+<a id="go-request"></a>
+
+#### Request
+
+```go
+type Request struct {
+	At        time.Time `json:"at"`        // when it was answered
+	ServedBy  string    `json:"served_by"` // the edge that served it
+	Status    int       `json:"status"`
+	MS        int64     `json:"ms"`                   // from entering to answered
+	ForwardMS int64     `json:"forward_ms,omitempty"` // of MS, waiting for the edge that served it
+}
+```
+
+Request is one request that entered at the sample's edge. It says nothing about the visitor or the app.
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	Watched bool `json:"watched"`
+}
+```
+
+Result answers an edge: whether anyone is watching. Yes: it sends a Sample every SampleEvery. No: it sends none.
+
+<a id="go-sample"></a>
+
+#### Sample
+
+```go
+type Sample struct {
+	Edge     string         `json:"edge"` // the edge id, such as lax-1
+	Since    time.Time      `json:"since"`
+	Until    time.Time      `json:"until"`
+	Total    int            `json:"total"`              // all that entered, sampled or not
+	ServedBy map[string]int `json:"served_by"`          // Total by the edge that served them (this one included)
+	Requests []Request      `json:"requests,omitempty"` // up to MaxRequests, picked at random
+}
+```
+
+Sample is what entered one edge since its last sample: how many requests, where they were served, and some of them.
+
+<a id="go-traffic"></a>
+
+#### Traffic
+
+```go
+type Traffic interface {
+	// Report replaces an edge's counts with those of its latest window.
+	//
+	//op: POST report
+	Report(ctx context.Context, a extkit.Auth, in Counts) (Result, error)
+
+	// Sample passes one edge's sampled requests on to whoever is watching.
+	//
+	//op: POST sample
+	Sample(ctx context.Context, a extkit.Auth, in Sample) (Result, error)
+
+	// Edges lists the fleet's edges, sorted by name.
+	//
+	//op: GET edges
+	Edges(ctx context.Context, a extkit.Auth) (EdgeList, error)
+
+	// Stream follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them
+	// (its entries are Events). The fleet is watched while at least one stream is open.
+	//
+	//op: GET stream
+	Stream(ctx context.Context, a extkit.Auth) (extkit.Stream, error)
+}
+```
+
+Traffic is the requests a fleet's edges serve.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/gate/v1
 
 # gate/v1
@@ -15016,6 +15551,7 @@ wrapv1.Contract.ProvideIn(h.Scope, myWrapper)
 
 | Extension | |
 |---|---|
+| [mothership](https://pocketone.dev/docs/extensions/mothership) | provides |
 | [servertiming](https://pocketone.dev/docs/extensions/servertiming) | provides |
 
 <!-- /contracts:index -->
@@ -26266,6 +26802,7 @@ export default {
 | [billing](https://pocketone.dev/docs/extensions/billing) | provides |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | provides |
 | [creem](https://pocketone.dev/docs/extensions/creem) | provides |
+| [fleet-map](https://pocketone.dev/docs/extensions/fleet-map) | provides |
 | [litestream](https://pocketone.dev/docs/extensions/litestream) | provides |
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | provides |
@@ -36787,6 +37324,8 @@ runs its instance:
 - **Router.** `edge.NewRouter(edge.RouterConfig{...})` takes the health path, healthy window, retry interval and the
   503 and 421 messages. Plug `Router.Forward` into `multisite.Host.Forward`.
 - **Timing.** `edge.WithMark(ctx)` records which edge a request was forwarded to and when, e.g. for Server-Timing.
+- **Traffic.** `edge.NewTraffic(self)` counts and samples the requests that enter the edge, for
+  [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1). Mothership's client does this.
 
 ## Example
 
@@ -36995,6 +37534,99 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/fleet-map
+
+# Fleet Map
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+A page in [Superdash](https://pocketone.dev/docs/extensions/superdash), **Fleet > Map**, with a fleet's edges on a map and their requests drawn
+over it as they happen. It works with whatever manages the fleet, such as a [mothership](https://pocketone.dev/docs/extensions/mothership).
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+Add it to the app that manages the fleet:
+
+```go
+set.Add(fleetmap.New())
+```
+
+It needs [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1), and an app without it doesn't start with the map. The module is `pocketone.dev/ext/fleet-map`.
+
+## Configure
+
+There are no settings. An edge is on the map when its `region` is a code the map knows, such as `lax`, `fra` or `sgp`
+(the list is in [map.js](https://github.com/pocketonehq/pocketone/blob/main/ext/fleet-map/superdash/map.js)). The page names the edges it has no place for.
+
+## Use
+
+Open `/_/fleet-map`. Only superusers can.
+
+- **Dots** are edges: green is online, yellow is draining or 30 seconds without a heartbeat, and red is offline
+  or 60 seconds without one.
+- **Moving points** are requests that another edge served: pale blue on the way there, and on the way back green, yellow
+  (4xx) or red (5xx). **Rings** are requests that the edge served itself. The page draws a sample of up to 40 requests
+  per edge each second, and says how many there were.
+- **Click an edge** for its last report: requests, errors, where its visitors are, and its busiest hosts and IP addresses.
+
+Edges send samples only while someone has the page in front. The map's pictures come from OpenStreetMap, which sees the
+browser's IP address and the dashboard's address.
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The page is in its sidebar, under Fleet. |
+| [Mothership](https://pocketone.dev/docs/extensions/mothership) | Provides the contract for its edges. |
+
+## Example
+
+```go
+// Command example runs one PocketOne app with the fleet map and a made-up fleet of six edges (fleet.go).
+//
+//	go run ./example serve
+//
+// Open http://127.0.0.1:8090/_/fleet-map and sign in with admin@example.com / password (ext/devusers, local testing only).
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	fleetmap "pocketone.dev/ext/fleet-map"
+	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/pages"
+	"pocketone.dev/ext/superdash"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com, password "password"
+	jsvm.MustRegister(app, jsvm.Config{})
+	if _, err := extkit.Setup(app, []extkit.Extension{
+		kv.New(), pages.New(pages.Config{}), superdash.New(superdash.Config{}),
+		&madeUpFleet{}, fleetmap.New(),
+	}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/mothership
 
 # Mothership
@@ -37016,7 +37648,8 @@ an [edge](https://pocketone.dev/docs/extensions/edge) runs without a mothership,
 Both sides are built into `pocketone`; `pocketone.yaml`'s `mothership` section picks one.
 
 - **The mothership** is a single app with `serve: true`. It keeps the `edges` and `instances` collections (`Schema`)
-  and serves [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1) to the edges (`Server`).
+  and serves [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1) to the edges and
+  [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1) (`Server`).
 - **An edge** is a multisite host with `url` and `self`. It takes its instances from the mothership
   ([instance.source/v1](https://pocketone.dev/docs/contracts/instance.source/v1) and
   [instance.lookup/v1](https://pocketone.dev/docs/contracts/instance.lookup/v1)) and the other edges from it.
@@ -37091,6 +37724,15 @@ has answers 404, and the edge hears when one takes it.
 
 Generated from the `pocketone` binary and the contracts this extension provides.
 
+### [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [report](https://pocketone.dev/docs/contracts/edge.traffic/v1#report) | `pocketone remote edge traffic report --edge <value> --since <time> --until <time> --requests <n> --errors <n> --hosts <json> --ips <json> --countries <json>` | `POST /api/_c/edge.traffic/v1/report` | `edge_traffic_report` |
+| [sample](https://pocketone.dev/docs/contracts/edge.traffic/v1#sample) | `pocketone remote edge traffic sample --edge <value> --since <time> --until <time> --total <n> --served-by <json> --requests <json>` | `POST /api/_c/edge.traffic/v1/sample` | `edge_traffic_sample` |
+| [edges](https://pocketone.dev/docs/contracts/edge.traffic/v1#edges) | `pocketone remote edge traffic edges` | `GET /api/_c/edge.traffic/v1/edges` | `edge_traffic_edges` |
+| [stream](https://pocketone.dev/docs/contracts/edge.traffic/v1#stream) | `pocketone remote edge traffic stream` | `GET /api/_c/edge.traffic/v1/stream` | `edge_traffic_stream` |
+
 ### [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1)
 
 | Operation | CLI | REST | MCP |
@@ -37109,6 +37751,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Edge](https://pocketone.dev/docs/extensions/edge) | The client is also an edge source: where the other edges are, so requests for their instances are forwarded. It combines with a fixed `edges` list. |
 | [Cache](https://pocketone.dev/docs/extensions/cache) | The client keeps answers in the host's bucket `mothership.hosts` (required). |
 | [Docker](https://pocketone.dev/docs/extensions/docker) and [Pocker](https://pocketone.dev/docs/extensions/pocker) | Run the instances this edge owns, with the version, secrets, limits and extension settings from each record. |
+| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A page in the mothership's dashboard with the edges on a map and their requests as they happen. |
 | [Tenants](https://pocketone.dev/docs/extensions/tenants) (planned) | Adds owners and accounts by wrapping instance.resolve/v1. |
 
 ### Building on Mothership
@@ -37140,6 +37783,8 @@ follows one; `examples/pocketone/mothership_test.go` runs a mothership and two e
 - **Reconnect.** A new stream is a new generation: the cache key carries it, so everything from before is ignored
   (and cleared). A mothership restart drops every stream, and every edge starts over. The edge asks again at once for
   the instances it was serving, so a running app hears what changed meanwhile without a request for it.
+- **Traffic.** Each edge counts the requests that enter it and reports every 10 seconds. The mothership keeps the last
+  report in memory. While someone follows the stream, its answers say so and the edges send a sample every second.
 
 Edges log in as superusers today, so the edge names itself on the stream; a per-edge credential will carry it instead.
 
@@ -54787,8 +55432,10 @@ import edgetypesv1 "pocketone.dev/ext/contracts/types/edge/v1"
 
 | Package | |
 |---|---|
+| [`edge.traffic/v1`](https://pocketone.dev/docs/contracts/edge.traffic/v1) | contract |
 | [`instance.resolve/v1`](https://pocketone.dev/docs/contracts/instance.resolve/v1) | contract |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | contract |
+| [fleet-map](https://pocketone.dev/docs/extensions/fleet-map) | extension |
 | [mothership](https://pocketone.dev/docs/extensions/mothership) | extension |
 
 <!-- /types:index -->
@@ -55966,6 +56613,17 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 ## deploy/v1
 
 Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1). Answered by [Deploy](https://pocketone.dev/docs/extensions/deploy) in the standard set.
+
+## edge.traffic/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/edge.traffic/v1).
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `POST /api/_c/edge.traffic/v1/report` | Replaces an edge's counts with those of its latest window. | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `requests` (int), `errors` (int), `hosts` (json), `ips` (json), `countries` (json) |
+| `POST /api/_c/edge.traffic/v1/sample` | Passes one edge's sampled requests on to whoever is watching. | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `total` (int), `served_by` (json), `requests` (json) |
+| `GET /api/_c/edge.traffic/v1/edges` | Lists the fleet's edges, sorted by name. | `edge_traffic` |  |
+| `GET /api/_c/edge.traffic/v1/stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). (stream) | `edge_traffic` |  |
 
 ## instance.watch/v1
 

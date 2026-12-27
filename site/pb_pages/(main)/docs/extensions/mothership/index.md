@@ -24,7 +24,8 @@ an [edge](/docs/extensions/edge) runs without a mothership, and a mothership wit
 Both sides are built into `pocketone`; `pocketone.yaml`'s `mothership` section picks one.
 
 - **The mothership** is a single app with `serve: true`. It keeps the `edges` and `instances` collections (`Schema`)
-  and serves [instance.watch/v1](/docs/contracts/instance.watch/v1) to the edges (`Server`).
+  and serves [instance.watch/v1](/docs/contracts/instance.watch/v1) to the edges and
+  [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (`Server`).
 - **An edge** is a multisite host with `url` and `self`. It takes its instances from the mothership
   ([instance.source/v1](/docs/contracts/instance.source/v1) and
   [instance.lookup/v1](/docs/contracts/instance.lookup/v1)) and the other edges from it.
@@ -99,6 +100,15 @@ has answers 404, and the edge hears when one takes it.
 
 Generated from the `pocketone` binary and the contracts this extension provides.
 
+### [edge.traffic/v1](/docs/contracts/edge.traffic/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [report](/docs/contracts/edge.traffic/v1#report) | `pocketone remote edge traffic report --edge <value> --since <time> --until <time> --requests <n> --errors <n> --hosts <json> --ips <json> --countries <json>` | `POST /api/_c/edge.traffic/v1/report` | `edge_traffic_report` |
+| [sample](/docs/contracts/edge.traffic/v1#sample) | `pocketone remote edge traffic sample --edge <value> --since <time> --until <time> --total <n> --served-by <json> --requests <json>` | `POST /api/_c/edge.traffic/v1/sample` | `edge_traffic_sample` |
+| [edges](/docs/contracts/edge.traffic/v1#edges) | `pocketone remote edge traffic edges` | `GET /api/_c/edge.traffic/v1/edges` | `edge_traffic_edges` |
+| [stream](/docs/contracts/edge.traffic/v1#stream) | `pocketone remote edge traffic stream` | `GET /api/_c/edge.traffic/v1/stream` | `edge_traffic_stream` |
+
 ### [instance.watch/v1](/docs/contracts/instance.watch/v1)
 
 | Operation | CLI | REST | MCP |
@@ -117,6 +127,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Edge](/docs/extensions/edge) | The client is also an edge source: where the other edges are, so requests for their instances are forwarded. It combines with a fixed `edges` list. |
 | [Cache](/docs/extensions/cache) | The client keeps answers in the host's bucket `mothership.hosts` (required). |
 | [Docker](/docs/extensions/docker) and [Pocker](/docs/extensions/pocker) | Run the instances this edge owns, with the version, secrets, limits and extension settings from each record. |
+| [Fleet Map](/docs/extensions/fleet-map) | A page in the mothership's dashboard with the edges on a map and their requests as they happen. |
 | [Tenants](/docs/extensions/tenants) (planned) | Adds owners and accounts by wrapping instance.resolve/v1. |
 
 ### Building on Mothership
@@ -148,6 +159,8 @@ follows one; `examples/pocketone/mothership_test.go` runs a mothership and two e
 - **Reconnect.** A new stream is a new generation: the cache key carries it, so everything from before is ignored
   (and cleared). A mothership restart drops every stream, and every edge starts over. The edge asks again at once for
   the instances it was serving, so a running app hears what changed meanwhile without a request for it.
+- **Traffic.** Each edge counts the requests that enter it and reports every 10 seconds. The mothership keeps the last
+  report in memory. While someone follows the stream, its answers say so and the edges send a sample every second.
 
 Edges log in as superusers today, so the edge names itself on the stream; a per-edge credential will carry it instead.
 

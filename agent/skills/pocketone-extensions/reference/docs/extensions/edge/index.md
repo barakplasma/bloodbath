@@ -97,6 +97,8 @@ runs its instance:
 - **Router.** `edge.NewRouter(edge.RouterConfig{...})` takes the health path, healthy window, retry interval and the
   503 and 421 messages. Plug `Router.Forward` into `multisite.Host.Forward`.
 - **Timing.** `edge.WithMark(ctx)` records which edge a request was forwarded to and when, e.g. for Server-Timing.
+- **Traffic.** `edge.NewTraffic(self)` counts and samples the requests that enter the edge, for
+  [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1). Mothership's client does this.
 
 ## Example
 

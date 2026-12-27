@@ -163,6 +163,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Docker](https://pocketone.dev/docs/extensions/docker) | A host provider that runs each instance in its own container. |
 | [Edge](https://pocketone.dev/docs/extensions/edge) | Forwards each request to the edge that owns the instance. |
 | [Firewall](https://pocketone.dev/docs/extensions/firewall) | Peer allow-lists, trusted proxies and rate limits for a host. |
+| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in Superdash of a fleet's edges and the requests they serve. |
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](https://pocketone.dev/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |

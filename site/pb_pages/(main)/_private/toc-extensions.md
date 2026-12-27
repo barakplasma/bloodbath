@@ -47,6 +47,7 @@
 - [Docker](/docs/extensions/docker)
 - [Edge](/docs/extensions/edge)
 - [Firewall](/docs/extensions/firewall)
+- [Fleet Map](/docs/extensions/fleet-map)
 - [Mothership](/docs/extensions/mothership)
 - [Multisite](/docs/extensions/multisite)
 - [Pocker](/docs/extensions/pocker)

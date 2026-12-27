@@ -34,6 +34,17 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `cache_clear` | Empties one of the app's cache buckets, or every bucket it has. |  | `cache_clear` | `bucket` (string) |
 
+## edge.traffic/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/edge.traffic/v1).
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `edge_traffic_report` | Replaces an edge's counts with those of its latest window. |  | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `requests` (int), `errors` (int), `hosts` (json), `ips` (json), `countries` (json) |
+| `edge_traffic_sample` | Passes one edge's sampled requests on to whoever is watching. |  | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `total` (int), `served_by` (json), `requests` (json) |
+| `edge_traffic_edges` | Lists the fleet's edges, sorted by name. | yes | `edge_traffic` |  |
+| `edge_traffic_stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). | yes | `edge_traffic` |  |
+
 ## instance.watch/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/instance.watch/v1).

@@ -27,8 +27,10 @@ import edgetypesv1 "pocketone.dev/ext/contracts/types/edge/v1"
 
 | Package | |
 |---|---|
+| [`edge.traffic/v1`](/docs/contracts/edge.traffic/v1) | contract |
 | [`instance.resolve/v1`](/docs/contracts/instance.resolve/v1) | contract |
 | [`instance.watch/v1`](/docs/contracts/instance.watch/v1) | contract |
+| [fleet-map](/docs/extensions/fleet-map) | extension |
 | [mothership](/docs/extensions/mothership) | extension |
 
 <!-- /types:index -->
