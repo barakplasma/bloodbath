@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
-	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -35,7 +33,7 @@ func words(r *rand.Rand, n int, pieces ...string) string {
 	return b.String()
 }
 
-// The Blood logic answers as the Go it replaced, on random input made of the pieces that matter to each.
+// The Blood logic answers as the Go it replaced (for HTML, with that one's bugs fixed), on random input made of the pieces that matter to each.
 func TestLogicAsGo(t *testing.T) {
 	const runs = 20000
 	same := func(t *testing.T, in, got, want any) {
@@ -52,11 +50,11 @@ func TestLogicAsGo(t *testing.T) {
 				"</title>", "<TITLE>", "</Title >", "<nav>", "</nav>", "<svg/>", "<a href=x/>", "<script>", "</script>", "<style>", "</style",
 				"<textarea>", "</textarea>", "<!-- a > b -->", "<!-->", "<!--->", "<!--", "-->", "--!>", "<!doctype html>", "<?xml?>", "</>",
 				"</ x>", "<", ">", "/", "=", "\"", "'", " ", "\n", "\r\n", "\r", "é", "\u00a0", "text", "a b", "&amp;", "&lt;p&gt;", "&nbsp;",
-				"&#8217;", "&copy", "&notit;", "&bogus;", "&", "<div", "<x y=1 y=\"2\"/>", "<plaintext>", "<table", "<button/>", "<iframe/>")
+				"&#8217;", "&copy", "&notit;", "&bogus;", "&", "<div", "<x y=1 y=\"2\"/>", "<plaintext>", "<table", "<button/>", "<iframe/>", "<b>", "</b>", "<hr>")
 			if _, in, ok := strings.Cut(s, "<script>"); ok && strings.Contains(in, "<!--") && strings.Contains(in, "<script>") {
 				continue // raw_end's shortcut
 			}
-			same(t, s, call(t, pageText, page{ContentType: "text/html", Body: s}).Text, goHTML(s))
+			same(t, s, pageOf(t, s), goHTML(s))
 		}
 	})
 	t.Run("files", func(t *testing.T) {
@@ -154,17 +152,21 @@ func TestLogicAsGo(t *testing.T) {
 	})
 }
 
-// Real pages too: the ones this repository ships.
+// pageOf is a page's text.
+func pageOf(t testing.TB, html string) string {
+	t.Helper()
+	kind, text, err := pageText(t.Context(), page{ContentType: "text/html"}, html)
+	if err != nil || kind != KindMarkdown {
+		t.Fatal(kind, err)
+	}
+	return text
+}
+
+// The pages that come with Go.
 func TestHTMLPagesAsGo(t *testing.T) {
-	pages, _ := filepath.Glob("../../site/public/docs/*/index.html")
-	more, _ := filepath.Glob("../../site/*.html")
-	for _, p := range append(pages, more...) {
-		b, err := os.ReadFile(p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := call(t, pageText, page{ContentType: "text/html", Body: string(b)}).Text; got != goHTML(string(b)) {
-			t.Errorf("%s differs", p)
+	for name, body := range webPages(t) {
+		if got, want := pageOf(t, body), goHTML(body); got != want {
+			t.Errorf("%s differs", name)
 		}
 	}
 }

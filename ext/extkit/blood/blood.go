@@ -9,10 +9,12 @@ package blood
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"runtime"
+	"slices"
 	"sync"
 
 	"pocketone.dev/ext/extkit"
@@ -38,9 +40,16 @@ type Component struct {
 	mod   wazero.CompiledModule
 
 	mu   sync.Mutex
-	idle []api.Module
+	idle []*instance
 }
 
+// instance is one running copy, which serves a call at a time.
+type instance struct {
+	api.Module
+	funcs map[string]api.Function // looked up once: that costs more than a small call
+}
+
+// hostFunc must not keep input, which is the component's memory.
 type hostFunc func(ctx context.Context, input []byte) (any, error)
 
 // HostFunc is a Go function a component can call; see [Host].
@@ -86,25 +95,28 @@ func New(name string, wasm []byte, host ...HostFunc) *Component {
 func Func[I, O any](c *Component, name string) func(ctx context.Context, in I) (O, error) {
 	return func(ctx context.Context, in I) (O, error) {
 		var out O
-		input, err := json.Marshal(in)
-		if err != nil {
-			return out, fmt.Errorf("blood: %s.%s: %w", c.name, name, err)
-		}
-		answer, err := c.call(ctx, name, input)
-		if err != nil {
-			return out, err
-		}
-		if err := json.Unmarshal(answer, &out); err != nil {
-			return out, fmt.Errorf("blood: %s.%s: %w", c.name, name, err)
-		}
-		return out, nil
+		_, err := c.call(ctx, name, in, "", &out, false)
+		return out, err
+	}
+}
+
+// TextFunc is Func for a function that takes a long text, gives one, or both: the text crosses beside the JSON, as it
+// is, which is several times as fast. In Blood it is p1.serve_text. A text that isn't UTF-8 arrives as it is too.
+func TextFunc[I, O any](c *Component, name string) func(ctx context.Context, in I, text string) (O, string, error) {
+	return func(ctx context.Context, in I, text string) (O, string, error) {
+		var out O
+		answer, err := c.call(ctx, name, in, text, &out, true)
+		return out, answer, err
 	}
 }
 
 // call is one call in progress, in its context.
 type call struct {
-	waiting []byte // what the component takes next
-	answer  []byte
+	text    string // what the component takes next: the text, then the JSON
+	waiting []byte
+	beside  bool   // a text is beside the JSON, whose length comes last
+	out     any    // what the answer's JSON goes to
+	answer  string // the answer's text
 	err     error
 	replied bool
 	hostErr error // the last one a Go function gave the component
@@ -112,40 +124,50 @@ type call struct {
 
 type callKey struct{}
 
-func (c *Component) call(ctx context.Context, name string, input []byte) ([]byte, error) {
+func (c *Component) call(ctx context.Context, name string, in any, text string, out any, beside bool) (string, error) {
+	input, err := json.Marshal(in)
+	if err != nil {
+		return "", fmt.Errorf("blood: %s.%s: %w", c.name, name, err)
+	}
+	if beside {
+		input = binary.LittleEndian.AppendUint32(input, uint32(len(input)))
+	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return "", err
 	}
 	if err := c.start(); err != nil {
-		return nil, fmt.Errorf("blood: %s: %w", c.name, err)
+		return "", fmt.Errorf("blood: %s: %w", c.name, err)
 	}
 	m, err := c.instance(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("blood: %s: %w", c.name, err)
+		return "", fmt.Errorf("blood: %s: %w", c.name, err)
 	}
-	f := m.ExportedFunction("go_" + name)
+	f := m.funcs[name]
 	if f == nil {
-		c.release(m)
-		return nil, fmt.Errorf("blood: %s exports no go_%s", c.name, name)
+		if f = m.ExportedFunction("go_" + name); f == nil {
+			c.release(m)
+			return "", fmt.Errorf("blood: %s exports no go_%s", c.name, name)
+		}
+		m.funcs[name] = f
 	}
-	cl := &call{waiting: input}
+	cl := &call{text: text, waiting: input, beside: beside, out: out}
 	if _, err := f.Call(context.WithValue(ctx, callKey{}, cl)); err != nil {
 		why := trap(m) // before Close, which frees the memory it reads
 		_ = m.Close(context.WithoutCancel(ctx))
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return "", ctx.Err()
 		}
-		return nil, fmt.Errorf("blood: %s.%s: %s%w", c.name, name, why, err)
+		return "", fmt.Errorf("blood: %s.%s: %s%w", c.name, name, why, err)
 	}
 	c.release(m)
 	if !cl.replied {
-		return nil, fmt.Errorf("blood: %s.%s didn't reply", c.name, name)
+		return "", fmt.Errorf("blood: %s.%s didn't reply", c.name, name)
 	}
 	return cl.answer, cl.err
 }
 
 // instance is an idle instance, or a new one.
-func (c *Component) instance(ctx context.Context) (api.Module, error) {
+func (c *Component) instance(ctx context.Context) (*instance, error) {
 	c.mu.Lock()
 	if n := len(c.idle); n > 0 {
 		m := c.idle[n-1]
@@ -154,10 +176,11 @@ func (c *Component) instance(ctx context.Context) (api.Module, error) {
 		return m, nil
 	}
 	c.mu.Unlock()
-	return c.rt.InstantiateModule(ctx, c.mod, wazero.NewModuleConfig().WithName("").WithStartFunctions("__wasm_call_ctors"))
+	m, err := c.rt.InstantiateModule(ctx, c.mod, wazero.NewModuleConfig().WithName("").WithStartFunctions("__wasm_call_ctors"))
+	return &instance{m, map[string]api.Function{}}, err
 }
 
-func (c *Component) release(m api.Module) {
+func (c *Component) release(m *instance) {
 	c.mu.Lock()
 	keep := len(c.idle) < runtime.GOMAXPROCS(0) && m.Memory().Size() <= keepBytes
 	if keep {
@@ -172,49 +195,65 @@ func (c *Component) release(m api.Module) {
 // imports are the p1_* functions of guest/p1.blood.
 func (c *Component) imports(ctx context.Context) error {
 	of := func(ctx context.Context) *call { return ctx.Value(callKey{}).(*call) }
-	bytes := func(m api.Module, ptr, n uint32) []byte {
-		b, ok := m.Memory().Read(ptr, n)
+	bytes := func(m api.Module, ptr, n uint64) []byte {
+		b, ok := m.Memory().Read(api.DecodeU32(ptr), api.DecodeU32(n))
 		if !ok {
 			panic("a buffer outside the component's memory")
 		}
 		return b
 	}
-	_, err := c.rt.NewHostModuleBuilder("env").
-		NewFunctionBuilder().WithFunc(func(ctx context.Context) uint32 {
-		return uint32(len(of(ctx).waiting))
-	}).Export("p1_size").
-		NewFunctionBuilder().WithFunc(func(ctx context.Context, m api.Module, ptr, n uint32) {
+	i32 := func(n int) []api.ValueType { return slices.Repeat([]api.ValueType{api.ValueTypeI32}, n) }
+	b := c.rt.NewHostModuleBuilder("env")
+	// each takes its arguments from the stack, where its result goes
+	fn := func(name string, params, results int, f func(ctx context.Context, m api.Module, stack []uint64)) {
+		b.NewFunctionBuilder().WithGoModuleFunction(api.GoModuleFunc(f), i32(params), i32(results)).Export(name)
+	}
+	fn("p1_size", 0, 1, func(ctx context.Context, _ api.Module, stack []uint64) {
 		cl := of(ctx)
-		copy(bytes(m, ptr, n), cl.waiting)
-		cl.waiting = nil
-	}).Export("p1_take").
-		NewFunctionBuilder().WithFunc(func(ctx context.Context, m api.Module, ok, ptr, n uint32) {
+		stack[0] = api.EncodeU32(uint32(len(cl.text) + len(cl.waiting)))
+	})
+	fn("p1_take", 2, 0, func(ctx context.Context, m api.Module, stack []uint64) {
 		cl := of(ctx)
-		cl.replied, cl.answer = true, append([]byte(nil), bytes(m, ptr, n)...)
-		if ok == 0 {
-			cl.err = readError(cl.answer)
+		to := bytes(m, stack[0], stack[1])
+		copy(to[copy(to, cl.text):], cl.waiting)
+		cl.text, cl.waiting = "", nil
+	})
+	fn("p1_reply", 3, 0, func(ctx context.Context, m api.Module, stack []uint64) {
+		cl, raw := of(ctx), bytes(m, stack[1], stack[2])
+		cl.replied = true
+		if api.DecodeU32(stack[0]) == 0 {
+			cl.err = readError(raw)
 			if cl.hostErr != nil && string(writeError(cl.err)) == string(writeError(cl.hostErr)) {
 				cl.err = cl.hostErr // passed on: the caller gets the error itself, for errors.Is
 			}
+			return
 		}
-	}).Export("p1_reply").
-		NewFunctionBuilder().WithFunc(func(ctx context.Context, m api.Module, namePtr, nameLen, ptr, n uint32) uint32 {
-		name := string(bytes(m, namePtr, nameLen))
+		if cl.beside {
+			end := len(raw) - 4
+			at := end - int(binary.LittleEndian.Uint32(raw[end:]))
+			cl.answer, raw = string(raw[:at]), raw[at:end]
+		}
+		if err := json.Unmarshal(raw, cl.out); err != nil {
+			cl.err = fmt.Errorf("blood: an answer of %s: %w", c.name, err)
+		}
+	})
+	fn("p1_call", 4, 1, func(ctx context.Context, m api.Module, stack []uint64) {
+		name := string(bytes(m, stack[0], stack[1]))
 		out, err := any(nil), error(fmt.Errorf("%s was given no Go function %q", c.name, name))
 		if run := c.host[name]; run != nil {
-			out, err = run(ctx, append([]byte(nil), bytes(m, ptr, n)...))
+			out, err = run(ctx, bytes(m, stack[2], stack[3]))
 		}
 		cl := of(ctx)
 		if err == nil {
 			cl.waiting, err = json.Marshal(out)
 		}
+		stack[0] = 1
 		if err != nil {
 			cl.waiting, cl.hostErr = writeError(err), err
-			return 0
+			stack[0] = 0
 		}
-		return 1
-	}).Export("p1_call").
-		Instantiate(ctx)
+	})
+	_, err := b.Instantiate(ctx)
 	return err
 }
 

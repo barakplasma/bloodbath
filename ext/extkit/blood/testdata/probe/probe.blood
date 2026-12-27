@@ -43,3 +43,15 @@ priv fn at(i: u64) -> i64 {
         .Ok(v[n - 1].to_u64() + v.len())
     }
 }
+
+/// Gives the text n times.
+@export("go_repeat") pub fn go_repeat() needs { p1.Imports } {
+    p1.serve_text<u64, u64> { n, text, mut out =>
+        if n > 9 {
+            .Err(p1.Error { code: "too_many", message: "no more than 9", status: 400 })
+        } else {
+            for _ in 0..n { out.push_bytes(text) }
+            .Ok(text.len())
+        }
+    }
+}

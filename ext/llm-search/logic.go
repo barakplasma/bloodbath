@@ -38,7 +38,7 @@ type published struct {
 // Documents, and the text of the ones made from something else: blood/search/documents.blood.
 var (
 	admit      = blood.Func[arrival, admitted](logic, "admit")
-	pageText   = blood.Func[page, pageDoc](logic, "page")
+	pageText   = blood.TextFunc[page, string](logic, "page") // gives the kind and the text
 	commitText = blood.Func[commit, string](logic, "commit")
 	recordText = blood.Func[[]fieldValue, string](logic, "record")
 )
@@ -61,12 +61,6 @@ type admitted struct {
 type page struct {
 	Path        string `json:"path"`
 	ContentType string `json:"content_type"`
-	Body        string `json:"body"`
-}
-
-type pageDoc struct {
-	Text string `json:"text"`
-	Kind string `json:"kind"`
 }
 
 type commit struct {

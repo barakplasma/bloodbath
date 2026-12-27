@@ -5,7 +5,9 @@ import (
 	stdhtml "html"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/html"
 )
@@ -58,12 +60,13 @@ var skipElements = map[string]bool{"script": true, "style": true, "noscript": tr
 	"footer": true, "template": true, "iframe": true, "form": true, "button": true, "head": false}
 
 // goHTML is a page's readable text as Markdown: headings as #, list items as -, code blocks fenced, the
-// title as front matter; scripts, styles, navigation and footers left out.
+// title as front matter; scripts, styles, navigation and footers left out. Unlike the Go it replaced, no tag cuts a word:
+// reference_test.go says what is right, and this holds broken pages to x/net's tokenizer.
 func goHTML(src string) string {
 	z := html.NewTokenizer(strings.NewReader(src))
 	var b strings.Builder
 	var title string
-	skip, inTitle, inPre := 0, false, 0
+	skip, inTitle, inPre, space := 0, false, 0, false
 	block := func(prefix string) {
 		s := b.String()
 		if s != "" && !strings.HasSuffix(s, "\n\n") {
@@ -89,6 +92,7 @@ func goHTML(src string) string {
 			tag := string(name)
 			start := tt != html.EndTagToken
 			if skipElements[tag] {
+				space = space || !slices.Contains([]string{"script", "style", "noscript", "iframe"}, tag)
 				if tt == html.StartTagToken {
 					skip++
 				} else if tt == html.EndTagToken && skip > 0 {
@@ -108,11 +112,15 @@ func goHTML(src string) string {
 				} else {
 					b.WriteString("\n\n")
 				}
-			case "p", "div", "section", "article", "main", "table", "tr", "blockquote", "ul", "ol", "dl", "dt", "dd":
+			case "p", "div", "section", "article", "main", "table", "tr", "blockquote", "ul", "ol", "dl", "dt", "dd",
+				"header", "aside", "address", "figure", "figcaption", "details", "summary", "caption", "hr", "hgroup", "dialog", "fieldset",
+				"legend", "option":
 				block("")
 			case "li":
 				if start {
 					block("- ")
+				} else {
+					space = true
 				}
 			case "br":
 				b.WriteString("\n")
@@ -127,6 +135,8 @@ func goHTML(src string) string {
 			case "td", "th":
 				if start {
 					b.WriteString(" | ")
+				} else {
+					space = true
 				}
 			}
 		case html.TextToken:
@@ -142,15 +152,16 @@ func goHTML(src string) string {
 				b.WriteString(t)
 				continue
 			}
-			t = strings.Join(strings.Fields(t), " ")
-			if t == "" {
+			words := strings.Join(strings.Fields(t), " ")
+			space = space || strings.TrimLeftFunc(t, unicode.IsSpace) != t
+			if words == "" {
 				continue
 			}
-			s := b.String()
-			if s != "" && !strings.HasSuffix(s, " ") && !strings.HasSuffix(s, "\n") && !strings.HasSuffix(s, "# ") && !strings.HasSuffix(s, "- ") {
+			if s := b.String(); space && s != "" && !strings.HasSuffix(s, " ") && !strings.HasSuffix(s, "\n") {
 				b.WriteString(" ")
 			}
-			b.WriteString(t)
+			b.WriteString(words)
+			space = strings.TrimRightFunc(t, unicode.IsSpace) != t
 		}
 	}
 }

@@ -31,6 +31,29 @@ pub fn serve<I: std.Json, O: std.Json>(run: I -> Result<O, Error>) needs { Impor
     }
 }
 
+/// `serve` for a function that takes a long text, gives one, or both. The text comes as its bytes, and `run` writes the
+/// answer's, which must be UTF-8, to `out`. In Go it is `blood.TextFunc`.
+pub fn serve_text<I: std.Json, O: std.Json>(run: (I, [u8], mut std.bytes.Bytes) -> Result<O, Error>) needs { Imports } {
+    // a text, the JSON, the JSON's length
+    let raw = waiting()
+    let end = raw.len() - 4
+    let at = end - std.bytes.load_u32_le(raw, end).to_u64()
+    let out = std.bytes.Bytes.with_capacity(at + 64)
+    let answer: Result<O, Error> = match try std.json.decode_bytes<I>(raw[at..end]) {
+        .Ok(input) => run(input, raw[0..at], mut out),
+        .Err(e) => .Err(Error { code: "bad_component_input", message: "${e}", status: 500 }),
+    }
+    match answer {
+        .Ok(o) => {
+            let json = std.json.encode(o)
+            out.push_str(json)
+            out.push_u32_le(json.len().to_u32())
+            Imports.reply(1, out.view_of())
+        }
+        .Err(e) => Imports.reply(0, std.bytes.of_str(std.json.encode(e))),
+    }
+}
+
 /// Calls the Go function that the component was given as `name`.
 pub fn call<I: std.Json, O: std.Json>(name: str, input: I) -> O needs { Imports } fails { Error } {
     let ok = Imports.call(std.bytes.of_str(name), std.bytes.of_str(std.json.encode(input)))

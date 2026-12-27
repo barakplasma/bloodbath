@@ -61,6 +61,27 @@ func TestValues(t *testing.T) {
 }
 
 // Blood calls Go, which may call the component again; Go's errors come back through Blood as they were.
+// A text crosses beside the JSON as it is, valid UTF-8 or not.
+func TestText(t *testing.T) {
+	repeat := blood.TextFunc[int, int](blood.New("probe", probe), "repeat")
+	for _, text := range []string{"", "x", "naïve \"q\" \\ \n\x00 🩸", "\xff\xfe", strings.Repeat("long ", 1<<18)} {
+		for _, n := range []int{0, 1, 3} {
+			if size, out, err := repeat(ctx, n, text); err != nil || size != len(text) || out != strings.Repeat(text, n) {
+				t.Errorf("%.20q %d times: %d, %.60q (%v)", text, n, size, out, err)
+			}
+		}
+	}
+	if _, out, err := repeat(ctx, 10, "x"); out != "" || !errors.Is(err, &extkit.Error{Code: "too_many"}) {
+		t.Errorf("%q %v", out, err)
+	}
+	if _, _, err := repeat(ctx, -1, "x"); !errors.Is(err, &extkit.Error{Code: "bad_component_input"}) {
+		t.Errorf("another type: %v", err)
+	}
+	if _, _, err := blood.TextFunc[int, string](blood.New("probe", probe), "repeat")(ctx, 1, "x"); err == nil {
+		t.Error("an answer of another type passed")
+	}
+}
+
 func TestHost(t *testing.T) {
 	type total struct {
 		Units int64    `json:"units"`

@@ -17,7 +17,7 @@ import (
 	"pocketone.dev/ext/billing"
 )
 
-// What blood/money/money_tests.blood proves of the rules, checked on the real records, transactions and hooks.
+// What blood/billing/store_tests.blood proves of the rules, checked on the real records, transactions and hooks.
 
 func TestLogicIsBuilt(t *testing.T) { bloodtest.Fresh(t, billing.Wasm, "blood/billing") }
 
@@ -160,8 +160,10 @@ func TestReconcileCorrectsEverything(t *testing.T) {
 	s.RenewsAt = &renews
 	e.set(s)
 	e.changed(t, "s")
-	if res, err := e.b.Reconcile(false); err != nil || res.Checked != 1 || len(res.Changed) != 0 {
-		t.Fatalf("nothing changed: %+v %v", res, err)
+	events := 0
+	billingv1.OnItemChanged(e.app).BindFunc(func(ev *billingv1.ItemEvent) error { events++; return ev.Next() })
+	if res, err := e.b.Reconcile(false); err != nil || res.Checked != 1 || len(res.Changed) != 0 || events != 0 {
+		t.Fatalf("nothing changed: %+v %v, %d events", res, err, events)
 	}
 	s.Price = "sub_team"
 	e.set(s)

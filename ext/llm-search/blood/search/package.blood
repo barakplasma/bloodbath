@@ -1,4 +1,5 @@
-/// What LLM Search decides: which files it reads, how pages and records become text, and how results rank.
+/// What LLM Search decides: which files it reads, how pages and records become text, how documents are cut into chunks, and how results
+/// rank.
 /// ../../logic.go calls it.
 Package {
     name: "llm_search",
@@ -6,5 +7,6 @@ Package {
         Dep { name: "p1", source: .Path { path: "../../../extkit/blood/guest" }, allow_ffi: true },
         Dep { name: "html", source: .Blood },
     ],
+    test_deps: [Dep { name: "verify", source: .Blood }],
     ffi: Ffi { symbols: ["go_*"] },
 }

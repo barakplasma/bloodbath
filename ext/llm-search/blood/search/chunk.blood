@@ -1,0 +1,348 @@
+/// Cuts a document into chunks: Markdown at its headings, anything else at blank lines.
+namespace llm_search
+
+@derive(std.Json, Show)
+pub struct Document {
+    pub markdown: bool,
+    /// Pieces are packed up to `target` bytes and never pass `max`.
+    pub target: u64,
+    pub max: u64,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Piece {
+    pub heading: str,
+    /// The id of the section's heading (H2-H6), as a Markdown renderer gives it; "" for the top.
+    pub anchor: str,
+    /// 1-based lines, inclusive.
+    pub start: u64,
+    pub end: u64,
+    /// Where its text is in `split`'s output.
+    pub at: u64,
+    pub len: u64,
+}
+
+@export("go_split") pub fn go_split() needs { p1.Imports } {
+    p1.serve_text<Document, Vec<Piece>> { d, text, mut out => .Ok(split(d, text, mut out)) }
+}
+
+/// Text goes to `out` once, where it stays: a paragraph is written after the open chunk, and starts the next one when it
+/// doesn't fit.
+priv struct Packer {
+    d: Document,
+    pieces: Vec<Piece>,
+    heading: str,
+    anchor: str,
+    open: bool, // the chunk being filled
+    from: u64,  // where it starts in `out`
+    start: u64,
+    end: u64,
+    para: u64,  // the open paragraph's first line, 0 outside one
+    para_at: u64,
+}
+
+/// shortcut: a heading underlined with === or --- doesn't cut, and one inside an HTML comment does; when a source of such
+/// files gives wrong sections.
+///
+/// Cuts at headings, where each chunk carries its heading path ("Title › Section"), and at blank lines outside fenced
+/// code. `max` holds any one character.
+pub fn split(d: Document, text: [u8], mut out: std.bytes.Bytes) -> Vec<Piece> requires d.max >= 4 {
+    let p = Packer {
+        d: d.clone(), pieces: [], heading: "", anchor: "", open: false, from: 0, start: 0, end: 0, para: 0, para_at: 0,
+    }
+    let title = ""
+    let at: u64 = 0 // the line's first byte
+    let i: u64 = 0  // its number, from 0
+    if d.markdown {
+        let (named, line, from) = front_matter(text)
+        title = named
+        i = line
+        at = from
+        p.heading = title.clone()
+    }
+    let stack: Vec<str> = [] // the heading at each level, "" where skipped
+    let seen = Map.new<str, u64>()
+    let fence: Fence = NO_FENCE // the open one
+    let prose = false           // the last line was a paragraph's
+    let lists: Vec<u64> = []    // the column where each open list item's text starts
+    while at <= text.len() {
+        let nl = std.bytes.find_byte(text, at, text.len(), '\n')
+        let l = line_of(text, at, nl)
+        at = nl + 1
+        i += 1
+        let first: u64 = 0
+        while first < l.len() && (l[first] == ' ' || l[first] >= 9 && l[first] <= 13) { first += 1 }
+        if first == l.len() {
+            prose = false
+            if fence.marks > 0 { add_line(mut p, i, l, mut out) } else { close(mut p, i - 1, mut out) }
+            continue
+        }
+        let column = indent(l)
+        let inside = lists.len() // how many of the open list items this line is in
+        while inside > 0 && column < lists[inside - 1] { inside -= 1 }
+        // a list item's end is its code block's too
+        if fence.lists > inside {
+            fence = NO_FENCE
+            prose = false
+        }
+        let deep = column - (if inside == 0 { 0 } else { lists[inside - 1] })
+        let f = if deep < 4 { fence_at(l, first) } else { NO_FENCE }
+        let was_prose = prose
+        prose = false
+        if fence.marks > 0 {
+            if f.char == fence.char && f.marks >= fence.marks && f.bare { fence = NO_FENCE }
+        } else if f.marks > 0 {
+            fence = f
+            fence.lists = inside
+            lists.truncate(inside)
+        } else if d.markdown && deep < 4 {
+            let (level, name): (u64, str) = if l[first] == '#' { heading(l[first..l.len()]) } else { (0, "") }
+            let item = item_at(l, first)
+            // a paragraph's next line may start before its list item's text
+            if level > 0 || item > first || !was_prose { lists.truncate(inside) }
+            if level > 0 {
+                close(mut p, i - 1, mut out)
+                emit(mut p, out.len(), out)
+                let id = heading_id(name, mut seen)
+                p.anchor = if level > 1 { id } else { "" }
+                stack.truncate(level - 1)
+                while stack.len() < level - 1 { stack.push("") }
+                stack.push(name)
+                p.heading = path(title, stack)
+                continue
+            }
+            prose = true
+            if item > first { lists.push(column + (item - first)) }
+        }
+        add_line(mut p, i, l, mut out)
+    }
+    close(mut p, i, mut out)
+    emit(mut p, out.len(), out)
+    p.pieces
+}
+
+/// The line text[at..nl], without the \r of a \r\n.
+priv fn line_of(text: [u8], at: u64, nl: u64) -> [u8] {
+    if nl < text.len() && nl > at && text[nl - 1] == '\r' { text[at..nl - 1] } else { text[at..nl] }
+}
+
+/// A line that opens or closes a code block. No marks: not one.
+@derive(Copy)
+priv struct Fence {
+    char: u8, // ` or ~
+    marks: u64,
+    bare: bool, // nothing follows the marks, so it can close one
+    lists: u64, // how many list items it's in
+}
+priv const NO_FENCE: Fence = Fence { char: 0, marks: 0, bare: false, lists: 0 }
+
+priv fn fence_at(l: [u8], at: u64) -> Fence {
+    let c = l[at]
+    if c != '`' && c != '~' { return NO_FENCE }
+    let to = at
+    while to < l.len() && l[to] == c { to += 1 }
+    // ```a``` on one line is code in a text
+    if to - at < 3 || c == '`' && std.bytes.find_byte(l, to, l.len(), '`') < l.len() { return NO_FENCE }
+    Fence { char: c, marks: to - at, bare: skip_white(l, to) == l.len(), lists: 0 }
+}
+
+/// The column a line's text starts at: a tab goes to the next multiple of 4.
+priv fn indent(l: [u8]) -> u64 {
+    let column: u64 = 0
+    for c in l {
+        if c == ' ' { column += 1 } else if c == '\t' { column += 4 - column % 4 } else { break }
+    }
+    column
+}
+
+/// Where the text of the list item that starts at l[at] starts, or `at` when none does.
+priv fn item_at(l: [u8], at: u64) -> u64 {
+    let i = at
+    while i < l.len() && i - at < 9 && l[i] >= '0' && l[i] <= '9' { i += 1 }
+    if i == l.len() { return at }
+    let c = l[i]
+    if if i == at { c != '-' && c != '*' && c != '+' } else { c != '.' && c != ')' } { return at }
+    let from = i + 1
+    let to = from
+    while to < l.len() && l[to] == ' ' { to += 1 }
+    if to == from && to < l.len() && l[to] != '\t' { return at }
+    // four more spaces are an indented code block's
+    if to == from || to == l.len() || to - from > 4 { from + 1 } else { to }
+}
+
+priv fn add_line(mut p: Packer, line: u64, l: [u8], mut out: std.bytes.Bytes) {
+    if p.para == 0 {
+        if p.open { out.push_str("\n\n") }
+        p.para = line
+        p.para_at = out.len()
+    } else {
+        out.push_byte('\n')
+    }
+    let to = l.len()
+    while to > 0 && (l[to - 1] == ' ' || l[to - 1] == '\t') { to -= 1 }
+    out.push_bytes(l[0..to])
+}
+
+/// Ends the open paragraph at line `end`, cutting one longer than `max` by lines, and a line longer than that by bytes.
+priv fn close(mut p: Packer, end: u64, mut out: std.bytes.Bytes) {
+    if p.para == 0 { return }
+    let start = p.para
+    p.para = 0
+    let max = p.d.max
+    if out.len() - p.para_at <= max {
+        pack(mut p, p.para_at, start, end, out)
+        return
+    }
+    let whole = out.view_range(p.para_at, out.len()).to_vec()
+    out.truncate(if p.open { p.para_at - 2 } else { p.para_at })
+    let line = start
+    let open = false // whether whole[from..to] holds a line, which may be an empty one
+    let from: u64 = 0
+    let to: u64 = 0
+    let first = start // that part's first line
+    let at: u64 = 0
+    while at <= whole.len() {
+        let nl = std.bytes.find_byte(whole, at, whole.len(), '\n')
+        while nl - at > max {
+            if open { again(mut p, whole[from..to], first, line - 1, mut out) }
+            open = false
+            let cut = at + max
+            while whole[cut] & 0xc0 == 0x80 { cut -= 1 }
+            again(mut p, whole[at..cut], line, line, mut out)
+            at = cut
+        }
+        if open && to - from + 1 + (nl - at) + 1 > max {
+            again(mut p, whole[from..to], first, line - 1, mut out)
+            open = false
+        }
+        if !open {
+            first = line
+            from = at
+        }
+        to = nl
+        open = true
+        line += 1
+        at = nl + 1
+    }
+    if open { again(mut p, whole[from..to], first, end, mut out) }
+}
+
+/// Writes a part of a long paragraph as a paragraph of its own.
+priv fn again(mut p: Packer, part: [u8], start: u64, end: u64, mut out: std.bytes.Bytes) {
+    if p.open { out.push_str("\n\n") }
+    let at = out.len()
+    out.push_bytes(part)
+    pack(mut p, at, start, end, out)
+}
+
+/// Puts the paragraph at out[at..] in the open chunk, or in a new one when that would pass `target`.
+priv fn pack(mut p: Packer, at: u64, start: u64, end: u64, out: std.bytes.Bytes) {
+    if p.open && out.len() - p.from > p.d.target { emit(mut p, at - 2, out) }
+    if !p.open {
+        p.open = true
+        p.from = at
+        p.start = start
+    }
+    p.end = end
+}
+
+/// Ends the open chunk at out[to].
+priv fn emit(mut p: Packer, to: u64, out: std.bytes.Bytes) {
+    if !p.open { return }
+    p.open = false
+    if skip_white(out.view_range(0, to), p.from) == to { return }
+    p.pieces.push(Piece {
+        heading: p.heading.clone(), anchor: p.anchor.clone(), start: p.start, end: p.end, at: p.from, len: to - p.from,
+    })
+}
+
+/// The front matter's title, which leads every path, and the line after it: its number and its first byte.
+priv fn front_matter(text: [u8]) -> (str, u64, u64) {
+    let title = ""
+    let at: u64 = 0
+    let i: u64 = 0
+    while at <= text.len() {
+        let nl = std.bytes.find_byte(text, at, text.len(), '\n')
+        let l = line_of(text, at, nl)
+        let first = skip_white(l, 0)
+        let t = l[first..trim_end(l, first)]
+        let dashes = t == b"---"
+        if i == 0 {
+            if !dashes { break }
+        } else if dashes || t == b"..." {
+            // the document may end here, without a line after it
+            return (title, i + 1, nl + 1)
+        } else if std.bytes.starts_with(l, b"title:") {
+            title = unquote(trim(text_of(l[6..l.len()])))
+        }
+        at = nl + 1
+        i += 1
+    }
+    ("", 0, 0)
+}
+
+/// A part of a document cut between characters.
+priv fn text_of(d: [u8]) -> str { std.text.from_utf8_lossy(d) }
+
+priv fn unquote(s: str) -> str {
+    let from: u64 = 0
+    let to = s.len()
+    while from < to && is_quote(s.byte(from)) { from += 1 }
+    while to > from && is_quote(s.byte(to - 1)) { to -= 1 }
+    s[from..to].clone()
+}
+
+priv fn is_quote(c: u8) -> bool { c == '"' || c == '\'' }
+
+priv fn path(title: str, stack: Vec<str>) -> str {
+    let parts: Vec<str> = []
+    if title != "" && (stack.is_empty() || stack[0] != title) { parts.push(title.clone()) }
+    for h in stack {
+        if h != "" { parts.push(h.clone()) }
+    }
+    std.text.join(parts, " › ")
+}
+
+/// A heading line's level (1-6) and text, or 0. Marks at its end are left out after a space only: "# C#" is C#.
+priv fn heading(l: [u8]) -> (u64, str) {
+    let level: u64 = 0
+    while level < l.len() && l[level] == '#' { level += 1 }
+    if level > 6 || level < l.len() && l[level] != ' ' && l[level] != '\t' { return (0, "") }
+    let from = skip_white(l, level)
+    let to = trim_end(l, from)
+    let marks = to
+    while marks > from && l[marks - 1] == '#' { marks -= 1 }
+    if marks == from || l[marks - 1] == ' ' || l[marks - 1] == '\t' { to = trim_end(l[0..marks], from) }
+    (level, text_of(l[from..to]))
+}
+
+/// The id PocketOne's Pages gives a heading (ext/pages/markdown.go), from its Markdown: lowercase, only a-z, 0-9, _, -
+/// and spaces, a run of spaces as one -, none at either end; a repeat on the page gets -1, -2, ... `seen` has the ids so
+/// far, each with how often it came back. Other renderers give a plain heading the same.
+priv fn heading_id(text: str, mut seen: Map<str, u64>) -> str {
+    let b = std.bytes.Bytes.new()
+    let space = false
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c == ' ' {
+            space = true
+            continue
+        }
+        let lower = if c >= 'A' && c <= 'Z' { c + 32 } else { c }
+        if !((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9') || lower == '_' || lower == '-') { continue }
+        if space { b.push_byte('-') }
+        space = false
+        b.push_byte(lower)
+    }
+    let from: u64 = 0
+    let to = b.len()
+    while from < to && b.byte(from) == '-' { from += 1 }
+    while to > from && b.byte(to - 1) == '-' { to -= 1 }
+    let id = if from == to { "section" } else { b.to_str_range(from, to) ?? "" }
+    if seen.lookup(id) is .Some(n) {
+        seen.insert(id.clone(), n + 1)
+        return "${id}-${n + 1}"
+    }
+    seen.insert(id.clone(), 0)
+    id
+}

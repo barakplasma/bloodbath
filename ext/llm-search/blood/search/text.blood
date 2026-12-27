@@ -5,44 +5,58 @@ priv fn bad(message: str) -> p1.Error { p1.Error { code: "bad_request", message:
 
 priv fn find(s: str, what: str, from: u64) -> Option<u64> { (try s.find_from(what, from)).ok() }
 
-/// Without the spaces around it, Unicode's too.
-priv fn trim(s: str) -> str {
-    let from: u64 = 0
-    while from < s.len() {
-        let c = std.text.decode_char(s, from)
-        if !std.text.is_whitespace(c.c) { break }
-        from += c.len
+/// How long the space at d[at] is, in bytes: Unicode's too. 0 when it isn't one.
+@inline
+priv fn white(d: [u8], at: u64) -> u64 {
+    let c = d[at]
+    if c < 0x80 { return if c == ' ' || (c >= 9 && c <= 13) { 1 } else { 0 } }
+    // every other space starts with one of these
+    if c != 0xc2 && c != 0xe1 && c != 0xe2 && c != 0xe3 { return 0 }
+    wide_white(d, at)
+}
+
+/// U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000.
+priv fn wide_white(d: [u8], at: u64) -> u64 {
+    if at + 1 >= d.len() { return 0 }
+    let b = d[at + 1]
+    if d[at] == 0xc2 { return if b == 0x85 || b == 0xa0 { 2 } else { 0 } }
+    if at + 2 >= d.len() { return 0 }
+    let c = d[at + 2]
+    let is = match d[at] {
+        0xe1 => b == 0x9a && c == 0x80,
+        0xe3 => b == 0x80 && c == 0x80,
+        _ => b == 0x80 && (c >= 0x80 && c <= 0x8a || c == 0xa8 || c == 0xa9 || c == 0xaf) || b == 0x81 && c == 0x9f,
     }
-    let to = s.len()
+    if is { 3 } else { 0 }
+}
+
+/// The first byte from `at` on that isn't a space, or the end.
+priv fn skip_white(d: [u8], at: u64) -> u64 {
+    let i = at
+    while i < d.len() {
+        let w = white(d, i)
+        if w == 0 { break }
+        i += w
+    }
+    i
+}
+
+/// Where the text ends without the spaces after it, `from` at the least.
+priv fn trim_end(d: [u8], from: u64) -> u64 {
+    let to = d.len()
     while to > from {
-        let last = s.floor_char_boundary(to - 1)
-        if !std.text.is_whitespace(std.text.decode_char(s, last).c) { break }
+        let last = to - 1
+        while last > from && d[last] & 0xc0 == 0x80 { last -= 1 }
+        if white(d, last) != to - last { break }
         to = last
     }
-    s[from..to].clone()
+    to
 }
 
-/// The words between spaces, joined with one space.
-priv fn squeeze(s: str) -> str {
-    let out = ""
-    let from: u64 = 0 // the word's start
-    let at: u64 = 0
-    while at < s.len() {
-        let c = std.text.decode_char(s, at)
-        if std.text.is_whitespace(c.c) {
-            push_word(s[from..at], mut out)
-            from = at + c.len
-        }
-        at += c.len
-    }
-    push_word(s[from..s.len()], mut out)
-    out
-}
-
-priv fn push_word(w: str, mut out: str) {
-    if w == "" { return }
-    if out != "" { out.push(" ") }
-    out.push(w)
+/// Without the spaces around it, Unicode's too.
+priv fn trim(s: str) -> str {
+    let from = skip_white(s, 0)
+    s[from..trim_end(s, from)].clone()
 }
 
 /// At most `max` bytes, cut between characters.

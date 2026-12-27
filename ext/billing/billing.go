@@ -224,6 +224,8 @@ func fromOrder(o paymentsv1.Order) purchase {
 		Quantity: o.Quantity, Status: o.Status, Reference: o.Reference, Metadata: o.Metadata, raw: o.Raw}
 }
 
+const sourceReconcile = "reconcile"
+
 // written is what [Billing.write] did.
 type written struct {
 	Item   *core.Record // nil: nothing written (Result says why)
@@ -413,7 +415,8 @@ func (b *Billing) Reconcile(dryRun bool) (billingv1.ReconcileResult, error) {
 	return res, nil
 }
 
-// reconcile corrects one item. It gives what differed, nil for nothing.
+// reconcile corrects one item. It gives what differed, nil for nothing. An item that is right is stored again too: a
+// webhook's handler that read an older purchase then reads it again, instead of storing it after this.
 func (b *Billing) reconcile(ctx context.Context, id string, dryRun bool) (*billingv1.ItemChange, error) {
 	for range 5 {
 		rec, err := b.app.FindRecordById(ItemsCollection, id)
@@ -434,14 +437,17 @@ func (b *Billing) reconcile(ctx context.Context, id string, dryRun bool) (*billi
 		}
 		it := itemFrom(rec)
 		d, err := compare(ctx, compared{it, pu, sku.Key})
-		if err != nil || !d.Differs {
+		if err != nil {
 			return nil, err
 		}
-		c := &billingv1.ItemChange{Item: id, Before: d.Before, After: d.After}
+		var c *billingv1.ItemChange
+		if d.Differs {
+			c = &billingv1.ItemChange{Item: id, Before: d.Before, After: d.After}
+		}
 		if dryRun {
 			return c, nil
 		}
-		if _, err := b.write(ctx, p, pu, it.Updated, "reconcile", ""); !errors.Is(err, errChanged) {
+		if _, err := b.write(ctx, p, pu, it.Updated, sourceReconcile, ""); !errors.Is(err, errChanged) {
 			return c, err
 		}
 	}

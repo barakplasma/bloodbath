@@ -59,11 +59,11 @@ func (s *service) readPage(b, src *core.Record, force bool) (string, error) {
 	if !isText(body) {
 		return "", fmt.Errorf("%s isn't text (%s)", sp.URL, ctype)
 	}
-	doc, err := pageText(ctx, page{Path: req.URL.Path, ContentType: ctype, Body: string(body)})
+	kind, text, err := pageText(ctx, page{Path: req.URL.Path, ContentType: ctype}, string(body))
 	if err != nil {
 		return "", err
 	}
-	if err := s.syncDocs(b, src, []docIn{{name: sp.URL, text: doc.Text, kind: doc.Kind}}, force); err != nil {
+	if err := s.syncDocs(b, src, []docIn{{name: sp.URL, text: text, kind: kind}}, force); err != nil {
 		return "", err
 	}
 	return res.Header.Get("ETag"), nil

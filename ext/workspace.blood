@@ -5,7 +5,7 @@ Workspace {
         "billing/blood/money",
         "extkit/blood/guest",
         "extkit/blood/testdata/probe",
-        "llm-search/blood/chunk",
+        "llm-search/blood/bench",
         "llm-search/blood/rank",
         "llm-search/blood/search",
         "llm-search/blood/switch",

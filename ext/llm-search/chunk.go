@@ -3,7 +3,6 @@ package llmsearch
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"unicode/utf8"
 
 	"pocketone.dev/ext/extkit/blood"
@@ -36,27 +35,26 @@ type piece struct {
 	Anchor  string `json:"anchor"` // the id of the section's heading (H2-H6), as a Markdown renderer gives it; "" for the top
 	Start   int    `json:"start"`  // 1-based lines, inclusive
 	End     int    `json:"end"`
-	Text    string `json:"text"`
+	Text    string `json:"-"`
+	At      int    `json:"at"` // where Text is in what the chunker wrote
+	Len     int    `json:"len"`
 }
-
-//go:generate go run pocketone.dev/ext/extkit/blood/build blood/chunk
-
-//go:embed blood/chunk/llm_search_chunk.wasm
-var chunkWasm []byte
 
 type chunkInput struct {
-	Markdown bool   `json:"markdown"`
-	Text     string `json:"text"`
-	Target   int    `json:"target"`
-	Max      int    `json:"max"`
+	Markdown bool `json:"markdown"`
+	Target   int  `json:"target"`
+	Max      int  `json:"max"`
 }
 
-// splitDoc is split in blood/chunk/chunk.blood.
-var splitDoc = blood.Func[chunkInput, []piece](blood.New("llm-search chunk", chunkWasm), "split")
+var splitDoc = blood.TextFunc[chunkInput, []piece](logic, "split") // blood/search/chunk.blood
 
 // split cuts a document into chunks.
 func split(kind, text string) ([]piece, error) {
-	return splitDoc(context.Background(), chunkInput{Markdown: kind == KindMarkdown, Text: text, Target: ChunkTarget, Max: ChunkMax})
+	pieces, all, err := splitDoc(context.Background(), chunkInput{Markdown: kind == KindMarkdown, Target: ChunkTarget, Max: ChunkMax}, text)
+	for i, p := range pieces {
+		pieces[i] = piece{Heading: p.Heading, Anchor: p.Anchor, Start: p.Start, End: p.End, Text: all[p.At : p.At+p.Len]}
+	}
+	return pieces, err
 }
 
 // embedText is what's embedded for a chunk: its section's heading path, then its text, so a chunk that says "Run it

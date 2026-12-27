@@ -1,7 +1,7 @@
 // Build compiles a Blood package to the component that extkit/blood runs, <dir>/<name>.wasm. It needs the blood
 // command, and is for go generate:
 //
-//	//go:generate go run pocketone.dev/ext/extkit/blood/build blood/chunk
+//	//go:generate go run pocketone.dev/ext/extkit/blood/build blood/search
 package main
 
 import (

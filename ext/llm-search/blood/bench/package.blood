@@ -1,0 +1,8 @@
+/// Runs the text work of LLM Search on real files, for `blood profile`.
+Package {
+    name: "llm_search_bench",
+    caps: [.Env, .Fs, .Stdio],
+    deps: [
+        Dep { name: "llm_search", source: .Path { path: "../search" }, allow_ffi: true },
+    ],
+}

@@ -1,0 +1,31 @@
+/// `blood profile llm_search_bench.main --no-checksum -- html|markdown TIMES FILE`
+namespace llm_search_bench
+
+pub fn main() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args = std.os.args()
+    let n = args.len()
+    let text = std.sys.Fs.read_text(args[n - 1]) ?? ""
+    let times = std.text.parse_u64(args[n - 2]) ?? 0
+    let bytes: u64 = 0
+    for _ in 0..times {
+        if args[n - 3] == "html" {
+            bytes += html(text)
+        } else {
+            bytes += markdown(text)
+        }
+    }
+    std.sys.Stdio.eprintln("${bytes}")
+}
+
+priv fn html(text: str) -> u64 {
+    let out = std.bytes.Bytes.new()
+    llm_search.html_to_markdown(text, mut out)
+    out.len()
+}
+
+priv fn markdown(text: str) -> u64 {
+    let out = std.bytes.Bytes.new()
+    let n: u64 = 0
+    for p in llm_search.split(.{ markdown: true, target: 2000, max: 4000 }, text, mut out) { n += p.len }
+    n
+}

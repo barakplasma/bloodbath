@@ -38,21 +38,23 @@ pub fn admit(a: Arrival) -> Admitted fails { p1.Error } {
 priv fn too_large(message: str) -> p1.Error { p1.Error { code: "too_large", message: message.clone(), status: 413 } }
 
 @derive(std.Json)
-pub struct Page { pub path: str, pub content_type: str, pub body: str }
+pub struct Page { pub path: str, pub content_type: str }
 
-@derive(std.Json, Eq, Show)
-pub struct Text { pub text: str, pub kind: str }
-
-@export("go_page") pub fn go_page() needs { p1.Imports } { p1.serve<Page, Text> { p => .Ok(page(p)) } }
+/// Gives the document's kind.
+@export("go_page") pub fn go_page() needs { p1.Imports } {
+    p1.serve_text<Page, str> { p, body, mut out => .Ok(page(p, body, mut out)) }
+}
 
 /// A fetched page as a document: HTML as Markdown, the rest as it is.
-pub fn page(p: Page) -> Text {
+pub fn page(p: Page, body: [u8], mut out: std.bytes.Bytes) -> str {
     if p.content_type == "text/html" || p.content_type == "application/xhtml+xml" {
-        return Text { text: html_to_markdown(p.body), kind: "markdown" }
+        html_to_markdown(body, mut out)
+        return "markdown"
     }
+    out.push_bytes(body)
     let markdown = p.content_type == "text/markdown" || std.text.lower(p.path).ends_with(".md")
         || p.path.ends_with("/llms.txt") || p.path.ends_with("/llms-full.txt")
-    Text { text: p.body.clone(), kind: if markdown { "markdown" } else { kind_of(p.path) } }
+    if markdown { "markdown" } else { kind_of(p.path) }
 }
 
 priv const FILES_SHOWN: u64 = 50

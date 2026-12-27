@@ -1,7 +1,0 @@
-/// How LLM Search cuts a document into chunks; ../../chunk.go calls it.
-Package {
-    name: "llm_search_chunk",
-    deps: [Dep { name: "p1", source: .Path { path: "../../../extkit/blood/guest" }, allow_ffi: true }],
-    test_deps: [Dep { name: "verify", source: .Blood }],
-    ffi: Ffi { symbols: ["go_*"] },
-}

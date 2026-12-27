@@ -1,0 +1,372 @@
+/// The money rules in every order things can happen, for any number of changes at a processor, of its webhooks and of
+/// them handled at once, with webhooks lost, handlers that fail, the daily reconcile and the end of a paid period.
+///
+/// Storing is the real `store` with a made-up Go side: the model only holds its answers (`answers`). The steps around it
+/// are written by hand from ../../billing.go: see when the item was stored, read the purchase, store it, and start again
+/// when it was stored since. ../../schedule_test.go runs those in Go.
+///
+/// "Any number" is counted as none or some: how many webhooks wait, and how many handlers are at the same step with the
+/// same purchase. When one of some goes on, both are tried: others stay behind, or none do. That covers every number, so
+/// a finished walk is a proof and not a bound. A handler's version only matters as the item's or an older one: hostSave
+/// never gives a version twice.
+namespace billing.tests
+
+const NEVER: i64 = 0
+const START: i64 = 1000
+const END: i64 = 2000 // of the paid period
+const NOTHING: u8 = 5 // no item yet, or nothing bought
+
+priv fn clock(late: bool) -> i64 { if late { END + 1 } else { START } }
+
+priv fn sku(price: str) -> str { if price == "b" { "team" } else { "pro" } }
+
+priv fn skus() -> Vec<billing_money.Sku> {
+    let out: Vec<billing_money.Sku> = []
+    let sold: [(str, i64); 2] = [("pro", 1), ("team", 5)]
+    for (key, n) in sold {
+        let grants = Map.new<str, i64>()
+        grants.insert("seats", n)
+        out.push(billing_money.Sku { key: key.clone(), grants })
+    }
+    out
+}
+
+priv fn purchase(kind: str, price: str, quantity: i64, status: str, ends_at: i64) -> billing_money.Purchase {
+    let metadata = Map.new<str, str>()
+    metadata.insert("owner_collection", "users")
+    metadata.insert("owner", "u")
+    billing_money.Purchase {
+        kind: kind.clone(), id: "x", customer: "c", email: "", price: price.clone(), quantity, status: status.clone(),
+        renews_at: 0, ends_at, reference: "", metadata,
+    }
+}
+
+/// The states a processor can report. The last one is for good.
+priv fn states(orders: bool) -> Vec<billing_money.Purchase> {
+    if orders {
+        return [
+            purchase("order", "a", 1, "paid", NEVER), purchase("order", "a", 1, "partially_refunded", NEVER),
+            purchase("order", "a", 1, "refunded", NEVER),
+        ]
+    }
+    [
+        purchase("subscription", "a", 1, "active", NEVER), purchase("subscription", "a", 2, "active", NEVER),
+        purchase("subscription", "b", 1, "active", NEVER), purchase("subscription", "a", 1, "cancelling", END),
+        purchase("subscription", "a", 1, "ended", END),
+    ]
+}
+
+/// The item a state leaves, stored at `at`.
+priv fn item(p: billing_money.Purchase, id: str, at: i64) -> billing_money.Item {
+    let it = billing_money.Item {
+        id: id.clone(), owner_collection: "users", owner: "u", processor: "fake", kind: p.kind.clone(), external_id: p.id.clone(),
+        customer: "", email: "", sku: "", price: "", quantity: 0, status: "", renews_at: 0, ends_at: 0, note: "", updated: at,
+    }
+    billing_money.merge(it, p, sku(p.price))
+}
+
+/// Go's side of a store: the owner's items, and the time.
+priv struct Side {
+    items: Vec<billing_money.Item>,
+    now: i64,
+    as_stored: bool, // false: an item's last event is forgotten
+}
+
+/// As ../../logic.go's host functions answer.
+priv layer Fake(box: std.sync.Shared<std.sync.Mutex<Side>>): billing.Records {
+    fn item(_r: billing.Ref) -> Option<billing_money.Item> {
+        std.sync.Shared.with_mutex<Side, Option<billing_money.Item>>(box, |mut s: Side| -> Option<billing_money.Item> {
+            for it in s.items { if it.id == "i" { return .Some(it.clone()) } }
+            .None
+        })
+    }
+    fn owner(o: billing.Owner) -> Option<billing.Owner> { .Some(o.clone()) }
+    fn holding(_o: billing.Owner) -> billing.Holding {
+        std.sync.Shared.with_mutex<Side, billing.Holding>(box, |mut s: Side| -> billing.Holding {
+            let items = s.items.clone()
+            if !s.as_stored { for i in 0..items.len() { items[i].updated = s.now } }
+            billing.Holding { items, skus: skus() }
+        })
+    }
+    fn save(it: billing_money.Item) -> billing_money.Item {
+        std.sync.Shared.with_mutex<Side, billing_money.Item>(box, |mut s: Side| -> billing_money.Item {
+            let saved = it.clone()
+            // hostSave: later than before, also in one millisecond
+            saved.updated = std.num.max(s.now, it.updated + 1)
+            saved.id = "i"
+            let others: Vec<billing_money.Item> = []
+            for o in s.items { if o.id != "i" { others.push(o.clone()) } }
+            others.push(saved.clone())
+            s.items = others
+            saved
+        })
+    }
+    // purchases bought outside a checkout, for a price that is sold and by a known owner, need no more
+    fn checkout(_id: str) -> Option<billing.Checkout> fails { p1.Error } { fail unasked() }
+    fn owner_by_email(_e: billing.Email) -> billing.Owner fails { p1.Error } { fail unasked() }
+    fn new_owner(_e: billing.Email) -> str fails { p1.Error } { fail unasked() }
+    fn unmatched(_u: billing.Unmatched) -> billing.Unmatched fails { p1.Error } { fail unasked() }
+    fn sells(_key: str) -> bool fails { p1.Error } { fail unasked() }
+    fn complete(_c: billing.Completed) -> bool fails { p1.Error } { fail unasked() }
+}
+
+priv fn unasked() -> p1.Error { p1.Error { code: "unasked", message: "", status: 500 } }
+
+/// What the real `store` makes of a purchase that was read when the item was as of `seen`.
+priv fn stored(move side: Side, p: billing_money.Purchase, seen: i64) -> Result<billing.Change, p1.Error> {
+    let now = side.now
+    let box = std.sync.Shared.new_mutex<Side>(move side)
+    defer std.sync.Shared.release_mutex(move box)
+    provide { Fake(box) } {
+        try billing.store(billing.Report {
+            now, seen, processor: "fake", purchase: p.clone(), sku: sku(p.price), owner_collection: "users",
+        })
+    }
+}
+
+/// What a store of a fresh purchase says.
+@derive(Copy)
+priv struct Answer { before: i64, after: i64, changed: bool, same_count: bool }
+
+/// The answers for every item, when it was stored, purchase and time, and that an older read is refused in each.
+priv fn answers(orders: bool, as_stored: bool) -> Vec<Answer> fails { p1.Error } {
+    let out: Vec<Answer> = []
+    let all = states(orders)
+    for i in 0..6u64 {
+        for stored_late in [false, true] {
+            for read in 0..5u64 {
+                for late in [false, true] {
+                    if read >= all.len() || i >= all.len() && i != NOTHING.to_u64() {
+                        out.push(Answer { before: 0, after: 0, changed: false, same_count: false })
+                        continue
+                    }
+                    let items: Vec<billing_money.Item> = []
+                    if i < all.len() { items.push(item(all[i], "i", clock(stored_late))) }
+                    let version = if items.is_empty() { 0 } else { items[0].updated }
+                    let same_count = !items.is_empty() && items[0].status == all[read].status && items[0].quantity == all[read].quantity
+                    let old = stored(Side { items: items.clone(), now: clock(late), as_stored }, all[read], version - 1)
+                    assert old is .Err(e) && e.code == "changed"
+                    let c = stored(Side { items, now: clock(late), as_stored }, all[read], version)?
+                    assert c.stored
+                    out.push(Answer { before: seats(c.before), after: seats(c.after), changed: c.changed, same_count })
+                }
+            }
+        }
+    }
+    out
+}
+
+priv fn seats(m: Map<str, i64>) -> i64 { m.lookup("seats") ?? 0 }
+
+priv fn at(item: u8, stored_late: bool, read: u8, late: bool) -> u64 {
+    ((item.to_u64() * 2 + bit(stored_late)) * 5 + read.to_u64()) * 2 + bit(late)
+}
+
+priv fn bit(b: bool) -> u64 { if b { 1 } else { 0 } }
+
+/// The steps a handler can be at, a bit each: some are there. Then a bit for each purchase read since.
+priv const KNOWS: u8 = 1 // when the item was stored, and it wasn't since
+priv const OLD: u8 = 2   // the item was stored since
+priv fn has_read(p: u8) -> u8 { 4 << p }
+
+priv const TOLD: i64 = -99
+
+@derive(Eq, Hash, Copy)
+priv struct World {
+    late: bool     // the clock passed END
+    processor: u8  // the purchase's state there
+    webhooks: bool // some wait
+    lost: bool     // one was lost since the last reconcile began
+    handlers: u8
+    item: u8       // the state stored
+    stored_late: bool
+    told: i64      // the seats an app has that adds up the changes it's told of
+    untold: i64    // a mutant's totals before, whose event is still to come
+}
+
+/// `more`: others stay at the step this one leaves.
+@derive(Eq, Hash, Copy)
+priv enum Act {
+    Buy, Change { to: u8 }, Tick, Lose { more: bool }, Take { more: bool }, Reconcile, Read { more: bool }, Again { more: bool },
+    Store { read: u8, more: bool, reconcile: bool }, Fail { step: u8, more: bool }, Tell,
+}
+
+/// What billing does. A mutant turns one off.
+priv struct Rules {
+    orders: bool = false
+    new_version: bool = true  // a store gives the item a version no reader of an older one has
+    compares_all: bool = true // reconcile corrects every difference, not only status and quantity
+    stores_same: bool = true  // reconcile stores an item that is right too
+    one_step: bool = true     // the totals after come from the transaction that stored the item
+    answers: Vec<Answer>
+}
+
+impl verify.Model<World, Act> for Rules {
+    fn init(_r: Self, mut out: Vec<World>) {
+        out.push(World {
+            late: false, processor: NOTHING, webhooks: false, lost: false, handlers: 0, item: NOTHING, stored_late: false, told: 0,
+            untold: TOLD,
+        })
+    }
+
+    fn actions(_r: Self, _w: World, mut out: Vec<Act>) {
+        out.push(Act.Buy)
+        out.push(Act.Tick)
+        out.push(Act.Reconcile)
+        out.push(Act.Tell)
+        for p in 0..5u8 { out.push(Act.Change { to: p }) }
+        for more in [false, true] {
+            out.push(Act.Lose { more })
+            out.push(Act.Take { more })
+            out.push(Act.Read { more })
+            out.push(Act.Again { more })
+            out.push(Act.Fail { step: KNOWS, more })
+            out.push(Act.Fail { step: OLD, more })
+            for p in 0..5u8 {
+                out.push(Act.Fail { step: has_read(p), more })
+                out.push(Act.Store { read: p, more, reconcile: false })
+                out.push(Act.Store { read: p, more, reconcile: true })
+            }
+        }
+    }
+
+    fn step(r: Self, from: World, act: Act) -> Option<World> {
+        let w = from
+        let last: u8 = if r.orders { 2 } else { 4 }
+        match act {
+            Act.Buy => {
+                if w.processor != NOTHING { return .None }
+                w.processor = 0
+                w.webhooks = true
+            }
+            Act.Change { to } => {
+                // a cancelled subscription ends when its period is over
+                if w.processor == NOTHING || to > last || w.processor == to || w.processor == last { return .None }
+                if !r.orders && w.processor == 3 && to == last && !w.late { return .None }
+                w.processor = to
+                w.webhooks = true
+            }
+            Act.Tick => {
+                if w.late { return .None }
+                w.late = true
+            }
+            // a purchase without an item is only found through its webhook, which processors send again
+            Act.Lose { more } => {
+                if !w.webhooks || w.item == NOTHING { return .None }
+                w.webhooks = more
+                w.lost = true
+            }
+            Act.Take { more } => {
+                if !w.webhooks { return .None }
+                w.webhooks = more
+                w.handlers |= KNOWS
+            }
+            Act.Reconcile => {
+                if w.item == NOTHING { return .None }
+                w.lost = false
+                if w.item != last { w.handlers |= KNOWS } // it leaves out what is over
+            }
+            Act.Read { more } => {
+                if !leave(mut w, KNOWS, more) { return .None }
+                w.handlers |= has_read(w.processor)
+            }
+            // `store` refused what it read
+            Act.Again { more } => {
+                if !leave(mut w, OLD, more) { return .None }
+                w.handlers |= KNOWS
+            }
+            // its processor or the server is down, or the item kept changing
+            Act.Fail { step, more } => {
+                if !leave(mut w, step, more) { return .None }
+                if w.item == NOTHING { w.webhooks = true } else { w.lost = true }
+            }
+            Act.Store { read, more, reconcile } => {
+                if reconcile && w.item == NOTHING || !leave(mut w, has_read(read), more) { return .None }
+                let a = r.answers[at(w.item, w.stored_late, read, w.late)]
+                if reconcile && (!r.stores_same && !a.changed || !r.compares_all && a.same_count) { return .Some(w) }
+                w.item = read
+                w.stored_late = w.late
+                if r.new_version && w.handlers != 0 { w.handlers = OLD }
+                if reconcile && !a.changed { return .Some(w) } // no event
+                if r.one_step || w.untold != TOLD { tell(mut w, a.after - a.before) } else { w.untold = a.before }
+            }
+            Act.Tell => {
+                if w.untold == TOLD { return .None }
+                tell(mut w, owned(r, w) - w.untold)
+                w.untold = TOLD
+            }
+        }
+        .Some(w)
+    }
+
+    fn check(r: Self, w: World, mut broken: Vec<verify.FailureId>) {
+        if w.untold != TOLD { return }
+        if w.told != owned(r, w) {
+            broken.push(verify.FailureId.invariant("told", .Custom("the changes don't add up to what the owner has")))
+        }
+        if w.webhooks || w.lost || w.handlers != 0 { return }
+        if w.item != w.processor {
+            broken.push(verify.FailureId.invariant("item", .Custom("the item isn't what the processor has")))
+        } else if w.item == (if r.orders { 2 } else { 4 }) && w.told != 0 {
+            broken.push(verify.FailureId.invariant("over", .Custom("an app keeps what was paid for after it's over")))
+        }
+    }
+}
+
+/// Takes a handler from a step, if some are there.
+priv fn leave(mut w: World, step: u8, more: bool) -> bool {
+    if w.handlers & step == 0 { return false }
+    if !more { w.handlers &= ~step }
+    true
+}
+
+/// A mutant's sum may run away; the walk must end.
+priv fn tell(mut w: World, change: i64) { w.told = std.num.min(std.num.max(w.told + change, -20), 20) }
+
+/// What the item gives, as of when it was stored: what storing it said.
+priv fn owned(r: Rules, w: World) -> i64 {
+    if w.item == NOTHING { 0 } else { r.answers[at(NOTHING, false, w.item, w.stored_late)].after }
+}
+
+priv fn walk(move r: Rules) -> verify.Proof<Act> { verify.spec<Rules, World, Act>(move r).try_explore(.{ name: "money" }).verdict }
+
+test "a subscription ends up as its processor has it, and the changes add up at every moment" {
+    walk(Rules { answers: answers(false, true)? }).assert_proved()
+}
+
+test "an order does too" { walk(Rules { orders: true, answers: answers(true, true)? }).assert_proved() }
+
+test "each rule is needed" {
+    let real = answers(false, true)?
+    verify.assert_all_break([
+        verify.breaks("two stores with one version", walk(Rules { new_version: false, answers: real.clone() }), op: .Some("item")),
+        verify.breaks("a reconcile that skips the price", walk(Rules { compares_all: false, answers: real.clone() }), op: .Some("item")),
+        verify.breaks("a reconcile that stores nothing when all is right", walk(Rules { stores_same: false, answers: real.clone() }), op: .Some("item")),
+        verify.breaks("totals counted after the transaction", walk(Rules { one_step: false, answers: real.clone() }), op: .Some("told")),
+        verify.breaks("totals before counted now", walk(Rules { answers: answers(false, false)? }), op: .Some("told")),
+    ])
+}
+
+/// So one purchase stands for all of an owner's.
+test "an owner's other items don't change what an event says of one" {
+    let all = states(false)
+    for i in 0..all.len() {
+        for p in all {
+            for stored_late in [false, true] {
+                for late in [false, true] {
+                    if stored_late && !late { continue }
+                    let one = item(all[i], "i", clock(stored_late))
+                    let alone = stored(Side { items: [one.clone()], now: clock(late), as_stored: true }, p, one.updated)?
+                    for a in all {
+                        for b in all {
+                            let items: Vec<billing_money.Item> = [item(a, "a", START), one.clone(), item(b, "b", START)]
+                            let c = stored(Side { items, now: clock(late), as_stored: true }, p, one.updated)?
+                            assert seats(c.after) - seats(c.before) == seats(alone.after) - seats(alone.before)
+                            assert c.changed == alone.changed
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

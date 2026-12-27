@@ -9,6 +9,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/blood"
@@ -177,6 +178,7 @@ type (
 		Result    string         `json:"result"`
 		Stored    bool           `json:"stored"`
 		WasActive bool           `json:"was_active"`
+		Changed   bool           `json:"changed"`
 		Before    map[string]int `json:"before"`
 		After     map[string]int `json:"after"`
 		Guest     *guest         `json:"guest"`
@@ -218,7 +220,11 @@ func (b *Billing) change(ctx context.Context, st *storing, source, eventKind str
 	if st.before != nil {
 		st.before.Active = c.WasActive
 	}
-	return written{Item: st.rec, Result: c.Result}, b.raise(st, c, source, eventKind)
+	w := written{Item: st.rec, Result: c.Result}
+	if source == sourceReconcile && !c.Changed {
+		return w, nil // the daily look at an item that is right
+	}
+	return w, b.raise(st, c, source, eventKind)
 }
 
 type ref struct {
@@ -367,6 +373,14 @@ func hostSave(ctx context.Context, in item) (item, error) {
 	}
 	if len(st.pu.raw) > 0 {
 		st.rec.Set("data", st.pu.raw)
+	}
+	if in.ID != "" {
+		// may_store tells two stores apart by this, also in one millisecond and when the clock was set back
+		at := types.NowDateTime()
+		if old := st.rec.GetDateTime("updated"); !at.After(old) {
+			at = old.Add(time.Millisecond)
+		}
+		st.rec.SetRaw("updated", at)
 	}
 	if err := st.tb.app.Save(st.rec); err != nil {
 		return in, err

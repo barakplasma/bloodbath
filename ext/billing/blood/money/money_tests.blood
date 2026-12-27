@@ -1,275 +1,7 @@
-/// The money rules in every order things can happen: a processor's changes, its webhooks, two of them handled at once, a
-/// lost one, the daily reconcile, and the clock passing the end of a paid period.
-///
-/// What an item becomes, what it's worth and what may be stored come from the real functions in money.blood. The steps
-/// around them are written by hand from ../../billing.go and ../billing/store.blood: a change to the steps there changes
-/// them here. One purchase stands for all of an owner's, since each is stored alone and the rest cancel out of a before
-/// and after.
+/// What counts and what it adds up to. ../billing/store_tests.blood proves what billing does with it.
 namespace billing_money.tests
 
 const NEVER: i64 = 0
-const START: i64 = 1000
-const END: i64 = 2000 // of the paid period
-const NOTHING: u8 = 9 // no item yet
-
-priv fn sku(price: str) -> str { if price == "b" { "team" } else { "pro" } }
-
-priv fn skus() -> Vec<billing_money.Sku> {
-    [
-        billing_money.Sku { key: "pro", grants: grants(1) },
-        billing_money.Sku { key: "team", grants: grants(5) },
-    ]
-}
-
-priv fn grants(n: i64) -> Map<str, i64> {
-    let m = Map.new<str, i64>()
-    m.insert("seats", n)
-    m
-}
-
-priv fn purchase(kind: str, price: str, quantity: i64, status: str, ends_at: i64) -> billing_money.Purchase {
-    billing_money.Purchase {
-        kind: kind.clone(), id: "x", customer: "c", email: "", price: price.clone(), quantity, status: status.clone(),
-        renews_at: 0, ends_at, reference: "", metadata: Map.new<str, str>(),
-    }
-}
-
-/// The states a processor can report.
-priv fn states(orders: bool) -> Vec<billing_money.Purchase> {
-    if orders {
-        return [
-            purchase("order", "a", 1, "paid", NEVER), purchase("order", "a", 1, "partially_refunded", NEVER),
-            purchase("order", "a", 1, "refunded", NEVER),
-        ]
-    }
-    [
-        purchase("subscription", "a", 1, "active", NEVER), purchase("subscription", "a", 2, "active", NEVER),
-        purchase("subscription", "b", 1, "active", NEVER), purchase("subscription", "a", 1, "cancelling", END),
-        purchase("subscription", "a", 1, "ended", END),
-    ]
-}
-
-priv fn blank() -> billing_money.Item {
-    billing_money.Item {
-        id: "", owner_collection: "", owner: "", processor: "", kind: "", external_id: "", customer: "", email: "", sku: "",
-        price: "", quantity: 0, status: "", renews_at: 0, ends_at: 0, note: "", updated: 0,
-    }
-}
-
-/// The item that state i leaves, stored at `at`.
-priv fn item(all: Vec<billing_money.Purchase>, i: u8, at: i64) -> billing_money.Item {
-    let p = all[i.to_u64()].clone()
-    let it = billing_money.merge(blank(), p, sku(p.price))
-    it.id = "i"
-    it.kind = p.kind.clone()
-    it.updated = at
-    it
-}
-
-/// Which state's item this is; NOTHING when it's a mix of two.
-priv fn which(all: Vec<billing_money.Purchase>, it: billing_money.Item) -> u8 {
-    for i in 0..all.len() {
-        if !billing_money.differs(it, item(all, i.to_u8(), 0)) { return i.to_u8() }
-    }
-    NOTHING
-}
-
-priv fn seats(it: billing_money.Item, now: i64, reported: str) -> i64 {
-    billing_money.tally([it.clone()], skus(), now, reported).totals.lookup("seats") ?? 0
-}
-
-@derive(Eq, Hash, Copy)
-priv struct Worker {
-    at: u8         // 0 idle, 1 knows the item, 2 has read the purchase, 3 stored it but counts what's left later
-    reconcile: bool
-    seen: u8       // the item's version
-    read: u8       // the purchase's state
-    before: i64
-}
-
-@derive(Eq, Hash, Copy)
-priv struct World {
-    late: bool     // the clock passed END
-    processor: u8  // the purchase's state there
-    changes: u8
-    webhooks: u8   // sent, not taken yet
-    lost: bool     // one was lost since the last reconcile
-    item: u8       // the state stored
-    stored_late: bool
-    version: u8    // when it was stored, as a count
-    told: i64      // the seats an app has that adds up the changes it's told of
-    a: Worker
-    b: Worker
-}
-
-@derive(Eq, Hash, Copy)
-priv enum Act { Buy, Change { to: u8 }, Tick, Lose, Take { b: bool }, Reconcile { b: bool }, Read { b: bool }, Store { b: bool }, Tell { b: bool } }
-
-/// What billing does. A mutant turns one off.
-@derive(Copy)
-priv struct Rules {
-    orders: bool = false
-    looks_again: bool = true  // may_store: a purchase read before the item changed is read again
-    compares_all: bool = true // reconcile corrects every difference, not only status and quantity
-    one_step: bool = true     // the totals after come from the transaction that stored the item
-    as_reported: bool = true  // the totals before count the item as its last event did
-}
-
-priv const IDLE: Worker = Worker { at: 0, reconcile: false, seen: 0, read: 0, before: 0 }
-
-priv fn clock(late: bool) -> i64 { if late { END + 1 } else { START } }
-
-impl verify.Model<World, Act> for Rules {
-    fn init(_r: Self, mut out: Vec<World>) {
-        out.push(World {
-            late: false, processor: NOTHING, changes: 0, webhooks: 0, lost: false, item: NOTHING, stored_late: false,
-            version: 0, told: 0, a: IDLE, b: IDLE,
-        })
-    }
-
-    fn actions(r: Self, _w: World, mut out: Vec<Act>) {
-        out.push(Act.Buy)
-        for i in 0..states(r.orders).len() { out.push(Act.Change { to: i.to_u8() }) }
-        out.push(Act.Tick)
-        out.push(Act.Lose)
-        for b in [false, true] {
-            out.push(Act.Take { b })
-            out.push(Act.Reconcile { b })
-            out.push(Act.Read { b })
-            out.push(Act.Store { b })
-            out.push(Act.Tell { b })
-        }
-    }
-
-    fn step(r: Self, from: World, act: Act) -> Option<World> {
-        let w = from
-        let all = states(r.orders)
-        match act {
-            Act.Buy => {
-                if w.processor != NOTHING { return .None }
-                w.processor = 0
-                w.webhooks = 1
-            }
-            Act.Change { to } => {
-                if w.processor == NOTHING || w.processor == to || w.changes == 3 { return .None }
-                // an ended subscription and a refunded order stay so; a period ends when it's over
-                let last = (all.len() - 1).to_u8()
-                if w.processor == last || w.processor == 3 && to == last && !w.late { return .None }
-                w.processor = to
-                w.changes += 1
-                w.webhooks += 1
-            }
-            Act.Tick => {
-                if w.late { return .None }
-                w.late = true
-            }
-            Act.Lose => {
-                if w.webhooks == 0 || w.item == NOTHING { return .None }
-                w.webhooks -= 1
-                w.lost = true
-            }
-            Act.Take { b } => {
-                if w.webhooks == 0 || worker(w, b).at != 0 { return .None }
-                w.webhooks -= 1
-                set(mut w, b, Worker { at: 1, reconcile: false, seen: w.version, read: 0, before: 0 })
-            }
-            Act.Reconcile { b } => {
-                if !w.lost || worker(w, b).at != 0 { return .None }
-                w.lost = false
-                set(mut w, b, Worker { at: 1, reconcile: true, seen: w.version, read: 0, before: 0 })
-            }
-            Act.Read { b } => {
-                let me = worker(w, b)
-                if me.at != 1 { return .None }
-                me.at = 2
-                me.read = w.processor
-                set(mut w, b, me)
-            }
-            Act.Store { b } => {
-                let me = worker(w, b)
-                if me.at != 2 { return .None }
-                if r.looks_again && !billing_money.may_store(me.seen.to_i64(), w.version.to_i64()) {
-                    me.at = 1
-                    me.seen = w.version
-                    set(mut w, b, me)
-                    return .Some(w)
-                }
-                let p = all[me.read.to_u64()].clone()
-                let new = item(all, me.read, clock(w.late))
-                let before: i64 = 0
-                if w.item != NOTHING {
-                    let old = item(all, w.item, clock(w.stored_late))
-                    new = billing_money.merge(old, p, sku(p.price))
-                    new.updated = clock(w.late)
-                    let same = if r.compares_all { !billing_money.differs(old, new) } else {
-                        old.status == new.status && old.quantity == new.quantity
-                    }
-                    if me.reconcile && same {
-                        // it stores nothing, so a webhook's handler that read an older purchase isn't stopped by it: the
-                        // next day's reconcile is still needed
-                        if worker(w, !b).at != 0 { w.lost = true }
-                        set(mut w, b, IDLE)
-                        return .Some(w)
-                    }
-                    before = seats(old, clock(w.late), if r.as_reported { "i" } else { "" })
-                }
-                w.item = which(all, new)
-                w.stored_late = w.late
-                w.version += 1
-                if r.one_step {
-                    w.told += seats(new, clock(w.late), "i") - before
-                    set(mut w, b, IDLE)
-                } else {
-                    me.at = 3
-                    me.before = before
-                    set(mut w, b, me)
-                }
-            }
-            Act.Tell { b } => {
-                let me = worker(w, b)
-                if me.at != 3 { return .None }
-                w.told += seats(item(all, w.item, clock(w.stored_late)), clock(w.late), "i") - me.before
-                set(mut w, b, IDLE)
-            }
-        }
-        .Some(w)
-    }
-
-    fn check(r: Self, w: World, mut broken: Vec<verify.FailureId>) {
-        if w.processor == NOTHING || w.webhooks > 0 || w.lost || w.a.at != 0 || w.b.at != 0 { return }
-        if w.item != w.processor {
-            broken.push(verify.FailureId.invariant("item", .Custom("the item isn't what the processor has")))
-            return
-        }
-        let all = states(r.orders)
-        let it = item(all, w.item, clock(w.stored_late))
-        if w.told != seats(it, clock(w.stored_late), "") {
-            broken.push(verify.FailureId.invariant("told", .Custom("the changes don't add up to what the owner has")))
-        }
-        // over at the processor: nothing is left with the app
-        if w.item == (all.len() - 1).to_u8() && w.told != 0 {
-            broken.push(verify.FailureId.invariant("over", .Custom("an app keeps what was paid for after it's over")))
-        }
-    }
-}
-
-priv fn worker(w: World, b: bool) -> Worker { if b { w.b } else { w.a } }
-priv fn set(mut w: World, b: bool, to: Worker) { if b { w.b = to } else { w.a = to } }
-
-priv fn walk(r: Rules) -> verify.Proof<Act> { verify.spec<Rules, World, Act>(r).try_explore(.{ name: "money" }).verdict }
-
-test "a subscription ends up as its processor has it, and the changes add up" { walk(Rules {}).assert_proved() }
-
-test "an order does too" { walk(Rules { orders: true }).assert_proved() }
-
-test "each rule is needed" {
-    verify.assert_all_break([
-        verify.breaks("a purchase stored however old", walk(Rules { looks_again: false }), op: .Some("item")),
-        verify.breaks("a reconcile that skips the price", walk(Rules { compares_all: false }), op: .Some("item")),
-        verify.breaks("totals counted after the transaction", walk(Rules { one_step: false }), op: .Some("told")),
-        verify.breaks("totals before counted now", walk(Rules { as_reported: false }), op: .Some("told")),
-    ])
-}
 
 test "what counts" {
     let now: i64 = 100
@@ -291,14 +23,28 @@ test "what counts" {
 }
 
 test "a tally multiplies by the quantity, and stops at the largest number" {
-    let it = item(states(false), 1, START)
-    assert seats(it, START, "") == 2
+    let it = billing_money.Item {
+        id: "i", owner_collection: "", owner: "", processor: "", kind: "subscription", external_id: "", customer: "", email: "",
+        sku: "pro", price: "", quantity: 2, status: "active", renews_at: 0, ends_at: 0, note: "", updated: 1,
+    }
+    assert seats([it.clone()]) == 2
     it.quantity = 0
-    assert seats(it, START, "") == 1
+    assert seats([it.clone()]) == 1
     it.sku = "gone"
-    assert seats(it, START, "") == 0
+    assert seats([it.clone()]) == 0
     it.sku = "team"
     it.quantity = std.i64.MAX
-    assert seats(it, START, "") == std.i64.MAX
-    assert billing_money.tally([it.clone(), it.clone()], skus(), START, "").totals.lookup("seats") == .Some(std.i64.MAX)
+    assert seats([it.clone()]) == std.i64.MAX
+    assert seats([it.clone(), it.clone()]) == std.i64.MAX
+}
+
+priv fn seats(items: Vec<billing_money.Item>) -> i64 {
+    let skus: Vec<billing_money.Sku> = []
+    let sold: [(str, i64); 2] = [("pro", 1), ("team", 5)]
+    for (key, n) in sold {
+        let grants = Map.new<str, i64>()
+        grants.insert("seats", n)
+        skus.push(billing_money.Sku { key: key.clone(), grants })
+    }
+    billing_money.tally(items, skus, 1, "").totals.lookup("seats") ?? 0
 }
