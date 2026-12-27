@@ -14,7 +14,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
-- Documents are cut into chunks by code written in Blood, with the same chunks as before. On 32-bit ARM, s390x and ppc64le this step is about 50 times slower than on amd64 and arm64, which shows on documents of a MB or more.
+- What search decides (which files are read, pages and records as text, how results rank, when a source is read again) and how documents are cut into chunks is now written in Blood, with the same results as before. On 32-bit ARM, s390x and ppc64le it is about 50 times slower than on amd64 and arm64, which shows on documents of a MB or more.
 
 ### Fixed
 

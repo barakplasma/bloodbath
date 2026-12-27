@@ -543,8 +543,8 @@ func TestDetectURL(t *testing.T) {
 	}
 	for p, skip := range map[string]bool{"src/a.go": false, ".git/HEAD": true, "a/node_modules/x.js": true, "go.sum": true,
 		"docs/old/x.md": true, "x.min.js": true, ".github/ci.yml": true} {
-		if got := skipPath(p, []string{"docs/old", "*.min.js"}); got != skip {
-			t.Errorf("skip %s: %v", p, got)
+		if keep := call(t, keepNames, listing{Names: []string{p}, Exclude: []string{"docs/old", "*.min.js"}}); keep[0] == skip {
+			t.Errorf("keep %s: %v", p, keep)
 		}
 	}
 }

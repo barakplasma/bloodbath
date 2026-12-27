@@ -107,6 +107,7 @@ type call struct {
 	answer  []byte
 	err     error
 	replied bool
+	hostErr error // the last one a Go function gave the component
 }
 
 type callKey struct{}
@@ -192,6 +193,9 @@ func (c *Component) imports(ctx context.Context) error {
 		cl.replied, cl.answer = true, append([]byte(nil), bytes(m, ptr, n)...)
 		if ok == 0 {
 			cl.err = readError(cl.answer)
+			if cl.hostErr != nil && string(writeError(cl.err)) == string(writeError(cl.hostErr)) {
+				cl.err = cl.hostErr // passed on: the caller gets the error itself, for errors.Is
+			}
 		}
 	}).Export("p1_reply").
 		NewFunctionBuilder().WithFunc(func(ctx context.Context, m api.Module, namePtr, nameLen, ptr, n uint32) uint32 {
@@ -205,7 +209,7 @@ func (c *Component) imports(ctx context.Context) error {
 			cl.waiting, err = json.Marshal(out)
 		}
 		if err != nil {
-			cl.waiting = writeError(err)
+			cl.waiting, cl.hostErr = writeError(err), err
 			return 0
 		}
 		return 1

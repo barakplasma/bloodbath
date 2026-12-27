@@ -5,6 +5,7 @@ Workspace {
         "extkit/blood/testdata/probe",
         "llm-search/blood/chunk",
         "llm-search/blood/rank",
+        "llm-search/blood/search",
         "llm-search/blood/switch",
     ],
 }

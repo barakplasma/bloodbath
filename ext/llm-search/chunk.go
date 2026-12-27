@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"path"
-	"strings"
 	"unicode/utf8"
 
 	"pocketone.dev/ext/extkit/blood"
@@ -23,26 +21,6 @@ const (
 	ChunkTarget = 2000
 	ChunkMax    = 4000
 )
-
-var codeExts = map[string]bool{
-	".go": true, ".js": true, ".mjs": true, ".cjs": true, ".ts": true, ".tsx": true, ".jsx": true, ".py": true,
-	".rb": true, ".rs": true, ".java": true, ".kt": true, ".swift": true, ".c": true, ".h": true, ".cc": true,
-	".cpp": true, ".hpp": true, ".cs": true, ".php": true, ".sh": true, ".bash": true, ".zsh": true, ".sql": true,
-	".lua": true, ".dart": true, ".scala": true, ".svelte": true, ".vue": true, ".css": true, ".scss": true,
-	".html": true, ".ejs": true, ".ets": true, ".yaml": true, ".yml": true, ".toml": true, ".json": true,
-}
-
-// kindOf is the splitter for a document name.
-func kindOf(name string) string {
-	ext := strings.ToLower(path.Ext(name))
-	switch {
-	case ext == ".md" || ext == ".mdx" || ext == ".markdown":
-		return KindMarkdown
-	case codeExts[ext]:
-		return KindCode
-	}
-	return KindText
-}
 
 // isText reports whether b is UTF-8 text without NUL bytes.
 func isText(b []byte) bool {

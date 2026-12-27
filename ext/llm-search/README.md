@@ -182,9 +182,11 @@ order. After you rebuild the library, pass `-a` to `go build`, which doesn't not
 proves that the step that keeps the best rows follows its rule for inputs of any length, for each limit from 1 to 7;
 the sums and larger limits are tested, not proved. Blood is pre-alpha.
 
-**Written in Blood.** Every build cuts documents into chunks with [`blood/chunk`](blood/chunk/chunk.blood), a
-[component](../extkit/blood/README.md): after changing it, run `go generate`. On 32-bit ARM, s390x and ppc64le it is about
-50 times slower than on amd64 and arm64: 17 seconds for the slowest MB of text on a 32-bit build on a server, longer on a
+**Written in Blood.** What search decides is in two [components](../extkit/blood/README.md): `blood/chunk` cuts
+documents into chunks, and `blood/search` picks files, turns pages, commits and records into text, checks limits, plans
+the embedding requests and ranks. Go keeps the database, network, files, Git, zips, goroutines and hooks, and the
+comparison of vectors, which stay in memory between searches. After changing a component, run `go generate`. On 32-bit ARM, s390x and ppc64le it is about
+50 times slower than on amd64 and arm64: 17 seconds to chunk the slowest MB of text on a 32-bit build on a server, longer on a
 small board.
 
 **Changing the embedding model** while documents are embedded, added and searched is a protocol between `model.go`,

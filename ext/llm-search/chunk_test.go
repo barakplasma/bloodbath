@@ -91,7 +91,7 @@ func BenchmarkSplit(b *testing.B) {
 func TestKindOf(t *testing.T) {
 	for name, want := range map[string]string{"a/b.md": KindMarkdown, "x.MDX": KindMarkdown, "main.go": KindCode,
 		"notes.txt": KindText, "README": KindText, "app.ets": KindCode} {
-		if got := kindOf(name); got != want {
+		if got := call(t, admit, arrival{Name: name}).Kind; got != want {
 			t.Errorf("%s: %s, want %s", name, got, want)
 		}
 	}

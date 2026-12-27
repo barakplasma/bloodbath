@@ -1,0 +1,59 @@
+/// Helpers for text. `std.text`'s own trim only knows ASCII's spaces.
+namespace llm_search
+
+priv fn bad(message: str) -> p1.Error { p1.Error { code: "bad_request", message: message.clone(), status: 400 } }
+
+priv fn find(s: str, what: str, from: u64) -> Option<u64> { (try s.find_from(what, from)).ok() }
+
+/// Without the spaces around it, Unicode's too.
+priv fn trim(s: str) -> str {
+    let from: u64 = 0
+    while from < s.len() {
+        let c = std.text.decode_char(s, from)
+        if !std.text.is_whitespace(c.c) { break }
+        from += c.len
+    }
+    let to = s.len()
+    while to > from {
+        let last = s.floor_char_boundary(to - 1)
+        if !std.text.is_whitespace(std.text.decode_char(s, last).c) { break }
+        to = last
+    }
+    s[from..to].clone()
+}
+
+/// The words between spaces, joined with one space.
+priv fn squeeze(s: str) -> str {
+    let out = ""
+    let from: u64 = 0 // the word's start
+    let at: u64 = 0
+    while at < s.len() {
+        let c = std.text.decode_char(s, at)
+        if std.text.is_whitespace(c.c) {
+            push_word(s[from..at], mut out)
+            from = at + c.len
+        }
+        at += c.len
+    }
+    push_word(s[from..s.len()], mut out)
+    out
+}
+
+priv fn push_word(w: str, mut out: str) {
+    if w == "" { return }
+    if out != "" { out.push(" ") }
+    out.push(w)
+}
+
+/// At most `max` bytes, cut between characters.
+priv fn cut(s: str, max: u64) -> str {
+    if s.len() <= max { return s.clone() }
+    s[0..s.floor_char_boundary(max)].clone()
+}
+
+priv fn one_of(names: [str], s: str) -> bool {
+    for n in names {
+        if n == s { return true }
+    }
+    false
+}

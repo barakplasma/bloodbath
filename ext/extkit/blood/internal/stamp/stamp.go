@@ -10,25 +10,27 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 )
 
 const section = "p1.source"
 
-// Of is the hash of the Blood sources, tests left out, of the package in dir and of the guest library.
+var pathDep = regexp.MustCompile(`\.Path\s*\{\s*path:\s*"([^"]+)"`)
+
+// Of is the hash of the Blood sources, tests left out, of the package in dir and of the packages it reaches by path: the
+// guest library, and an extension's own.
 func Of(dir string) (string, error) {
-	guest, err := guest(dir)
-	if err != nil {
-		return "", err
-	}
 	h := sha256.New()
-	for _, dir := range []string{dir, guest} {
-		files, err := filepath.Glob(filepath.Join(dir, "*.blood")) // sorted
+	dirs := []string{filepath.Clean(dir)}
+	for i := 0; i < len(dirs); i++ {
+		files, err := filepath.Glob(filepath.Join(dirs[i], "*.blood")) // sorted
 		if err != nil {
 			return "", err
 		}
 		if len(files) == 0 {
-			return "", errors.New("no Blood sources in " + dir)
+			return "", errors.New("no Blood sources in " + dirs[i])
 		}
 		for _, f := range files {
 			if strings.HasSuffix(f, "_tests.blood") {
@@ -42,6 +44,14 @@ func Of(dir string) (string, error) {
 			h.Write([]byte(filepath.Base(f) + "\x00"))
 			h.Write(binary.LittleEndian.AppendUint64(nil, uint64(len(raw))))
 			h.Write(raw)
+			if filepath.Base(f) != "package.blood" {
+				continue
+			}
+			for _, m := range pathDep.FindAllSubmatch(raw, -1) {
+				if dep := filepath.Join(dirs[i], string(m[1])); !slices.Contains(dirs, dep) {
+					dirs = append(dirs, dep)
+				}
+			}
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
@@ -55,21 +65,3 @@ func Add(wasm []byte, hash string) []byte {
 
 // Has reports whether wasm ends in the section that holds hash.
 func Has(wasm []byte, hash string) bool { return bytes.HasSuffix(wasm, Add(nil, hash)) }
-
-// guest is the guest library's folder: in the Blood workspace dir is in.
-func guest(dir string) (string, error) {
-	at, err := filepath.Abs(dir)
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(at, "workspace.blood")); err == nil {
-			return filepath.Join(at, "extkit", "blood", "guest"), nil
-		}
-		up := filepath.Dir(at)
-		if up == at {
-			return "", errors.New("no workspace.blood above " + dir)
-		}
-		at = up
-	}
-}

@@ -1,0 +1,208 @@
+/// A web page's readable text as Markdown.
+namespace llm_search
+
+/// Left out of a page's text, with everything in them.
+priv const SKIP: [str; 10] = [
+    "script", "style", "noscript", "svg", "nav", "footer", "template", "iframe", "form", "button",
+]
+
+/// Elements whose content is text up to their own end tag, whatever is in it.
+priv const RAW: [str; 9] = ["iframe", "noembed", "noframes", "noscript", "script", "style", "textarea", "title", "xmp"]
+
+priv const BLOCK: [str; 14] = [
+    "p", "div", "section", "article", "main", "table", "tr", "blockquote", "ul", "ol", "dl", "dt", "dd", "li",
+]
+
+priv struct Writer { out: str, title: str, skip: u64, in_title: bool, pre: u64 }
+
+priv struct Tag { name: str, end: bool, closed: bool, next: u64 }
+
+/// Headings as #, list items as -, code blocks fenced, the title as front matter; scripts, styles, navigation and
+/// footers left out.
+pub fn html_to_markdown(s: str) -> str {
+    let w = Writer { out: "", title: "", skip: 0, in_title: false, pre: 0 }
+    let at: u64 = 0
+    let from: u64 = 0 // the text not written yet
+    while find(s, "<", at) is .Some(open) {
+        if open + 1 >= s.len() { break }
+        let c = s.byte(open + 1)
+        let end = c == '/'
+        if !(end || c == '!' || c == '?' || std.text.is_ascii_alpha(c)) {
+            at = open + 1 // a lone <
+            continue
+        }
+        text(mut w, s[from..open], true)
+        from = open
+        if end && open + 2 >= s.len() { break }
+        if end && !std.text.is_ascii_alpha(s.byte(open + 2)) || c == '!' || c == '?' {
+            at = after_comment(s, open)
+            from = at
+            continue
+        }
+        let .Some(t) = read_tag(s, if end { open + 2 } else { open + 1 }, end) else {
+            from = s.len() // the page ends in a tag
+            break
+        }
+        tag(mut w, t)
+        at = t.next
+        from = at
+        if !end && t.name == "plaintext" {
+            text(mut w, s[at..s.len()], false)
+            from = s.len()
+            break
+        }
+        if !end && one_of(RAW, t.name) {
+            // shortcut: a script ends at its first </script>, also inside "<!--<script>"; when such a page's code shows up
+            at = raw_end(s, at, t.name)
+            text(mut w, s[from..at], t.name == "textarea" || t.name == "title")
+            from = at
+        }
+    }
+    text(mut w, s[from..s.len()], true)
+    let body = trim(collapse_blank_lines(w.out))
+    if w.title == "" { return "${body}\n" }
+    "---\ntitle: ${trim(w.title).replace("\n", " ")}\n---\n\n${body}\n"
+}
+
+/// Where a comment, a doctype, `<?...>` or a malformed end tag that starts at `open` ends.
+priv fn after_comment(s: str, open: u64) -> u64 {
+    if !std.text.matches_at(s, open, "<!--") {
+        let .Some(i) = find(s, ">", open) else { return s.len() }
+        return i + 1
+    }
+    let i = open + 4
+    // <!--> and <!---> are whole comments
+    if std.text.matches_at(s, i, ">") { return i + 1 }
+    if std.text.matches_at(s, i, "->") { return i + 2 }
+    while find(s, "--", i) is .Some(dashes) {
+        if std.text.matches_at(s, dashes + 2, ">") { return dashes + 3 }
+        if std.text.matches_at(s, dashes + 2, "!>") { return dashes + 4 }
+        i = dashes + 1
+    }
+    s.len()
+}
+
+/// Where the raw element's end tag starts, or the page's end.
+priv fn raw_end(s: str, from: u64, name: str) -> u64 {
+    let at = from
+    while find(s, "</", at) is .Some(i) {
+        let after = i + 2 + name.len()
+        if after < s.len() && s.is_char_boundary(after) && std.text.eq_ignore_ascii_case(s[i + 2..after], name)
+            && (is_space(s.byte(after)) || s.byte(after) == '/' || s.byte(after) == '>') {
+            return i
+        }
+        at = i + 2
+    }
+    s.len()
+}
+
+/// HTML's spaces.
+priv fn is_space(c: u8) -> bool { c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0x0c }
+
+priv fn spaces(s: str, from: u64) -> u64 { std.text.skip_bytes(s, from, { c => is_space(c) }) }
+
+/// Reads a tag from its name on. None when the page ends in it. A ">" in a quoted attribute doesn't end it.
+priv fn read_tag(s: str, from: u64, end: bool) -> Option<Tag> {
+    let at = std.text.skip_bytes(s, from, { c => !is_space(c) && c != '/' && c != '>' })
+    let name = std.text.ascii_lower_str(s[from..at].clone())
+    let value_end: u64 = 0 // of the last attribute: <a href=/> isn't closed by its /
+    loop {
+        at = spaces(s, at)
+        if at >= s.len() { return .None }
+        if s.byte(at) == '>' {
+            return .Some(Tag { name, end, closed: s.byte(at - 1) == '/' && value_end != at, next: at + 1 })
+        }
+        // the attribute's name, which may start with =
+        if s.byte(at) == '=' { at += 1 }
+        at = std.text.skip_bytes(s, at, { c => !is_space(c) && c != '/' && c != '>' && c != '=' })
+        at = spaces(s, at)
+        if at >= s.len() { return .None }
+        if s.byte(at) == '/' { at += 1 }
+        else if s.byte(at) == '=' {
+            at = spaces(s, at + 1)
+            if at >= s.len() { return .None }
+            let quote = s.byte(at)
+            if quote == '"' || quote == '\'' {
+                at = std.text.skip_bytes(s, at + 1, { c => c != quote })
+                if at >= s.len() { return .None }
+                at += 1
+            } else {
+                at = std.text.skip_bytes(s, at, { c => !is_space(c) && c != '>' })
+                value_end = at
+            }
+        }
+    }
+}
+
+priv fn tag(mut w: Writer, t: Tag) {
+    let start = !t.end
+    if one_of(SKIP, t.name) {
+        if t.end {
+            if w.skip > 0 { w.skip -= 1 }
+        } else if !t.closed {
+            w.skip += 1
+        }
+        return
+    }
+    if w.skip > 0 { return }
+    if t.name == "title" {
+        w.in_title = start
+    } else if t.name.len() == 2 && t.name.byte(0) == 'h' && t.name.byte(1) >= '1' && t.name.byte(1) <= '6' {
+        if start { block(mut w, "${std.text.repeat("#", (t.name.byte(1) - '0').to_u64())} ") } else { w.out.push("\n\n") }
+    } else if t.name == "li" {
+        if start { block(mut w, "- ") }
+    } else if one_of(BLOCK, t.name) {
+        block(mut w, "")
+    } else if t.name == "br" {
+        w.out.push("\n")
+    } else if t.name == "pre" {
+        if start {
+            w.pre += 1
+            block(mut w, "```\n")
+        } else if w.pre > 0 {
+            w.pre -= 1
+            w.out.push("\n```\n\n")
+        }
+    } else if (t.name == "td" || t.name == "th") && start {
+        w.out.push(" | ")
+    }
+}
+
+/// Starts a block after a blank line.
+priv fn block(mut w: Writer, prefix: str) {
+    if w.out != "" && !w.out.ends_with("\n\n") { w.out.push(if w.out.ends_with("\n") { "\n" } else { "\n\n" }) }
+    w.out.push(prefix)
+}
+
+priv fn text(mut w: Writer, source: str, entities: bool) {
+    if w.skip > 0 || source == "" { return }
+    let s = source.replace("\r\n", "\n").replace("\r", "\n")
+    if entities { s = html.decode_entities(s) }
+    if w.in_title {
+        w.title.push(s)
+        return
+    }
+    if w.pre > 0 {
+        w.out.push(s)
+        return
+    }
+    s = squeeze(s)
+    if s == "" { return }
+    if w.out != "" && !w.out.ends_with(" ") && !w.out.ends_with("\n") { w.out.push(" ") }
+    w.out.push(s)
+}
+
+/// Lines without spaces at their end, and never two blank ones in a row.
+priv fn collapse_blank_lines(s: str) -> str {
+    let out: Vec<str> = []
+    let blank = false
+    for l in s.split("\n") {
+        let empty = trim(l) == ""
+        if empty && blank { continue }
+        blank = empty
+        out.push(if empty { "" } else { trim_blanks(l) })
+    }
+    std.text.join(out, "\n")
+}
+
+priv fn trim_blanks(l: str) -> str { l[0..std.text.rskip_bytes(l, l.len(), { c => c == ' ' })].clone() }

@@ -68,10 +68,11 @@ func TestHost(t *testing.T) {
 	}
 	var c *blood.Component
 	at := func(ctx context.Context, i uint64) (int64, error) { return blood.Func[uint64, int64](c, "at")(ctx, i) }
+	gone := fmt.Errorf("stock: %w", &extkit.Error{Code: "not_found", Message: "no gone", Status: 404})
 	c = blood.New("probe", probe, blood.Host("stock", func(ctx context.Context, item string) (int64, error) {
 		switch item {
 		case "gone":
-			return 0, fmt.Errorf("stock: %w", &extkit.Error{Code: "not_found", Message: "no gone", Status: 404})
+			return 0, gone
 		case "panic":
 			panic("in Go")
 		case "trap":
@@ -84,7 +85,7 @@ func TestHost(t *testing.T) {
 		t.Errorf("%+v, %v", got, err)
 	}
 	var e *extkit.Error
-	if _, err := sum(ctx, []string{"a", "gone"}); !errors.As(err, &e) || e.Status != 404 || e.Code != "not_found" || e.Message != "no gone" {
+	if _, err := sum(ctx, []string{"a", "gone"}); !errors.As(err, &e) || e.Status != 404 || e.Code != "not_found" || e.Message != "no gone" || !errors.Is(err, gone) {
 		t.Errorf("a Go error through Blood: %v", err)
 	}
 	for _, item := range []string{"panic", "trap"} {

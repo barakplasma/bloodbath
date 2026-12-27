@@ -1,0 +1,121 @@
+/// What a document may be, and the text of the ones made from pages, commits and records.
+namespace llm_search
+
+@derive(std.Json)
+pub struct Arrival {
+    pub name: str,
+    pub size: i64,
+    /// The size of the version it replaces, if there is one.
+    pub replaces: Option<i64>,
+    /// What the bucket holds, and its limits (0: none).
+    pub documents: i64,
+    pub bytes: i64,
+    pub max_documents: i64,
+    pub max_bytes: i64,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Admitted { pub kind: str, pub file: str }
+
+@export("go_admit") pub fn go_admit() needs { p1.Imports } { p1.serve<Arrival, Admitted> { a => try admit(a) } }
+
+/// Checks the bucket's limits, counting a replaced document once. Gives how the document is split and what its stored
+/// file is called.
+pub fn admit(a: Arrival) -> Admitted fails { p1.Error } {
+    let documents = if a.replaces is .Some(_) { a.documents } else { a.documents + 1 }
+    let bytes = a.bytes + a.size - (a.replaces ?? 0)
+    if a.max_documents > 0 && documents > a.max_documents {
+        fail too_large("the bucket holds at most ${a.max_documents} documents")
+    }
+    if a.max_bytes > 0 && bytes > a.max_bytes {
+        fail too_large("the bucket holds at most ${a.max_bytes >> 20} MB of text")
+    }
+    let file = base(a.name.replace("\\", "/"))
+    if ext(file) == "" || file.len() > 100 { file = "document.txt" }
+    Admitted { kind: kind_of(a.name), file }
+}
+
+priv fn too_large(message: str) -> p1.Error { p1.Error { code: "too_large", message: message.clone(), status: 413 } }
+
+@derive(std.Json)
+pub struct Page { pub path: str, pub content_type: str, pub body: str }
+
+@derive(std.Json, Eq, Show)
+pub struct Text { pub text: str, pub kind: str }
+
+@export("go_page") pub fn go_page() needs { p1.Imports } { p1.serve<Page, Text> { p => .Ok(page(p)) } }
+
+/// A fetched page as a document: HTML as Markdown, the rest as it is.
+pub fn page(p: Page) -> Text {
+    if p.content_type == "text/html" || p.content_type == "application/xhtml+xml" {
+        return Text { text: html_to_markdown(p.body), kind: "markdown" }
+    }
+    let markdown = p.content_type == "text/markdown" || std.text.lower(p.path).ends_with(".md")
+        || p.path.ends_with("/llms.txt") || p.path.ends_with("/llms-full.txt")
+    Text { text: p.body.clone(), kind: if markdown { "markdown" } else { kind_of(p.path) } }
+}
+
+priv const FILES_SHOWN: u64 = 50
+
+@derive(std.Json)
+pub struct Commit { pub hash: str, pub author: str, pub date: str, pub message: str, pub files: Vec<str> }
+
+@export("go_commit") pub fn go_commit() needs { p1.Imports } { p1.serve<Commit, str> { c => .Ok(commit(c)) } }
+
+/// A commit as a document: its subject as the title, then its body, author, date and the files it changed.
+pub fn commit(c: Commit) -> str {
+    let message = trim(c.message)
+    let end = find(message, "\n", 0) ?? message.len()
+    let out = "# ${trim(message[0..end])}\n\n"
+    let body = trim(message[end..message.len()])
+    if body != "" { out.push("${body}\n\n") }
+    out.push("Commit ${c.hash} by ${c.author} on ${c.date}.")
+    if c.files.is_empty() { return out }
+    let shown = std.num.min(c.files.len(), FILES_SHOWN)
+    out.push("\n\nFiles: ${std.text.join(c.files.slice(0, shown), ", ")}")
+    if c.files.len() > shown { out.push(" and ${c.files.len() - shown} more") }
+    out.push(".")
+    out
+}
+
+@derive(std.Json)
+pub struct Value { pub text: str, pub html: bool }
+
+@export("go_record") pub fn go_record() needs { p1.Imports } { p1.serve<Vec<Value>, str> { r => .Ok(record(r)) } }
+
+/// A record as Markdown: the first field as its title, the others below it, an editor field's HTML as text.
+pub fn record(values: Vec<Value>) -> str {
+    let parts: Vec<str> = []
+    for i in 0..values.len() {
+        let v = trim(values[i].text)
+        if values[i].html { v = trim(html.decode_entities(untag(v))) }
+        if v == "" { continue }
+        parts.push(if i == 0 { "# ${v.replace("\n", " ")}" } else { v })
+    }
+    std.text.join(parts, "\n\n")
+}
+
+priv const BLOCKS: [str; 15] = [
+    "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "ul", "ol", "br", "tr", "blockquote", "pre",
+]
+
+/// Without `<tags>`, and with a blank line where a block starts or ends.
+priv fn untag(s: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    while find(s, "<", at) is .Some(open) {
+        let .Some(close) = find(s, ">", open) else { break }
+        out.push(s[at..open])
+        let tag = std.text.ascii_lower_str(s[open + 1..close].clone())
+        if tag.starts_with("/") { tag = tag[1..tag.len()].clone() }
+        for b in BLOCKS {
+            if tag.starts_with(b) {
+                out.push("\n\n")
+                break
+            }
+        }
+        at = close + 1
+    }
+    out.push(s[at..s.len()])
+    out
+}

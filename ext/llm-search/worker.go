@@ -6,7 +6,9 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -140,43 +142,18 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		return false, ctx.Err()
 	}
 	vecs := s.vectorsByHash(model, hashes)
-	type request struct {
-		in     embedv1.EmbedInput
-		hashes []string
-		chars  int
-		docs   map[string]bool
+	in := round{Requests: Parallel, PerRequest: BatchSize, Chars: BatchChars, Have: slices.Collect(maps.Keys(vecs))}
+	texts := make([]string, len(rows))
+	for i, c := range rows {
+		texts[i] = embedText(piece{Heading: c.Heading, Text: c.Text})
+		in.Chunks = append(in.Chunks, waiting{Hash: c.Hash, Chars: len(texts[i])})
 	}
-	var reqs []*request
-	assigned := map[string]*request{}
-	var batch []pendingChunk // the chunks this round covers
-	for _, c := range rows {
-		if _, done := vecs[c.Hash]; done {
-			batch = append(batch, c)
-			continue
-		}
-		if r := assigned[c.Hash]; r != nil {
-			r.docs[c.Document] = true
-			batch = append(batch, c)
-			continue
-		}
-		text := embedText(piece{Heading: c.Heading, Text: c.Text})
-		var r *request
-		if n := len(reqs); n > 0 && len(reqs[n-1].hashes) < BatchSize && reqs[n-1].chars+len(text) <= BatchChars {
-			r = reqs[n-1]
-		} else if len(reqs) < Parallel {
-			r = &request{in: embedv1.EmbedInput{Model: model}, docs: map[string]bool{}}
-			reqs = append(reqs, r)
-		} else {
-			break // the rest wait for the next round
-		}
-		r.in.Input = append(r.in.Input, text)
-		r.hashes = append(r.hashes, c.Hash)
-		r.chars += len(text)
-		r.docs[c.Document] = true
-		assigned[c.Hash] = r
-		batch = append(batch, c)
+	plan, err := batches(ctx, in)
+	if err != nil {
+		return false, err
 	}
-	docs := map[string]int{} // document -> its chunks this round
+	reqs, batch := plan.Requests, rows[:len(plan.From)] // the chunks this round covers
+	docs := map[string]int{}                            // document -> its chunks this round
 	for _, c := range batch {
 		docs[c.Document]++
 		if ctx.Err() != nil {
@@ -196,7 +173,7 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	var wg sync.WaitGroup
 	for i, r := range reqs {
 		wg.Add(1)
-		go func(i int, r *request) {
+		go func(i int, r []int) {
 			defer extkit.Recover(nil, "llm-search: service.embedNext")
 			defer wg.Done()
 			// spaced out, to stay under the provider's request rate
@@ -206,8 +183,12 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 				return
 			case <-time.After(time.Duration(i) * RequestInterval):
 			}
-			res, err := s.embedOnce(ctx, embed, r.in)
-			if err == nil && len(res.Vectors) != len(r.in.Input) {
+			in := embedv1.EmbedInput{Model: model}
+			for _, c := range r {
+				in.Input = append(in.Input, texts[c])
+			}
+			res, err := s.embedOnce(ctx, embed, in)
+			if err == nil && len(res.Vectors) != len(r) {
 				err = errors.New("the model returned a different number of vectors")
 			}
 			answers[i] = answer{vecs: res.Vectors, cost: res.Usage.CostMicroUSD, err: err}
@@ -228,18 +209,12 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		s.lastRequest = time.Now()
 	}
 	var cost int64
-	failed := map[string]string{} // document -> why its request failed
-	failedReq := map[*request]string{}
 	for i, r := range reqs {
 		if answers[i].err != nil {
-			for d := range r.docs {
-				failed[d] = errText(answers[i].err)
-			}
-			failedReq[r] = errText(answers[i].err)
 			continue
 		}
-		for j, h := range r.hashes {
-			vecs[h] = encodeVector(answers[i].vecs[j])
+		for j, c := range r {
+			vecs[rows[c].Hash] = encodeVector(answers[i].vecs[j])
 		}
 		cost += answers[i].cost
 	}
@@ -274,12 +249,11 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	}
 	// the chunks each failed document sent: a document replaced meanwhile has new chunks, and the old version's
 	// failure isn't the new one's
-	sent := map[string][]string{}
-	for _, c := range batch {
-		if r := assigned[c.Hash]; r != nil {
-			if _, bad := failedReq[r]; bad {
-				sent[c.Document] = append(sent[c.Document], c.ID)
-			}
+	sent, failed := map[string][]string{}, map[string]string{} // document -> its chunks, and why
+	for i, c := range batch {
+		if from := plan.From[i]; from >= 0 && answers[from].err != nil {
+			sent[c.Document] = append(sent[c.Document], c.ID)
+			failed[c.Document] = errText(answers[from].err)
 		}
 	}
 	for id, why := range failed {

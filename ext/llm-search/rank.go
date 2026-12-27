@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -24,7 +22,6 @@ import (
 const (
 	DefaultLimit = 5
 	MaxLimit     = 50
-	rrfK         = 60 // reciprocal rank fusion: score = Σ 1/(rrfK + rank)
 	maxQueries   = 256
 )
 
@@ -125,22 +122,19 @@ type hit struct {
 	score float64
 }
 
-var wordRe = regexp.MustCompile(`[\p{L}\p{N}_]+`)
-
-// ftsQuery is a query as FTS5 terms: each word quoted (no operators from the user), any of them matching.
-func ftsQuery(q string) string {
-	words := wordRe.FindAllString(q, 32)
-	for i, w := range words {
-		words[i] = `"` + w + `"`
+func ids(hits []hit) []string {
+	out := make([]string, len(hits))
+	for i, h := range hits {
+		out[i] = h.id
 	}
-	return strings.Join(words, " OR ")
+	return out
 }
 
 // keyword ranks the buckets' chunks by BM25.
 func (s *service) keyword(bucketIDs []string, q, prefix string, n int) ([]hit, error) {
-	m := ftsQuery(q)
-	if m == "" {
-		return nil, nil
+	m, err := ftsQuery(context.Background(), q)
+	if err != nil || m == "" {
+		return nil, err
 	}
 	params := dbx.Params{"m": m, "n": n}
 	in := make([]string, len(bucketIDs))
@@ -268,13 +262,13 @@ func (s *service) Search(ctx context.Context, _ extkit.Auth, in searchv1.SearchI
 	if err != nil {
 		return out, err
 	}
-	ids := make([]string, len(buckets))
+	bucketIDs := make([]string, len(buckets))
 	nameOf := map[string]string{}
 	for i, b := range buckets {
-		ids[i] = b.Id
+		bucketIDs[i] = b.Id
 		nameOf[b.Id] = b.GetString("name")
 	}
-	kw, err := s.keyword(ids, q, in.Prefix, pool)
+	kw, err := s.keyword(bucketIDs, q, in.Prefix, pool)
 	if err != nil {
 		return out, err
 	}
@@ -283,8 +277,8 @@ func (s *service) Search(ctx context.Context, _ extkit.Auth, in searchv1.SearchI
 		return out, err
 	}
 	out.Usage, out.Model = usage, model
-	caches := make([]*vecCache, 0, len(ids))
-	for _, id := range ids {
+	caches := make([]*vecCache, 0, len(bucketIDs))
+	for _, id := range bucketIDs {
 		c, err := s.vectors(id, model)
 		if err != nil {
 			return out, err
@@ -293,31 +287,17 @@ func (s *service) Search(ctx context.Context, _ extkit.Auth, in searchv1.SearchI
 	}
 	sem := semantic(caches, qv, in.Prefix, pool)
 
-	// reciprocal rank fusion: keywords catch exact names an embedding blurs, meaning catches a reworded question
-	score := map[string]float64{}
-	for rank, h := range kw {
-		score[h.id] += 1 / float64(rrfK+rank+1)
+	ranked, err := fuse(ctx, rankings{Keyword: ids(kw), Meaning: ids(sem)})
+	if err != nil {
+		return out, err
 	}
-	for rank, h := range sem {
-		score[h.id] += 1 / float64(rrfK+rank+1)
-	}
-	ranked := make([]string, 0, len(score))
-	for id := range score {
-		ranked = append(ranked, id)
-	}
-	sort.Slice(ranked, func(i, j int) bool {
-		if score[ranked[i]] != score[ranked[j]] {
-			return score[ranked[i]] > score[ranked[j]]
-		}
-		return ranked[i] < ranked[j]
-	})
 	if len(ranked) == 0 {
 		return out, nil
 	}
 
 	args := make([]any, len(ranked))
-	for i, id := range ranked {
-		args[i] = id
+	for i, h := range ranked {
+		args[i] = h.ID
 	}
 	var rows []chunkRow
 	err = s.app.DB().Select("c.id AS id", "c.text AS text", "c.heading AS heading", "c.anchor AS anchor", "c.start_line AS start_line",
@@ -334,11 +314,11 @@ func (s *service) Search(ctx context.Context, _ extkit.Auth, in searchv1.SearchI
 		rowByID[r.ID] = r
 	}
 	allowed := map[string]bool{} // record ref -> the viewer may see it
-	for _, id := range ranked {
+	for _, h := range ranked {
 		if len(out.Results) == limit {
 			break
 		}
-		r, ok := rowByID[id]
+		r, ok := rowByID[h.ID]
 		if !ok {
 			continue // removed meanwhile
 		}
@@ -353,8 +333,12 @@ func (s *service) Search(ctx context.Context, _ extkit.Auth, in searchv1.SearchI
 				continue
 			}
 		}
+		u, err := resultURL(ctx, r)
+		if err != nil {
+			return out, err
+		}
 		out.Results = append(out.Results, searchv1.Result{Bucket: nameOf[r.Bucket], Source: r.Source, Document: r.Name, Text: r.Text,
-			Heading: r.Heading, StartLine: r.StartLine, EndLine: r.EndLine, Record: ref, URL: resultURL(r), Score: score[id]})
+			Heading: r.Heading, StartLine: r.StartLine, EndLine: r.EndLine, Record: ref, URL: u, Score: h.Score})
 	}
 	return out, nil
 }
@@ -391,47 +375,25 @@ func (s *service) canView(v *viewerAuth, ref *searchtypesv1.RecordRef) bool {
 
 // resultURL is where a result is published: a web page's URL, or a server folder's URL pattern for the file, with the
 // section's anchor; "" when its source doesn't know.
-func resultURL(r chunkRow) string {
+func resultURL(ctx context.Context, r chunkRow) (string, error) {
 	switch r.Kind {
 	case searchv1.KindPage:
-		return r.Name
+		return r.Name, nil
 	case searchv1.KindDir:
 		var sp spec
 		_ = json.Unmarshal([]byte(r.Spec), &sp)
-		u := pageURL(sp.PageURL, r.Name)
+		u, err := pageURL(ctx, published{Pattern: sp.PageURL, File: r.Name})
 		if u != "" && r.Anchor != "" {
 			u += "#" + r.Anchor
 		}
-		return u
+		return u, err
 	}
-	return ""
-}
-
-// pageURL fills a URL pattern's {path} with a file's path without its extension; an index file is its folder
-// ("guides/index.md" is "guides", the folder's own "index.md" is ""). "" when there's no pattern.
-func pageURL(pattern, file string) string {
-	if pattern == "" {
-		return ""
-	}
-	p := strings.TrimSuffix(file, path.Ext(file))
-	if p == "index" {
-		p = ""
-	} else {
-		p = strings.TrimSuffix(p, "/index")
-	}
-	u := strings.ReplaceAll(pattern, "{path}", p)
-	if p == "" && strings.Contains(pattern, "/{path}") {
-		u = strings.Replace(pattern, "/{path}", "", 1)
-		if u == "" {
-			u = "/"
-		}
-	}
-	return u
+	return "", nil
 }
 
 // Sample implements search/v1: chunks picked at random from the buckets named (every bucket when none), no query and
 // no embedding.
-func (s *service) Sample(_ context.Context, _ extkit.Auth, in searchv1.SampleInput) (searchv1.Results, error) {
+func (s *service) Sample(ctx context.Context, _ extkit.Auth, in searchv1.SampleInput) (searchv1.Results, error) {
 	out := searchv1.Results{Results: []searchv1.Result{}}
 	buckets, err := s.searchBuckets(searchv1.SearchInput{Buckets: in.Buckets, Bucket: in.Bucket})
 	if err != nil || len(buckets) == 0 {
@@ -463,8 +425,12 @@ func (s *service) Sample(_ context.Context, _ extkit.Auth, in searchv1.SampleInp
 		return out, err
 	}
 	for _, r := range rows {
+		u, err := resultURL(ctx, r)
+		if err != nil {
+			return out, err
+		}
 		out.Results = append(out.Results, searchv1.Result{Bucket: nameOf[r.Bucket], Source: r.Source, Document: r.Name, Text: r.Text,
-			Heading: r.Heading, StartLine: r.StartLine, EndLine: r.EndLine, Record: recordRef(r.Record), URL: resultURL(r)})
+			Heading: r.Heading, StartLine: r.StartLine, EndLine: r.EndLine, Record: recordRef(r.Record), URL: u})
 	}
 	return out, nil
 }

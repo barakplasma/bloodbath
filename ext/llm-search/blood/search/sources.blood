@@ -1,0 +1,105 @@
+/// When a source is read again, and what a read leaves on it.
+namespace llm_search
+
+/// How often a server folder is read, in seconds: an unchanged one costs a walk of it and nothing more.
+priv const FOLDER_EVERY: i64 = 5 * 60
+
+priv const ERROR_MAX: u64 = 2000
+
+@export("go_every") pub fn go_every() needs { p1.Imports } { p1.serve<str, i64> { e => try every(e) } }
+
+/// Seconds between a source's reads; 0 for never.
+pub fn every(e: str) -> i64 fails { p1.Error } {
+    if e == "" { return 0 }
+    if e == "hour" { return 3600 }
+    if e == "day" { return 24 * 3600 }
+    if e == "week" { return 7 * 24 * 3600 }
+    fail bad("every is hour, day or week")
+}
+
+@derive(std.Json)
+pub struct Read {
+    pub kind: str,
+    pub every: str,
+    /// Why it failed; "" when it didn't.
+    pub error: str,
+    /// Files that couldn't be added ("name: why"), of how many. The rest are there.
+    pub failed: Vec<str>,
+    pub of: i64,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Outcome {
+    pub status: str,
+    pub error: str,
+    /// Whether to remember what was read, so an unchanged source is skipped next time.
+    pub keep_state: bool,
+    /// Seconds until it's due; 0 for never.
+    pub next: i64,
+}
+
+@export("go_outcome") pub fn go_outcome() needs { p1.Imports } { p1.serve<Read, Outcome> { r => .Ok(outcome(r)) } }
+
+pub fn outcome(r: Read) -> Outcome {
+    let next = if r.kind == "dir" { FOLDER_EVERY } else { (try every(r.every)).ok() ?? 0 }
+    if r.error != "" { return Outcome { status: "error", error: cut(r.error, ERROR_MAX), keep_state: false, next } }
+    Outcome { status: "ready", error: partly(r), keep_state: true, next }
+}
+
+priv fn partly(r: Read) -> str {
+    if r.failed.is_empty() { return "" }
+    let out = "${r.failed.len()} of ${r.of} files not added: ${r.failed[0]}"
+    if r.failed.len() > 1 { out.push(" (and ${r.failed.len() - 1} more)") }
+    out
+}
+
+@derive(std.Json)
+pub struct Waiting { pub hash: str, pub chars: u64 }
+
+@derive(std.Json)
+pub struct Round {
+    pub chunks: Vec<Waiting>,
+    /// Hashes that have a vector already.
+    pub have: Vec<str>,
+    pub requests: u64,
+    pub per_request: u64,
+    pub chars: u64,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Batches {
+    /// Each request's chunks, one for each different text.
+    pub requests: Vec<Vec<u64>>,
+    /// The request each chunk's vector comes from, or -1 for one there is already. Chunks past the end wait for the next
+    /// round.
+    pub from: Vec<i64>,
+}
+
+@export("go_batch") pub fn go_batch() needs { p1.Imports } { p1.serve<Round, Batches> { r => .Ok(batch(r)) } }
+
+/// Splits waiting chunks into requests, in order, a repeated text going once.
+pub fn batch(r: Round) -> Batches {
+    let out = Batches { requests: [], from: [] }
+    let source = Map.new<str, i64>() // hash -> its request
+    for h in r.have { source.insert(h.clone(), -1) }
+    let chars: u64 = 0 // in the last request
+    for i in 0..r.chunks.len() {
+        let c = r.chunks[i]
+        if source.lookup(c.hash) is .Some(from) {
+            out.from.push(from)
+            continue
+        }
+        let n = out.requests.len()
+        if n == 0 || out.requests[n - 1].len() >= r.per_request || chars + c.chars > r.chars {
+            if n == r.requests { break }
+            out.requests.push([])
+            chars = 0
+            n += 1
+        }
+        out.requests[n - 1].push(i)
+        chars += c.chars
+        out.from.push((n - 1).to_i64())
+        source.insert(c.hash.clone(), (n - 1).to_i64())
+    }
+    out
+}
