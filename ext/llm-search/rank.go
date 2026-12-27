@@ -32,9 +32,24 @@ const (
 type vecCache struct {
 	version int64
 	model   string
-	ids     []string
-	names   []string // each chunk's document name, for Prefix
-	vecs    [][]float32
+	byDim   map[int]*matrix // by vector length: a query only ranks vectors as long as its own
+}
+
+// matrix is vectors of one length, one after the other in rows, and the chunk each belongs to.
+type matrix struct {
+	ids   []string
+	names []string // each chunk's document name, for Prefix
+	rows  []float32
+}
+
+// add appends a chunk's vector.
+func (c *vecCache) add(id, name string, v []float32) {
+	m := c.byDim[len(v)]
+	if m == nil {
+		m = &matrix{}
+		c.byDim[len(v)] = m
+	}
+	m.ids, m.names, m.rows = append(m.ids, id), append(m.names, name), append(m.rows, v...)
 }
 
 type vecRow struct {
@@ -59,10 +74,10 @@ func (s *service) vectors(bucketID, model string) (*vecCache, error) {
 	if err != nil {
 		return nil, err
 	}
-	c = &vecCache{version: version, model: model}
+	c = &vecCache{version: version, model: model, byDim: map[int]*matrix{}}
 	for _, r := range rows {
 		if v := decodeVector(r.Vector); len(v) > 0 {
-			c.ids, c.names, c.vecs = append(c.ids, r.ID), append(c.names, r.Name), append(c.vecs, v)
+			c.add(r.ID, r.Name, v)
 		}
 	}
 	s.mu.Lock()
@@ -159,18 +174,25 @@ func (s *service) keyword(bucketIDs []string, q, prefix string, n int) ([]hit, e
 func semantic(caches []*vecCache, qv []float32, prefix string, n int) []hit {
 	var out []hit
 	for _, c := range caches {
-		for i, v := range c.vecs {
-			if len(v) != len(qv) || (prefix != "" && !strings.HasPrefix(c.names[i], prefix)) {
-				continue
+		m := c.byDim[len(qv)]
+		if m == nil {
+			continue
+		}
+		var skip []byte // nonzero for each row to leave out
+		if prefix != "" {
+			skip = make([]byte, len(m.names))
+			for i, name := range m.names {
+				if !strings.HasPrefix(name, prefix) {
+					skip[i] = 1
+				}
 			}
-			var dot float32
-			for j := range v {
-				dot += v[j] * qv[j]
-			}
-			out = append(out, hit{c.ids[i], float64(dot)})
+		}
+		ids, scores := topRows(m.rows, qv, skip, n)
+		for i, id := range ids {
+			out = append(out, hit{m.ids[id], float64(scores[i])})
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].score > out[j].score })
+	sort.SliceStable(out, func(i, j int) bool { return out[i].score > out[j].score })
 	if len(out) > n {
 		out = out[:n]
 	}

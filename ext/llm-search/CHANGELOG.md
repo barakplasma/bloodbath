@@ -11,6 +11,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model. It replaces **Settings → Extensions → Search** in PocketBase's dashboard, which is gone.
 - **Try it** searches your buckets or chats with a model that answers from them. **Random passages** shows what `$llm.search.sample` returns.
 
+- An experimental build with `-tags blood` ranks vectors 3 to 8 times as fast, in [Blood](https://github.com/anomalyco/blood). See **Faster ranking with Blood** in the [README](README.md).
+
 ### Fixed
 
 - Changing the embedding model in the dashboard works when there's content to embed again, and a source whose chunks failed to embed says how many failed.

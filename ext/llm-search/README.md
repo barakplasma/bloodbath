@@ -167,6 +167,21 @@ cite them; `answer.passages` lists them. Give the buckets (`enrich: ["help"]`) o
 **Cost.** Embedding goes through llm.embed/v1, billed to your provider account like any other `$llm` call. Each
 document shows what embedding it cost. `qwen3-embedding-4b` on Vultr is $0.05 per million tokens, about 4 MB of text.
 
+**Faster ranking with Blood (experimental).** A search compares its query with every chunk's vector, in Go by default.
+[`blood/`](blood/rank.blood) is the same ranking in [Blood](https://github.com/anomalyco/blood), 3 to 8 times as fast on
+1,000 to 50,000 chunks. It needs Blood 0.0.25, cgo and Clang, so it's a build of your own, from this folder's source:
+
+```sh
+(cd blood && blood test && blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a)
+go test -tags blood .   # then build your app with -tags blood
+```
+
+Without the tag, or with `CGO_ENABLED=0`, the build is pure Go. On x86-64 the library needs a CPU with AVX2 (set
+`BLOOD_CPU=generic` for older ones). Scores can differ from Go's in the last digits, as the sums are added in another
+order. After you rebuild the library, pass `-a` to `go build`, which doesn't notice that it changed. `blood test`
+proves that the step that keeps the best rows follows its rule for inputs of any length, for each limit from 1 to 7;
+the sums and larger limits are tested, not proved. Blood is pre-alpha.
+
 ## Integrations
 
 | With | What happens |
