@@ -96,7 +96,7 @@ onRecordCreate(async (e) => {
 - **Servers** like `express`. Use `routerAdd` or [Pages](/docs/pages).
 - **Anything that needs `Intl`.** QuickJS doesn't have it.
 
-A Node module that PocketOne doesn't have still loads, because plenty of packages mention one and never use it. If yours does use it, the error says what's missing, like `net.connect isn't available in PocketOne`. [Node's modules](/docs/quickjs/node-modules) lists what each one has.
+Installing and importing one of these may work, and then you get an error when you call it. The error names the missing piece, like `net.connect isn't available in PocketOne`. [Node's modules](/docs/quickjs/node-modules) lists what's there and what isn't.
 
 ## Workers
 
