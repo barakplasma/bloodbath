@@ -1,8 +1,9 @@
 # Blood components
 
 Moves an extension from Go to [Blood](https://github.com/anomalyco/blood) one function at a time. A **component** is a
-Blood package compiled to WebAssembly and embedded in the Go package that calls it. The first one is LLM Search's
-[chunker](../../llm-search/blood/chunk/chunk.blood).
+Blood package compiled to WebAssembly and embedded in the Go package that calls it.
+[LLM Search](../../llm-search/logic.go) has components that only compute; [Billing](../../billing/logic.go) has one that
+runs a transaction and calls Go for its records.
 
 ```mermaid
 flowchart LR
@@ -52,7 +53,12 @@ c := blood.New("shop", wasm, blood.Host("stock", func(ctx context.Context, item 
 let n = p1.call<str, i64>("stock", item)?
 ```
 
-Move the callee next, and the `Host` function goes away. An `*extkit.Error` keeps its code, message and status both ways.
+Move the callee next, and the `Host` function goes away. An `*extkit.Error` keeps its code, message and status both ways,
+and a `Host` function's error that the component passes on reaches the Go caller as it was, for `errors.Is`.
+
+Rules worth proving go in a package of their own that calls nothing, as Billing's
+[`money`](../../billing/blood/money/money.blood): a [`verify`](../../billing/blood/money/money_tests.blood) model can then
+step the functions the app runs, not a copy of them.
 
 ## Limits
 

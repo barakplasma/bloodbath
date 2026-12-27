@@ -80,7 +80,22 @@ the same totals, and `billingv1.OnItemChanged(app)` fires after any item changes
 after, so you can provision or tear down what was paid for.
 
 A webhook never trusts its payload. Billing reads the subscription or order back from the processor and writes what
-it finds. Webhooks can arrive twice or out of order and the result is the same.
+it finds. Webhooks can arrive twice, out of order or at the same moment and the result is the same: when an item was
+stored while its purchase was being read, the purchase is read again.
+
+`OnItemChanged` runs when an item is stored. Its `EntitlementsBefore` counts that item as its last event did, so the
+differences add up to what the owner has. A manual grant that reaches its end date stops counting, but nothing is stored
+then, so no event says so. Handlers of two changes at the same moment can run in either order: use the difference, or
+read the entitlements again.
+
+**Written in Blood.** What Billing decides is a [component](../extkit/blood/README.md): `blood/money` has the rules (what
+counts, what a purchase makes of an item) and `blood/billing` stores purchases with them, inside Go's transaction. Go
+keeps the records, hooks, settings and processors. After changing either, run `go generate`.
+[`money_tests.blood`](blood/money/money_tests.blood) runs those rules in every order that up to three changes at a
+processor, their webhooks (two at a time, or lost), the daily compare and the end of a period can happen. In each, once
+everything is handled, the item is what the processor has and the events add up to it. The steps around the rules are a
+model written by hand, so change it with `billing.go` and `store.blood`. One gap is known: a compare that finds nothing
+to correct doesn't stop a slower webhook that read an older state, so that takes the next day's.
 
 In the dashboard, superusers have these pages:
 

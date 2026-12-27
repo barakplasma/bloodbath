@@ -1,0 +1,220 @@
+/// Stores what a processor reports, a grant and a revoke. All of it runs inside one Go transaction.
+namespace billing
+
+priv fn bad(message: str) -> p1.Error { p1.Error { code: "bad_request", message: message.clone(), status: 400 } }
+priv fn unknown_sku() -> p1.Error { p1.Error { code: "unknown_sku", message: "no such SKU for sale", status: 404 } }
+
+@derive(std.Json)
+pub struct Owner { pub collection: str, pub id: str }
+
+@derive(std.Json)
+pub struct Checkout { pub id: str, pub completed: bool, pub owner_collection: str, pub owner: str, pub email: str }
+
+@derive(std.Json)
+pub struct Ref { pub processor: str, pub kind: str, pub id: str }
+
+@derive(std.Json)
+pub struct Email { pub collection: str, pub email: str, pub checkout: str }
+
+/// What Go knows of a purchase Billing can't place, and what the app's OnUnmatched handlers made of it.
+@derive(std.Json)
+pub struct Unmatched { pub sku: str, pub owner_collection: str, pub owner: str, pub note: str }
+
+@derive(std.Json)
+pub struct Holding { pub items: Vec<billing_money.Item>, pub skus: Vec<billing_money.Sku> }
+
+@derive(std.Json)
+pub struct Completed { pub checkout: str, pub item: str, pub owner_collection: str, pub owner: str }
+
+/// The Go side of a store, in its transaction.
+priv fn go_item(r: Ref) -> Option<billing_money.Item> needs { p1.Imports } fails { p1.Error } { p1.call<Ref, Option<billing_money.Item>>("item", r)? }
+priv fn go_checkout(id: str) -> Option<Checkout> needs { p1.Imports } fails { p1.Error } {
+    p1.call<str, Option<Checkout>>("checkout", id)?
+}
+priv fn go_owner(o: Owner) -> Option<Owner> needs { p1.Imports } fails { p1.Error } {
+    p1.call<Owner, Option<Owner>>("owner", o)?
+}
+priv fn go_owner_by_email(e: Email) -> Owner needs { p1.Imports } fails { p1.Error } {
+    p1.call<Email, Owner>("owner_by_email", e)?
+}
+priv fn go_new_owner(e: Email) -> str needs { p1.Imports } fails { p1.Error } { p1.call<Email, str>("new_owner", e)? }
+priv fn go_unmatched(u: Unmatched) -> Unmatched needs { p1.Imports } fails { p1.Error } {
+    p1.call<Unmatched, Unmatched>("unmatched", u)?
+}
+priv fn go_sells(key: str) -> bool needs { p1.Imports } fails { p1.Error } { p1.call<str, bool>("sells", key)? }
+priv fn go_holding(o: Owner) -> Holding needs { p1.Imports } fails { p1.Error } { p1.call<Owner, Holding>("holding", o)? }
+priv fn go_save(it: billing_money.Item) -> billing_money.Item needs { p1.Imports } fails { p1.Error } { p1.call<billing_money.Item, billing_money.Item>("save", it)? }
+priv fn go_complete(c: Completed) -> bool needs { p1.Imports } fails { p1.Error } {
+    p1.call<Completed, bool>("complete", c)?
+}
+
+@derive(std.Json)
+pub struct Guest { pub checkout: str, pub email: str, pub created: bool }
+
+@derive(std.Json)
+pub struct Change {
+    /// What happened, for the event log; why, when nothing was stored.
+    pub result: str,
+    pub stored: bool,
+    /// Whether the item counted when it was last stored, and counts now.
+    pub was_active: bool,
+    /// The owner's totals: the item in `before` counts as it did when it was last stored, so the changes an app is told
+    /// of add up to what the owner has.
+    pub before: Map<str, i64>,
+    pub after: Map<str, i64>,
+    /// A pay-first purchase found or made its owner.
+    pub guest: Option<Guest>,
+}
+
+@derive(std.Json)
+pub struct Report {
+    pub now: i64,
+    /// When the item was last stored before the purchase was read from its processor; 0 for no item.
+    pub seen: i64,
+    pub processor: str,
+    pub purchase: billing_money.Purchase,
+    /// What the price sells; "" for nothing.
+    pub sku: str,
+    /// Who buys, when a checkout doesn't say.
+    pub owner_collection: str,
+}
+
+@export("go_store") pub fn go_store() needs { p1.Imports } { p1.serve<Report, Change> { r => try store(r) } }
+
+/// Stores a purchase as an item: the one it has, or a new one for the owner its checkout names.
+pub fn store(r: Report) -> Change needs { p1.Imports } fails { p1.Error } {
+    let p = r.purchase.clone()
+    let old = go_item(Ref { processor: r.processor.clone(), kind: p.kind.clone(), id: p.id.clone() })?
+    let version = if old is .Some(it) { it.updated } else { 0 }
+    if !billing_money.may_store(r.seen, version) {
+        fail p1.Error { code: "changed", message: "the item changed while its purchase was read", status: 409 }
+    }
+    let checkout = if p.reference == "" { Option<Checkout>.None } else { go_checkout(p.reference)? }
+    let sku = r.sku.clone()
+    let guest: Option<Guest> = .None
+    let it = if old is .Some(found) { found.clone() } else {
+        let placed = Unmatched { sku: sku.clone(), owner_collection: "", owner: "", note: "" }
+        if sku != "" {
+            let (owner, g) = owner_for(r.owner_collection, checkout, p)?
+            placed.owner_collection = owner.collection.clone()
+            placed.owner = owner.id.clone()
+            guest = g
+        }
+        if sku == "" || placed.owner == "" { placed = place(placed)? }
+        sku = placed.sku.clone()
+        if sku == "" { return nothing("no SKU sells price ${p.price}") }
+        if placed.owner == "" { return nothing("not tied to an owner yet") }
+        billing_money.Item {
+            id: "", owner_collection: placed.owner_collection.clone(), owner: placed.owner.clone(),
+            processor: r.processor.clone(), kind: p.kind.clone(), external_id: p.id.clone(), customer: "", email: "",
+            sku: "", price: "", quantity: 0, status: "", renews_at: 0, ends_at: 0, note: placed.note.clone(), updated: 0,
+        }
+    }
+    let new = billing_money.merge(it, p, sku)
+    let (change, saved) = put(old, new, "${p.kind} ${p.status} ×${new.quantity}")?
+    change.guest = guest
+    if checkout is .Some(c) {
+        if !c.completed {
+            let whose = c.owner == ""
+            let _ = go_complete(Completed {
+                checkout: c.id.clone(), item: saved.id.clone(),
+                owner_collection: if whose { saved.owner_collection.clone() } else { c.owner_collection.clone() },
+                owner: if whose { saved.owner.clone() } else { c.owner.clone() },
+            })?
+        }
+    }
+    change
+}
+
+priv fn nothing(why: str) -> Change {
+    Change {
+        result: why.clone(), stored: false, was_active: false, before: Map.new<str, i64>(), after: Map.new<str, i64>(),
+        guest: .None,
+    }
+}
+
+/// Saves the item and says what that changed for its owner.
+priv fn put(old: Option<billing_money.Item>, new: billing_money.Item, result: str) -> (Change, billing_money.Item) needs { p1.Imports } fails { p1.Error } {
+    let owner = Owner { collection: new.owner_collection.clone(), id: new.owner.clone() }
+    let was = go_holding(owner)?
+    // both sides count an item as of when it was stored, or a period that ends between the two would be counted twice
+    let saved = go_save(new)?
+    let is_now = go_holding(owner)?
+    let before = billing_money.tally(was.items, was.skus, saved.updated, new.id)
+    let after = billing_money.tally(is_now.items, is_now.skus, saved.updated, saved.id)
+    let was_active = if old is .Some(o) { billing_money.is_active(o.kind, o.status, o.ends_at, o.updated) } else { false }
+    (Change { result: result.clone(), stored: true, was_active, before: before.totals.clone(), after: after.totals.clone(), guest: .None }, saved)
+}
+
+/// Who a new item belongs to: its checkout's owner, or for a pay-first checkout the one with the checkout's email, whom
+/// the app may make. No id means not known yet.
+priv fn owner_for(collection: str, checkout: Option<Checkout>, p: billing_money.Purchase) -> (Owner, Option<Guest>)
+    needs { p1.Imports } fails { p1.Error } {
+    let nobody = Owner { collection: "", id: "" }
+    let .Some(c) = checkout else {
+        // bought outside Billing's checkout, such as through the processor's own link: its metadata may name the owner
+        let named = Owner { collection: p.metadata.lookup("owner_collection") ?? "", id: p.metadata.lookup("owner") ?? "" }
+        if named.collection == "" || named.id == "" { return (nobody, .None) }
+        return (go_owner(named)? ?? nobody, .None)
+    }
+    if c.owner != "" { return (Owner { collection: c.owner_collection.clone(), id: c.owner.clone() }, .None) }
+    let given = p.email.trim()
+    let email = if given == "" { c.email.trim().clone() } else { given.clone() }
+    if email == "" { return (nobody, .None) }
+    let ask = Email {
+        collection: if c.owner_collection == "" { collection.clone() } else { c.owner_collection.clone() },
+        email: email.clone(), checkout: c.id.clone(),
+    }
+    let owner = go_owner_by_email(ask)?
+    let created = owner.id == ""
+    if created {
+        owner.id = go_new_owner(ask)?
+        if owner.id == "" { return (nobody, .None) }
+    }
+    (owner, .Some(Guest { checkout: c.id.clone(), email, created }))
+}
+
+/// Asks the app about a purchase with no SKU or no owner. It can name both; the price's own SKU stays.
+priv fn place(u: Unmatched) -> Unmatched needs { p1.Imports } fails { p1.Error } {
+    let said = go_unmatched(u)?
+    let sku = if u.sku != "" { u.sku.clone() } else if said.sku != "" && go_sells(said.sku)? { said.sku.clone() } else { "" }
+    let named = said.owner != "" && said.owner_collection != ""
+    Unmatched {
+        sku, note: said.note.clone(),
+        owner_collection: if named { said.owner_collection.clone() } else { u.owner_collection.clone() },
+        owner: if named { said.owner.clone() } else { u.owner.clone() },
+    }
+}
+
+@derive(std.Json)
+pub struct Grant {
+    pub owner_collection: str, pub owner: str, pub sku: str, pub quantity: i64, pub ends_at: i64, pub note: str,
+}
+
+@export("go_grant") pub fn go_grant() needs { p1.Imports } { p1.serve<Grant, Change> { g => try grant(g) } }
+
+/// Gives an owner an item no processor has.
+pub fn grant(g: Grant) -> Change needs { p1.Imports } fails { p1.Error } {
+    if !go_sells(g.sku)? { fail unknown_sku() }
+    let it = billing_money.Item {
+        id: "", owner_collection: g.owner_collection.clone(), owner: g.owner.clone(), processor: "", kind: "manual",
+        external_id: "", customer: "", email: "", sku: g.sku.clone(), price: "", quantity: billing_money.count(g.quantity),
+        status: "active", renews_at: 0, ends_at: g.ends_at, note: g.note.clone(), updated: 0,
+    }
+    let (change, _) = put(.None, it, "granted")?
+    change
+}
+
+@derive(std.Json)
+pub struct Revoke { pub item: billing_money.Item, pub now: i64 }
+
+@export("go_revoke") pub fn go_revoke() needs { p1.Imports } { p1.serve<Revoke, Change> { r => try revoke(r) } }
+
+pub fn revoke(r: Revoke) -> Change needs { p1.Imports } fails { p1.Error } {
+    if r.item.kind != "manual" { fail bad("only manual items can be revoked; cancel or refund the others") }
+    let it = r.item.clone()
+    it.status = "ended"
+    it.ends_at = r.now
+    let (change, _) = put(.Some(r.item.clone()), it, "revoked")?
+    change
+}

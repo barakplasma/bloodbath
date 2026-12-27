@@ -1,0 +1,10 @@
+/// What Billing decides: storing a purchase, and which changes, checkouts and refunds are allowed. ../../logic.go
+/// calls it, and gives it the records.
+Package {
+    name: "billing",
+    deps: [
+        Dep { name: "p1", source: .Path { path: "../../../extkit/blood/guest" }, allow_ffi: true },
+        Dep { name: "billing_money", source: .Path { path: "../money" } },
+    ],
+    ffi: Ffi { symbols: ["go_*"] },
+}
