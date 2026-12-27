@@ -1710,7 +1710,7 @@ func TestHooksBindsCount(t *testing.T) {
 	vm := testVM(t)
 	hooksBinds(app, vm)
 
-	testBindsCount(vm, "this", 84, t) // PocketOne core adds onFilesystemCreate (upstream: 83)
+	testBindsCount(vm, "this", 85, t) // PocketOne core adds onFilesystemCreate and onRequestAuthField (upstream: 83)
 }
 
 func TestHooksBinds(t *testing.T) {

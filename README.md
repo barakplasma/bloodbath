@@ -170,6 +170,7 @@ Each hook has its own branch, stacked in this order; its diff shows just that ho
 | `OnFilesystemCreate` | Supply or wrap the storage and backups filesystems. | s3-fallback, litestream, s3redirect | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/filesystem-driver...core-hook/on-filesystem-create) |
 | `BaseAppConfig.AppMigrations` | Give an app its own migrations list, so several apps can share one process. | pocker, sandbox | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/on-filesystem-create...core-hook/app-migrations) |
 | `BaseAppConfig.OnLog` | Receive every log entry the app writes, e.g. for per-instance logs. | pocker | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/app-migrations...core-hook/on-log) |
+| `OnRequestAuthField` | Answer a rule that asks whether a field of the signed-in account has a value (`?=`), e.g. with only the scopes its API token is limited to. | scopes | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/on-log...core-hook/on-request-auth-field) |
 
 ### Bugfixes
 

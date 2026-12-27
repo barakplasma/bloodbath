@@ -20,7 +20,7 @@
 # the code must match (comments may differ, since the bugfix branches are written for upstream).
 set -euo pipefail
 
-HOOK_STACK=(filesystem-driver on-filesystem-create app-migrations on-log)
+HOOK_STACK=(filesystem-driver on-filesystem-create app-migrations on-log on-request-auth-field)
 
 branch=core-changes
 root=$(git rev-parse --show-toplevel)

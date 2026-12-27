@@ -16,7 +16,7 @@ Tests skipped because PocketOne changes what they check on purpose. Everything e
 
 | Test | Package | Why |
 |---|---|---|
-| `TestHooksBindsCount` | `plugins/jsvm` | Counts JS hook binds: 84 with our `onFilesystemCreate`, 83 upstream |
+| `TestHooksBindsCount` | `plugins/jsvm` | Counts JS hook binds: 85 with our `onFilesystemCreate` and `onRequestAuthField`, 83 upstream |
 
 ## Hooks
 
