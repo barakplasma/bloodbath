@@ -6,7 +6,7 @@
 // under /.well-known/), and the tools. Tools come from three places: every wire contract the app provides (its
 // operations, called through the contract, so the same scope check and hooks apply), tools extensions add with
 // [AddTool], and the provider's own (ext/mcp's pb_* tools over the REST API). Swap the provider and the contract tools
-// stay.
+// stay. So do the Agent Skills added with [AddSkill].
 package mcpv1
 
 import (
@@ -121,6 +121,7 @@ type registry struct {
 	mu           sync.Mutex
 	tools        map[string]Tool
 	instructions []string
+	skills       map[string]*skillSource
 }
 
 func registryOf(app core.App) *registry {

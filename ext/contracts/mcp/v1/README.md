@@ -15,6 +15,7 @@ What every provider serves the same way, the contract owns:
 - **The tools:** every wire contract the app provides, one tool per operation (`litestream_status`, `bulkmail_start`,
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
+- **The skills:** the Agent Skills added with `AddSkill`, with their files, digests and roles.
 
 A provider brings the protocol, sign-in and any tools of its own ([MCP](../../../mcp/README.md) adds built-in tools,
 named `pb_…`, over the REST API). Replace it and the contract tools stay.
@@ -42,6 +43,20 @@ mcpv1.AddInstructions(app, "Use notes_summarize_week for weekly reviews.")
 
 `mcpv1.Tools(app)` lists what every provider serves.
 
+`AddSkill` hands an [Agent Skill](https://agentskills.io/specification) to the agents that connect: a `SKILL.md`, and the
+files it refers to. It returns what's wrong with the skill, if anything.
+
+```go
+//go:embed skill
+var files embed.FS
+
+skill, _ := fs.Sub(files, "skill") // SKILL.md at its root
+err := mcpv1.AddSkill(app, mcpv1.Skill{FS: skill, Roles: []string{"_superusers"}})
+```
+
+Give one of `FS`, `Path` (a folder on disk) and `Body` (the text of `SKILL.md`). `Name` and `Description` default to
+`SKILL.md`'s front matter. Without `Roles` every caller gets it, and its name and description may be public.
+
 ## Provide
 
 Implement `mcpv1.Endpoint` (`ServeMCP` for requests to `/mcp`, `Metadata` for the protected resource metadata),
@@ -55,6 +70,10 @@ mcpv1.Bind(app)
 Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller. List a tool with
 `SuperuserOnly` or `Roles` only to callers whose auth collection is one of its roles (`_superusers` for
 `SuperuserOnly`).
+
+Serve `mcpv1.Skills(app)`: each is the skill as its files are now, with a digest for every file, and `Read` returns one
+of those files. `Roles` on a skill is a permission, not only listing: to a caller without one of its roles it doesn't
+exist, in any method.
 
 `/mcp` skips PocketBase's `pbRejectUnknownToken`, so the provider rejects a bad token itself: a request with an
 `Authorization` header and no signed-in caller (`e.Auth` is nil) gets 401 with a `WWW-Authenticate: Bearer
