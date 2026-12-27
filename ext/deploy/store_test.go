@@ -9,7 +9,6 @@ import (
 	"reflect"
 	"slices"
 	"testing"
-	"time"
 )
 
 func sha(s string) string {
@@ -231,29 +230,6 @@ func TestStoreRefusesSymlinks(t *testing.T) {
 	}
 }
 
-func TestStoreManifestsAndGC(t *testing.T) {
-	f := newFixture(t)
-	for _, v := range []string{"v1", "v2", "v3"} {
-		m := f.manifestOf(map[string]string{"pb_hooks/main.pb.js": v})
-		f.mustDeploy(m, false)
-		if err := f.store.recordManifest("d-"+v, m); err != nil {
-			t.Fatal(err)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	_, _ = f.store.putBlob(sha("orphan"), []byte("orphan"))
-	removed, err := f.store.gc(2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	eq(t, "removed", removed, 2)
-	if f.store.hasBlob(sha("v1")) || !f.store.hasBlob(sha("v2")) || !f.store.hasBlob(sha("v3")) {
-		t.Fatal("wrong blobs kept")
-	}
-	entries, _ := os.ReadDir(filepath.Join(f.storeDir, "manifests"))
-	eq(t, "manifests", []string{entries[0].Name(), entries[1].Name()}, []string{"d-v2.json", "d-v3.json"})
-}
-
 func TestStoreNodeModules(t *testing.T) {
 	t.Run("plain files, then a removed package", func(t *testing.T) {
 		f := newFixture(t)
@@ -345,18 +321,4 @@ func TestStoreNodeModules(t *testing.T) {
 		eq(t, "deleted", r.deleted, []string{})
 		eq(t, "dep", f.read("pb_hooks/node_modules/dep/index.js"), "dep")
 	})
-}
-
-// A file whose content no longer matches the manifest's hash (changed after apply) isn't recorded: recordManifest
-// fails instead of reporting success with no blob behind the hash.
-func TestRecordManifestHashMismatch(t *testing.T) {
-	f := newFixture(t)
-	f.put("pb_hooks/main.pb.js", "changed after apply")
-	err := f.store.recordManifest("d-1", Manifest{"pb_hooks/main.pb.js": sha("deployed")})
-	if err == nil {
-		t.Fatal("recordManifest succeeded for a file that doesn't match its hash")
-	}
-	if f.store.hasBlob(sha("deployed")) {
-		t.Fatal("a blob was stored under the wrong hash")
-	}
 }

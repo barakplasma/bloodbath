@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"os"
 	"path/filepath"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	deployv1 "pocketone.dev/ext/contracts/deploy/v1"
@@ -32,7 +33,7 @@ type Config struct {
 	// the parent of the data dir, PocketBase's default layout.
 	Dir string
 
-	// StoreDir keeps uploaded blobs and past manifests, a cache the next deploy rebuilds if it's deleted. Default:
+	// StoreDir keeps uploads waiting for their deploy and recently replaced files, a cache that can be deleted. Default:
 	// pb_cache/deploy next to pb_data (never backed up, deployed or reachable through the file API).
 	StoreDir string
 
@@ -125,6 +126,18 @@ func Register(app core.App, cfg Config) (*API, error) {
 				Paths: []string{cfg.Prefix + "/"}, Collections: []string{core.CollectionNameSuperusers}})
 		}
 		return nil
+	})
+
+	// uploads abandoned before the app stopped, and what older versions kept
+	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		if _, err := os.Stat(cfg.StoreDir); err == nil {
+			extkit.Go(e.App, "deploy: sweep", func(ctx context.Context) {
+				if err := api.Sweep(ctx, AppInstanceID); err != nil {
+					e.App.Logger().Warn("deploy cache sweep failed", "error", err)
+				}
+			})
+		}
+		return e.Next()
 	})
 
 	return api, nil

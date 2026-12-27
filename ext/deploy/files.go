@@ -206,6 +206,12 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 	if have != off {
 		return errf(409, "Upload out of order: server has %d bytes, got offset %d", max(have, 0), off)
 	}
+	size := int64(len(body))
+	done, err := c.store.makeRoom(size, size, func() error { c.store.trimBlobs(0, nil); return nil })
+	if err != nil {
+		return err
+	}
+	defer done(size)
 	flags := os.O_CREATE | os.O_WRONLY | os.O_TRUNC
 	if off != 0 {
 		flags = os.O_WRONLY | os.O_APPEND

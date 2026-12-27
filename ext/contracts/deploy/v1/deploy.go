@@ -6,7 +6,7 @@
 // nothing of ours inside). The API's operations:
 //
 //	POST   /api/_c/deploy/v1/check       which files the remote lacks (JSON)
-//	POST   /api/_c/deploy/v1/blobs       upload them (gzip bytes)
+//	POST   /api/_c/deploy/v1/blobs       upload them (gzip bytes; ?remaining=<bytes the deploy has yet to upload>)
 //	POST   /api/_c/deploy/v1/commit      swap the new code set in (JSON)
 //	GET    /api/_c/deploy/v1/files       list deployed files
 //	DELETE /api/_c/deploy/v1/files       delete files

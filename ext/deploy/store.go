@@ -4,8 +4,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -22,10 +20,10 @@ import (
 // Store is one instance's deploy storage, in its pb_cache/deploy (instance.fs/v1's CacheDir: never code, so file
 // access never sees it, and on the same filesystem, so staged files can be renamed into place). It is only a cache:
 // files already in the instance folder count as uploaded (findMissing), so deleting it costs nothing but the
-// blobs of content no longer on disk.
+// blobs of content no longer on disk. cache.go says how long each part is kept.
 //
-//	<root>/blobs/<aa>/<sha256>   content-addressed file store (kept so later deploys upload less)
-//	<root>/manifests/<id>.json   manifest of each successful deploy
+//	<root>/uploads/<aa>/<sha256> uploaded files no deploy has used yet
+//	<root>/blobs/<aa>/<sha256>   files recent deploys replaced or deleted (so going back to them uploads nothing)
 //	<root>/tmp/                  staging and backup dirs for an in-flight deploy
 //
 // The root node_modules is managed only by deploys that say so (nodeModules: true) or whose manifest has
@@ -33,6 +31,12 @@ import (
 type Store struct {
 	root, instanceDir string
 	platform          map[string]bool
+
+	limits cacheLimits
+	space  *diskSpace
+
+	timerMu sync.Mutex
+	timer   *time.Timer // the next sweep of abandoned uploads
 
 	mu        sync.Mutex
 	hashCache map[string]hashEntry
@@ -42,9 +46,6 @@ type hashEntry struct {
 	size, mtime int64
 	hash        string
 }
-
-// keepManifests is how many deploys' manifests (and their blobs) are kept.
-const keepManifests = 10
 
 // MissingBlobsError: files the client must upload first (409 {missing}).
 type MissingBlobsError struct{ Missing []string }
@@ -65,19 +66,11 @@ func newStore(root, instanceDir string, platform []string) *Store {
 	for _, x := range platform {
 		p[x] = true
 	}
-	return &Store{root: root, instanceDir: instanceDir, platform: p, hashCache: map[string]hashEntry{}}
+	return &Store{root: root, instanceDir: instanceDir, platform: p, limits: defaultLimits, space: newDiskSpace(),
+		hashCache: map[string]hashEntry{}}
 }
 
-func (s *Store) blobsDir() string     { return filepath.Join(s.root, "blobs") }
-func (s *Store) manifestsDir() string { return filepath.Join(s.root, "manifests") }
-func (s *Store) tmpDir() string       { return filepath.Join(s.root, "tmp") }
-
-func (s *Store) blobPath(hash string) string { return filepath.Join(s.blobsDir(), hash[:2], hash) }
-
-func (s *Store) hasBlob(hash string) bool {
-	_, err := os.Stat(s.blobPath(hash))
-	return err == nil
-}
+func (s *Store) tmpDir() string { return filepath.Join(s.root, "tmp") }
 
 func randHex() string {
 	b := make([]byte, 4)
@@ -89,12 +82,12 @@ func tmpName(prefix string) string {
 	return fmt.Sprintf("%s-%d-%s", prefix, time.Now().UnixMilli(), randHex())
 }
 
-// putBlob stores data (already verified against hash); false if the store had it.
+// putBlob stores an upload (already verified against hash); false if the store had it.
 func (s *Store) putBlob(hash string, data []byte) (bool, error) {
-	dest := s.blobPath(hash)
-	if _, err := os.Stat(dest); err == nil {
+	if s.hasBlob(hash) {
 		return false, nil
 	}
+	dest := blobPath(s.uploadsDir(), hash)
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return false, err
 	}
@@ -136,31 +129,6 @@ func copyFile(src, dest string) error {
 	return out.Close()
 }
 
-// ingestFile copies a file into the blob store if the store doesn't have it (verifying the hash).
-func (s *Store) ingestFile(hash, path string) error {
-	if s.hasBlob(hash) {
-		return nil
-	}
-	dest := s.blobPath(hash)
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return err
-	}
-	tmp := dest + "." + randHex() + ".tmp"
-	if err := copyFile(path, tmp); err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	h, err := sha256File(tmp)
-	if err == nil && h != hash {
-		err = fmt.Errorf("%s changed after it was deployed (hash %s, want %s)", path, h, hash)
-	}
-	if err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	return os.Rename(tmp, dest)
-}
-
 func (s *Store) hashWithCache(path string, size, mtime int64) (string, error) {
 	s.mu.Lock()
 	c, ok := s.hashCache[path]
@@ -179,9 +147,9 @@ func (s *Store) hashWithCache(path string, size, mtime int64) (string, error) {
 }
 
 type currentFile struct {
-	path string
-	size int64
-	hash string
+	path        string
+	size, mtime int64
+	hash        string
 }
 
 // scan walks the code set in the instance folder. Symlinks in the code set are refused. The root node_modules is
@@ -217,7 +185,7 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 				if err != nil {
 					return err
 				}
-				files[rel] = currentFile{fsPath, st.Size(), h}
+				files[rel] = currentFile{fsPath, st.Size(), st.ModTime().UnixNano(), h}
 				return nil
 			}
 			if inNM {
@@ -386,10 +354,17 @@ type staged struct {
 	plan               plan
 	stagingDir         string
 	replaceNodeModules bool
+	// displaced: the files on disk this deploy replaces or deletes, by path.
+	displaced map[string]currentFile
+	// live: the hashes of every file on disk once it's applied.
+	live map[string]bool
 }
 
-// stage copies every file that must change into a staging dir and verifies its hash. Nothing in the instance folder
-// is touched. Returns *MissingBlobsError if a needed file is neither uploaded nor on disk.
+// stage puts every file that must change in a staging dir and verifies its hash. Nothing in the instance folder is
+// touched. Returns *MissingBlobsError if a needed file is neither uploaded nor on disk, and *NoSpaceError if the disk
+// can't hold the copies. A blob is hard-linked, which takes no space, so a deploy never holds its uploads twice; it's
+// copied when the filesystem can't link, or when another staged file already has the link (two deployed files never
+// share one inode: writing to one would change the other).
 //
 // With partial set, only the manifest's files and partial.Delete are touched: files on the server that the manifest
 // doesn't list stay (except in node_modules when the deploy manages it, which is always replaced as a whole tree).
@@ -426,9 +401,9 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 	} else {
 		p = planDeploy(m, current)
 	}
-	byHash := map[string]string{}
+	byHash := map[string]currentFile{}
 	for _, f := range onDisk {
-		byHash[f.hash] = f.path
+		byHash[f.hash] = f
 	}
 	stagingDir := filepath.Join(s.tmpDir(), tmpName("stage"))
 	if err := os.MkdirAll(stagingDir, 0o755); err != nil {
@@ -446,33 +421,88 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 			missingList = append(missingList, h)
 		}
 	}
+	now := time.Now()
+	type copyJob struct {
+		src, dest string
+		size      int64
+	}
+	var copies []copyJob
+	var copyBytes int64
+	linked := map[string]bool{}
 	for _, path := range p.toWrite {
 		hash := m[path]
-		src := ""
-		if s.hasBlob(hash) {
-			src = s.blobPath(hash)
-		} else if f, ok := byHash[hash]; ok {
-			src = f
-		}
-		if src == "" {
-			addMissing(hash)
-			continue
-		}
 		dest := filepath.Join(stagingDir, filepath.FromSlash(path))
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return fail(err)
 		}
-		if err := copyFile(src, dest); err != nil {
-			return fail(err)
-		}
-		if h, err := sha256File(dest); err != nil || h != hash {
+		if blob, size, ok := s.findBlob(hash); ok {
+			if !linked[hash] && os.Link(blob, dest) == nil {
+				linked[hash] = true
+				// the blob's time is its upload's or its last deploy's: the deployed file is new now (Last-Modified)
+				if err := os.Chtimes(dest, now, now); err != nil {
+					return fail(err)
+				}
+				continue
+			}
+			copies = append(copies, copyJob{blob, dest, size})
+			copyBytes += size
+		} else if f, ok := byHash[hash]; ok {
+			copies = append(copies, copyJob{f.path, dest, f.size})
+			copyBytes += f.size
+		} else {
 			addMissing(hash)
 		}
 	}
 	if len(missingList) > 0 {
 		return fail(&MissingBlobsError{missingList})
 	}
-	return &staged{p, stagingDir, replaceNM}, nil
+	if copyBytes > 0 {
+		done, err := s.makeRoom(copyBytes, copyBytes, func() error { s.trimBlobs(0, hashSet(m)); return nil })
+		if err != nil {
+			return fail(err)
+		}
+		defer func() { done(copyBytes) }()
+		for _, c := range copies {
+			if err := copyFile(c.src, c.dest); err != nil {
+				return fail(err)
+			}
+			done(c.size)
+			copyBytes -= c.size
+		}
+	}
+	for _, path := range p.toWrite {
+		hash := m[path]
+		if h, err := sha256File(filepath.Join(stagingDir, filepath.FromSlash(path))); err != nil || h != hash {
+			s.removeBlob(hash) // damaged: the client's next upload replaces it
+			addMissing(hash)
+		}
+	}
+	if len(missingList) > 0 {
+		return fail(&MissingBlobsError{missingList})
+	}
+	st := &staged{plan: p, stagingDir: stagingDir, replaceNodeModules: replaceNM, displaced: map[string]currentFile{}, live: hashSet(m)}
+	for _, path := range append(slices.Clone(p.toWrite), p.toDelete...) {
+		if f, ok := onDisk[path]; ok {
+			st.displaced[path] = f
+		}
+	}
+	for path, f := range onDisk {
+		if replaceNM && isNodeModulesPath(path) {
+			st.displaced[path] = f
+		}
+		if _, ok := st.displaced[path]; !ok {
+			st.live[f.hash] = true
+		}
+	}
+	return st, nil
+}
+
+func hashSet(m Manifest) map[string]bool {
+	set := make(map[string]bool, len(m))
+	for _, h := range m {
+		set[h] = true
+	}
+	return set
 }
 
 type applyResult struct {
@@ -601,6 +631,8 @@ func (s *Store) apply(m Manifest, st *staged) (*applyResult, error) {
 		for i := len(undo) - 1; i >= 0; i-- {
 			undo[i]()
 		}
+	} else {
+		s.keepDisplaced(backupDir, st)
 	}
 	_ = os.RemoveAll(backupDir)
 	_ = os.RemoveAll(st.stagingDir)
@@ -615,81 +647,6 @@ func (s *Store) apply(m Manifest, st *staged) (*applyResult, error) {
 		}
 	}
 	return &applyResult{st.plan.toWrite, st.plan.toDelete, st.plan.unchanged, total, st.replaceNodeModules}, nil
-}
-
-type manifestDoc struct {
-	DeployID string   `json:"deployId"`
-	At       int64    `json:"at"`
-	Manifest Manifest `json:"manifest"`
-}
-
-// recordManifest keeps a copy of every deployed file in the blob store and records the manifest.
-func (s *Store) recordManifest(deployID string, m Manifest) error {
-	for rel, hash := range m {
-		if err := s.ingestFile(hash, filepath.Join(s.instanceDir, filepath.FromSlash(rel))); err != nil {
-			return err
-		}
-	}
-	if err := os.MkdirAll(s.manifestsDir(), 0o755); err != nil {
-		return err
-	}
-	b, _ := json.Marshal(manifestDoc{deployID, time.Now().UnixMilli(), m})
-	return os.WriteFile(filepath.Join(s.manifestsDir(), deployID+".json"), b, 0o644)
-}
-
-// gc drops old manifests and every blob no remaining manifest references.
-func (s *Store) gc(keep int) (int, error) {
-	entries, err := os.ReadDir(s.manifestsDir())
-	if errors.Is(err, fs.ErrNotExist) {
-		return 0, nil
-	} else if err != nil {
-		return 0, err
-	}
-	type doc struct {
-		file string
-		manifestDoc
-	}
-	var docs []doc
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		b, err := os.ReadFile(filepath.Join(s.manifestsDir(), e.Name()))
-		if err != nil {
-			return 0, err
-		}
-		var d manifestDoc
-		if err := json.Unmarshal(b, &d); err != nil {
-			return 0, fmt.Errorf("%s: %w", e.Name(), err)
-		}
-		docs = append(docs, doc{e.Name(), d})
-	}
-	sort.SliceStable(docs, func(i, j int) bool { return docs[i].At > docs[j].At })
-	live := map[string]bool{}
-	for i, d := range docs {
-		if i >= keep {
-			_ = os.Remove(filepath.Join(s.manifestsDir(), d.file))
-			continue
-		}
-		for _, h := range d.Manifest {
-			live[h] = true
-		}
-	}
-	removed := 0
-	prefixes, err := os.ReadDir(s.blobsDir())
-	if err != nil {
-		return 0, nil
-	}
-	for _, p := range prefixes {
-		names, _ := os.ReadDir(filepath.Join(s.blobsDir(), p.Name()))
-		for _, n := range names {
-			if strings.HasSuffix(n.Name(), ".tmp") || !live[n.Name()] {
-				_ = os.Remove(filepath.Join(s.blobsDir(), p.Name(), n.Name()))
-				removed++
-			}
-		}
-	}
-	return removed, nil
 }
 
 // cleanTmp removes staging/backup dirs left by a crash. Safe only when no deploy is in flight for this instance.

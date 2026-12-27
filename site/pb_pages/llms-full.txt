@@ -30286,9 +30286,14 @@ There is no `pocketone.yaml` section, flag or settings screen. Defaults on the r
   API token. A token needs the `deploy` scope (or no scopes); `deploy:read` allows reading files and logs only.
 - **Where files land:** next to `pb_data`, PocketBase's usual layout (`pb_hooks/`, `pb_migrations/`,
   `pb_public/`, `node_modules/` beside it).
-- **Upload store:** uploaded files and the last deploys' file lists are kept in `pb_cache/deploy/` next to
-  `pb_data`. It's only a cache: it's never backed up, deployed or reachable through the file API, and deleting it
-  is safe (files already in the app's folder count as uploaded, so deploys still send only what changed).
+- **Upload store:** `pb_cache/deploy/` next to `pb_data` holds uploads until their deploy is in, and up to 100 MB of
+  the files recent deploys replaced or deleted (the oldest go first), so going back to them uploads nothing. Uploads
+  that no deploy used are deleted 30 minutes after the app's last upload, so a retry before then sends only what's
+  missing. It's only a cache: it's never backed up, deployed or reachable through the file API, and deleting it is
+  safe (files already in the app's folder count as uploaded, so deploys still send only what changed).
+- **Free disk space:** a deploy that would leave less than 512 MB free on the server's disk (5% of the disk, if that's
+  less) is refused before anything is stored, and the app stays as it was. The error says how much space the deploy
+  needs and how much is free.
 
 On your machine, the commands use the project's remotes and saved logins from [Remotes](https://pocketone.dev/docs/extensions/remotes). In CI,
 set `P1_TOKEN` instead of signing in.
@@ -30476,6 +30481,8 @@ Its HTTP API under `/api/_c/deploy/v1/`, as the contract describes.
   `fsv1.Contract.In(h.Scope)`), which gives each instance's folder, its `pb_cache/deploy` and its restarts. Serve it as
   deploy/v1 for the host's instances (`deployv1.Contract.ProvideForInstances`, `extkit.HostRoutes` in
   `multisite.Host.InstanceRoutes`); restart and logs are the host's remote/v1.
+  Call `api.Sweep(ctx, id)` for each instance when the host starts: it deletes uploads abandoned before the host
+  stopped, which are otherwise deleted at the instance's next deploy.
 - **Restarts.** Your runtime should reload an instance by itself when its `pb_hooks` change (pocker's Manager
   does); deploy only restarts it (instance.fs/v1's `Restart`) when a client asks (`Client.Restart`, or `DeployOptions.Restart`).
 - **Discovery.** Deploy provides the [deploy/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/deploy/v1/deploy.go) contract, which whoami lists, so
@@ -30540,12 +30547,15 @@ and logs are remote/v1's (`/api/_c/remote/v1`), which deploy requires.
 | Route | What it does |
 |---|---|
 | `POST /check` | Takes a manifest, returns the hashes the server is missing. |
-| `POST /blobs` | Gzipped `PHB1` bundles: `[sha256][uint32 length][bytes]`…, every hash verified, 64 MB per request. |
-| `POST /commit` | Stage, swap in, record. `"restartNeeded": true` in the answer when migrations or packages wait for a restart; `"restart": true` in the request restarts after the swap. With `"partial": true` only the listed files (and `"delete"`) change; `"base"` (`{ path: hash, or "" for absent }`, what the client last saw for each) makes it refuse files changed on the server since, with 409 `{"changed": [paths]}`. |
+| `POST /blobs` | Gzipped `PHB1` bundles: `[sha256][uint32 length][bytes]`…, every hash verified, 64 MB per request. `?remaining=` is the size in bytes of everything the deploy still has to upload, this bundle included, so one that can't fit is refused at its first bundle. |
+| `POST /commit` | Stage, then swap in. `"restartNeeded": true` in the answer when migrations or packages wait for a restart; `"restart": true` in the request restarts after the swap. With `"partial": true` only the listed files (and `"delete"`) change; `"base"` (`{ path: hash, or "" for absent }`, what the client last saw for each) makes it refuse files changed on the server since, with 409 `{"changed": [paths]}`. |
 | `GET`/`DELETE /files` | List or delete files (the code set, `node_modules`, `patches/`; never `pb_data` or `.git*`). |
 | `GET`/`PUT /files/raw` | Download or upload one file (same reach). |
 | `POST /files/bundle` | Download many files at once: `{"paths": [...]}` answers their contents as one gzipped bundle (the upload's format, each entry its sha256; at most 256 MB together). Paths it can't send are left out. |
 | `GET /tree` | One folder of the code set (`?path=`, default the root) with a hash over everything below it; `hashOnly=1` for just the hash, `deep=1` to add every folder below it (`folders`). |
+
+`/blobs`, `/commit` and `PUT /files/raw` answer 507 with `{"needed", "free", "keepFree"}` (bytes) when the disk is too
+full.
 
 The protocol is the pockethost npm CLI's, so the same client deploys to PocketOne apps and PocketHost.
 

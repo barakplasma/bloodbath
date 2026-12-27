@@ -13,10 +13,11 @@ import (
 	"path/filepath"
 	deployv1 "pocketone.dev/ext/contracts/deploy/v1"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
+	"pocketone.dev/ext/extkit"
 	"strconv"
 	"strings"
 	"sync"
-	"time"
+	"syscall"
 )
 
 const (
@@ -65,6 +66,9 @@ type API struct {
 	opts Options
 	log  *slog.Logger
 
+	space  *diskSpace // shared: the instances are usually on one disk
+	limits cacheLimits
+
 	mu     sync.Mutex
 	stores map[string]*Store
 }
@@ -79,7 +83,7 @@ func New(opts Options) *API {
 		opts.Prefix = deployv1.Prefix
 	}
 	opts.Prefix = strings.TrimSuffix(opts.Prefix, "/")
-	return &API{opts: opts, log: log.With("component", "deploy"), stores: map[string]*Store{}}
+	return &API{opts: opts, log: log.With("component", "deploy"), space: newDiskSpace(), limits: defaultLimits, stores: map[string]*Store{}}
 }
 
 // Prefix returns the API path.
@@ -127,6 +131,7 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		ae *AuthError
 		mx *http.MaxBytesError
 		sb *StaleBaseError
+		ns *NoSpaceError
 	)
 	switch {
 	case errors.As(err, &he):
@@ -149,6 +154,15 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeJSON(w, 409, b)
 	case errors.As(err, &ce):
 		writeJSON(w, 409, body(409, ce.Error()))
+	case errors.As(err, &ns):
+		a.log.Warn("deploy refused: not enough disk space", "needed", ns.Needed, "free", ns.Free, "keepFree", ns.KeepFree)
+		b := body(http.StatusInsufficientStorage, ns.Error())
+		b["needed"], b["free"], b["keepFree"] = ns.Needed, ns.Free, ns.KeepFree
+		writeJSON(w, http.StatusInsufficientStorage, b)
+	case errors.Is(err, syscall.ENOSPC):
+		// something else filled the disk after the check
+		a.log.Error("deploy failed: disk full", "error", err)
+		writeJSON(w, http.StatusInsufficientStorage, body(http.StatusInsufficientStorage, "The server's disk is full. The app wasn't changed."))
 	case errors.As(err, &mx):
 		writeJSON(w, 413, body(413, "Request too large"))
 	default:
@@ -199,6 +213,7 @@ func (a *API) storeFor(id, dir, stateDir string) *Store {
 	s, ok := a.stores[id]
 	if !ok || s.instanceDir != dir {
 		s = newStore(stateDir, dir, a.opts.PlatformPaths)
+		s.space, s.limits = a.space, a.limits
 		a.stores[id] = s
 	}
 	return s
@@ -352,15 +367,22 @@ func (a *API) blobs(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	stored := 0
-	for _, e := range entries {
-		ok, err := c.store.putBlob(e.hash, e.data)
+	// remaining: what the client still has to upload for this deploy, this bundle included, so a deploy that can't
+	// fit is refused at its first bundle (clients that don't send it are refused at the bundle that doesn't fit)
+	remaining, _ := strconv.ParseInt(r.URL.Query().Get("remaining"), 10, 64)
+	// a deploy that never commits is cleaned up later, whatever happens to this request
+	defer a.sweepLater(c)
+	stored, err := c.store.putBlobs(entries, remaining, func() error {
+		unlock, err := c.lock(r.Context()) // a commit may be reading the blobs
 		if err != nil {
 			return err
 		}
-		if ok {
-			stored++
-		}
+		defer unlock()
+		c.store.trimBlobs(0, nil)
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	writeJSON(w, 200, map[string]any{"received": len(entries), "stored": stored})
 	return nil
@@ -527,6 +549,13 @@ func (a *API) commit(w http.ResponseWriter, r *http.Request) error {
 	defer unlock()
 
 	_ = c.store.cleanTmp()
+	// live: what's on disk once the deploy is in. Until then (it failed) the sweep keeps its uploads for a retry.
+	var live map[string]bool
+	defer func() {
+		if c.store.sweep(live) {
+			a.sweepLater(c)
+		}
+	}()
 	// slow work (copying, hashing) happens here, before the instance is touched
 	st, err := c.store.stage(m, nodeModules, partial)
 	if err != nil {
@@ -570,15 +599,7 @@ func (a *API) commit(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if !nothingChanged {
-		// the manifest and its blobs make the next deploy's upload smaller; gc keeps the last few
-		if err := c.store.recordManifest(strconv.FormatInt(time.Now().UnixMilli(), 10), m); err != nil {
-			a.log.Warn("recordManifest failed", "instance", c.inst.ID, "error", err)
-		}
-		if _, err := c.store.gc(keepManifests); err != nil {
-			a.log.Warn("deploy gc failed", "instance", c.inst.ID, "error", err)
-		}
-	}
+	live = st.live
 
 	// the app only picks up these changes when it next starts; an instance that isn't running will on its own
 	pendingRestart := needsRestart && !restarted && startError == "" && running
@@ -593,4 +614,45 @@ func (a *API) commit(w http.ResponseWriter, r *http.Request) error {
 		WasRunning: wasRunning, Restarted: restarted, StartError: startError, RestartNeeded: pendingRestart,
 	})
 	return nil
+}
+
+// Sweep clears what an instance's earlier deploys left in its cache: uploads no deploy used, and replaced files above
+// the size limit. Requests do this by themselves; a host calls it for its instances when it starts, since uploads
+// abandoned before a restart are otherwise only cleared by the instance's next deploy.
+func (a *API) Sweep(ctx context.Context, instanceID string) error {
+	f, err := a.filesFor(ctx, Instance{ID: instanceID, Subdomain: instanceID})
+	if err != nil {
+		return err
+	}
+	dir, err := f.Dir(ctx)
+	if err != nil {
+		return err
+	}
+	cacheDir, err := f.CacheDir(ctx, Name)
+	if err != nil {
+		return err
+	}
+	return a.sweep(ctx, &reqCtx{fs: f, store: a.storeFor(instanceID, dir, cacheDir)})
+}
+
+func (a *API) sweep(ctx context.Context, c *reqCtx) error {
+	unlock, err := c.lock(ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if c.store.sweep(nil) {
+		a.sweepLater(c)
+	}
+	return nil
+}
+
+// sweepLater sweeps the instance's cache once its uploads have had time to be used.
+func (a *API) sweepLater(c *reqCtx) {
+	c.store.schedule(func() {
+		defer extkit.Recover(nil, "deploy: sweep")
+		if err := a.sweep(context.Background(), c); err != nil {
+			a.log.Warn("deploy cache sweep failed", "error", err)
+		}
+	})
 }

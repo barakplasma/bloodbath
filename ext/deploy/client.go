@@ -342,8 +342,12 @@ func (c *Client) Check(ctx context.Context, manifest map[string]string, nodeModu
 }
 
 // Upload sends one gzipped bundle.
-func (c *Client) Upload(ctx context.Context, gz []byte) error {
-	return c.call(ctx, http.MethodPost, "/blobs", gz, nil)
+func (c *Client) Upload(ctx context.Context, gz []byte) error { return c.upload(ctx, gz, 0) }
+
+// upload sends one gzipped bundle. remaining is the size of everything the deploy still has to upload, this bundle
+// included, so the remote can refuse at once a deploy its disk can't hold.
+func (c *Client) upload(ctx context.Context, gz []byte, remaining int64) error {
+	return c.call(ctx, http.MethodPost, fmt.Sprintf("/blobs?remaining=%d", remaining), gz, nil)
 }
 
 // CommitResult is the remote's answer to a commit.
@@ -591,8 +595,11 @@ func (u *uploader) send(ctx context.Context, hashes []string) error {
 		zw := gzip.NewWriter(&gz)
 		zw.Write(EncodeBundle(entries))
 		zw.Close()
-		if err := u.c.Upload(ctx, gz.Bytes()); err != nil {
+		if err := u.c.upload(ctx, gz.Bytes(), bytesTotal); err != nil {
 			return err
+		}
+		for _, f := range batch {
+			bytesTotal -= f.Size
 		}
 		if u.verbose {
 			for _, f := range batch {

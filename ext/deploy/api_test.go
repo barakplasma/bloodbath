@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	deployv1 "pocketone.dev/ext/contracts/deploy/v1"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -319,8 +320,8 @@ func TestAPIEndToEnd(t *testing.T) {
 	if num0(r.body["totalBytes"]) != len("routerAdd()<h1>v1</h1>{}") {
 		t.Fatalf("totalBytes: %s", r.raw)
 	}
-	if ms, _ := os.ReadDir(filepath.Join(f.root, "deploys", "inst1", "manifests")); len(ms) != 1 {
-		t.Fatal("manifest not recorded")
+	if got := f.cache(); !reflect.DeepEqual(got, []string{"blobs/" + sha("old")}) {
+		t.Fatalf("only the deleted file is kept: %v", got)
 	}
 
 	// pb_public-only: no stop
@@ -595,7 +596,10 @@ func TestAPIStoreInPBCache(t *testing.T) {
 	if _, err := os.Stat(other); err != nil {
 		t.Fatalf("a deploy deleted pb_cache: %v", err)
 	}
-	blob := filepath.Join(dir, "pb_cache", "deploy", "blobs", sha("A")[:2], sha("A"))
+	if r := f.do("POST", Prefix+"/blobs", encodeBundle([]byte("up"))); r.status != 200 {
+		t.Fatalf("upload: %d %s", r.status, r.raw)
+	}
+	blob := filepath.Join(dir, "pb_cache", "deploy", "uploads", sha("up")[:2], sha("up"))
 	if _, err := os.Stat(blob); err != nil {
 		t.Fatalf("store not in pb_cache/deploy: %v", err)
 	}
