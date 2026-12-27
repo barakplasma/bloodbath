@@ -129,6 +129,10 @@ module.exports = {
     "path": "/docs/billing/stripe",
     "nav": true
   },
+  "superdash": {
+    "path": "/docs/superdash",
+    "nav": true
+  },
   "tsx": {
     "path": "/docs/starters/tsx",
     "nav": false

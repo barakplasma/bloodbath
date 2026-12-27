@@ -14,6 +14,10 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Coming from PocketBase](https://pocketone.dev/docs/pocketbase): PocketOne is PocketBase with more built in. What stays the same, and how each added feature compares.
 - [LLM skills for coding agents](https://pocketone.dev/docs/agents): Teach Claude Code, Cursor, Codex and other coding agents PocketOne and Pages with our Agent Skills and llms.txt.
 
+## Dashboard
+
+- [Superdash](https://pocketone.dev/docs/superdash): A fresh take on the PocketBase superadmin, with pages you create for your end-user admins as well as for yourself.
+
 ## Database
 
 - [Collections and fields](https://pocketone.dev/docs/collections): Collections are your app's tables - base, auth and view collections, every field type and its options, and how to create and change them in the dashboard, in a migration or from code.
@@ -531,6 +535,23 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Minimal](https://pocketone.dev/docs/starters/minimal): A single `index.ets` page: a Tailwind (CDN) splash screen with no layout, no config and no build step.
 - [MVP.css](https://pocketone.dev/docs/starters/mvp): One page styled with [MVP.css](https://andybrewer.github.io/mvp/): classless CSS that makes plain semantic HTML look good, for a minimal, responsive, mobile-friendly site with no build step.
 - [TSX](https://pocketone.dev/docs/starters/tsx): Server-rendered components: a `+layout.tsx`, an `index.tsx` page built from a `_private/Feature.tsx` component, and `index.ts` beside it, which loads the page's data.
+
+## Superdash
+
+- [Open it and sign in](https://pocketone.dev/docs/superdash/open): Switch from PocketBase's dashboard to Superdash, sign in, and let your app's own users sign in.
+- [Switch back to classic](https://pocketone.dev/docs/superdash/switch-back): Go from Superdash back to PocketBase's own dashboard.
+
+## Superdash: Use it
+
+- [Records](https://pocketone.dev/docs/superdash/records): Find, sort, add, edit and delete records in Superdash.
+- [Collections and rules](https://pocketone.dev/docs/superdash/collections): Change a collection's fields, indexes, API rules and sign-in options in Superdash, and see how to call its API.
+- [Database tools](https://pocketone.dev/docs/superdash/database): See how your collections relate, move them between apps, and run SQL, in Superdash.
+- [Logs, backups and jobs](https://pocketone.dev/docs/superdash/operations): Search the app's logs, make and restore backups, and see and run scheduled jobs in Superdash.
+- [Settings](https://pocketone.dev/docs/superdash/settings): What each page of Superdash's Settings is for.
+
+## Superdash: Extend it
+
+- [Add your own pages](https://pocketone.dev/docs/superdash/your-pages): Add a page to Superdash for superusers or your own users, with a sidebar item, a table and a button.
 
 ## Types
 

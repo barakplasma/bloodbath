@@ -13,6 +13,8 @@ Superdash is a second dashboard at `/_/`, which superusers and your app's own us
 early version. PocketBase's dashboard opens there until a superuser [chooses Superdash](#switch-dashboards). Its pages
 are folders of Pages files, and an extension or your app can add its own.
 
+[The Superdash guide](/docs/superdash) shows how to use it, with pictures.
+
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
 ## Install
@@ -263,7 +265,8 @@ export default {
 <p>Orders for <%%= ctx.auth.email() %> to pack.</p>
 ```
 
-- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. The
+- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. With it,
+  superusers need to be allowed too: `ctx.auth.isSuperuser() || ...`. The
   folder's static files, such as images, are for everyone signed in.
 - **`heading` is the sidebar item.** Folders that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
   `Site`, `Billing`, `Access` and `System` have a fixed place, and one of your own goes last under Features. `order`

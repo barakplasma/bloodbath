@@ -6,6 +6,10 @@
 - [Coming from PocketBase](/docs/pocketbase)
 - [LLM skills for coding agents](/docs/agents)
 
+# Dashboard
+
+- [Superdash](/docs/superdash)
+
 # Database
 
 - [Collections and fields](/docs/collections)

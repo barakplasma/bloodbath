@@ -549,6 +549,51 @@ For agents and tools that read the web:
 
 ---
 
+Source: https://pocketone.dev/docs/superdash
+
+# Superdash - the admin dashboard for everyone
+
+Superdash is a fresh take on the PocketBase superadmin. It's an extensible framework that lets you create pages for your
+end-user admins as well as for you, the superadmin.
+
+## For your users
+
+Give your staff, customers or members screens of their own, such as orders to pack or posts to edit. This is all a shop's
+packer sees:
+
+![A staff member's dashboard: the sidebar has only Home and Packing, and the page lists four orders, each with a Mark as sent button](https://pocketone.dev/docs/superdash/packing.webp)
+
+You write what's inside each page and say who may open it. Superdash has the sign-in, the sidebar, and the buttons, tables and
+forms to build with. [Add your own pages](https://pocketone.dev/docs/superdash/your-pages) makes this one, step by step.
+
+## For superusers
+
+Superusers see the whole app, along with the pages you and your extensions add for them.
+
+![Superdash's home page for a superuser: what needs doing, the last day's requests, the collections and the newest records](https://pocketone.dev/docs/superdash/home.webp)
+
+| In the sidebar | What you do there |
+|---|---|
+| **Home** | See what needs doing, the last day's requests and the newest records |
+| **Collections** | Edit [records](https://pocketone.dev/docs/superdash/records), and change a collection's [fields, API rules and sign-in options](https://pocketone.dev/docs/superdash/collections) |
+| **Database** | See how collections relate, import and export them, and [run SQL](https://pocketone.dev/docs/superdash/database) |
+| **Logs**, **Backups**, **Scheduled jobs** | [Look after the running app](https://pocketone.dev/docs/superdash/operations) |
+| **Settings** | [Set up](https://pocketone.dev/docs/superdash/settings) the app, its superusers, mail, requests and file storage |
+
+The pictures in this section are of an app without other extensions. Yours also has pages for the ones it uses, such as
+[Bulk mail](https://pocketone.dev/docs/bulk-mail) and [AI](https://pocketone.dev/docs/ai).
+
+## Find your way
+
+- **Go to…**, at the top of the sidebar or with Cmd+K (Ctrl+K), finds any page or collection by name.
+- **Records, log entries and forms open in a panel** over their list. The button at the panel's top opens it as a page of
+  its own.
+- **Light, Dark and Auto** are in the menu under your email, at the bottom of the sidebar. The choice is for this browser,
+  and Auto follows the computer.
+
+
+---
+
 Source: https://pocketone.dev/docs/collections
 
 # Collections and fields
@@ -41101,6 +41146,8 @@ Superdash is a second dashboard at `/_/`, which superusers and your app's own us
 early version. PocketBase's dashboard opens there until a superuser [chooses Superdash](#switch-dashboards). Its pages
 are folders of Pages files, and an extension or your app can add its own.
 
+[The Superdash guide](https://pocketone.dev/docs/superdash) shows how to use it, with pictures.
+
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
 ## Install
@@ -41351,7 +41398,8 @@ export default {
 <p>Orders for <%= ctx.auth.email() %> to pack.</p>
 ```
 
-- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. The
+- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. With it,
+  superusers need to be allowed too: `ctx.auth.isSuperuser() || ...`. The
   folder's static files, such as images, are for everyone signed in.
 - **`heading` is the sidebar item.** Folders that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
   `Site`, `Billing`, `Access` and `System` have a fixed place, and one of your own goes last under Features. `order`
@@ -55886,6 +55934,384 @@ pb_pages/
   index.tsx
   _private/Feature.tsx           a component
 ```
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/open
+
+# Open it and sign in
+
+## Switch to Superdash
+
+### 1. Open the dashboard and click the link
+
+Open `/_/`, where PocketBase's dashboard is. Click **Try the new Superdash!** under the sign-in form.
+
+![PocketBase's superuser login, with the link Try the new Superdash! under the Login button](https://pocketone.dev/docs/superdash/opt-in.webp)
+
+### 2. Sign in
+
+Superdash's own sign-in form opens, at `/_/login`. Use the same email and password.
+
+![Superdash's sign-in form: email or username, and password](https://pocketone.dev/docs/superdash/sign-in.webp)
+
+### 3. You're in
+
+`/_/` now opens Superdash for you, in every browser. Other superusers keep the dashboard they chose.
+
+Links to PocketBase's dashboard, such as bookmarks and the ones in password reset emails, open the same thing in Superdash.
+You can [switch back](https://pocketone.dev/docs/superdash/switch-back) at any time.
+
+![Superdash's home page: what needs doing, the last day's requests, the collections and the newest records](https://pocketone.dev/docs/superdash/home.webp)
+
+### If you're already signed in
+
+**Try the new Superdash!** is also at the top of PocketBase's dashboard. Click it and Superdash opens, without signing in
+again.
+
+![PocketBase's dashboard showing the orders collection, with Try the new Superdash! in the bar at the top](https://pocketone.dev/docs/superdash/opt-in-signed-in.webp)
+
+## Ways to sign in
+
+- **Every way your accounts sign in works here:** password, one-time password, OAuth2, and MFA in two steps.
+- **For OAuth2**, register `{APP_URL}/api/oauth2-redirect` as the redirect URL with the provider.
+- **Forgotten password** emails a link to set a new one.
+- **You stay signed in** for as long as the collection's sign-in tokens last. Changing the password signs the account out.
+
+## Let your users in
+
+Superusers can always sign in. To let the accounts of another auth collection in, such as `staff`:
+
+1. Open **Collections**, then **staff**, then its **Sign-in** tab.
+2. Turn on **Superdash** and click **Save**.
+
+![The staff collection's Sign-in tab, with the Superdash switch on at the bottom](https://pocketone.dev/docs/superdash/let-in.webp)
+
+They can sign in at `/_/login` right away. They don't see the superusers' pages, only the ones you open to them:
+[Add your own pages](https://pocketone.dev/docs/superdash/your-pages) shows how. Turning the switch off signs them out.
+
+There's one form for everyone. Superdash tries the superusers first, then each collection in the order you let them in.
+
+### From a migration
+
+If a migration creates the collection, it can let its accounts in too, so a new copy of the app starts that way:
+
+```js
+app.save(staff)
+$kv.set('_superdash/sign-in', [staff.id])
+```
+
+The value has the ids of all the collections that may sign in.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/switch-back
+
+# Switch back to the classic superadmin
+
+## 1. Open the menu under your email
+
+It's at the bottom of Superdash's sidebar. Click **Go back to the old superadmin**.
+
+![Superdash with the account menu open: Light, Dark and Auto, Go back to the old superadmin, and Sign out](https://pocketone.dev/docs/superdash/switch-back.webp)
+
+## 2. You're back
+
+`/_/` now opens PocketBase's dashboard for you, in every browser. If it shows its login form, sign in with the same email
+and password.
+
+![PocketBase's dashboard showing the orders collection, with Try the new Superdash! in the bar at the top](https://pocketone.dev/docs/superdash/opt-in-signed-in.webp)
+
+This changes only your account. Other superusers keep the dashboard they chose, and
+[users you let in](https://pocketone.dev/docs/superdash/open#let-your-users-in) still sign in to Superdash at `/_/login`.
+
+To return to Superdash, click **Try the new Superdash!** at the top.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/records
+
+# Records
+
+**Collections** lists your app's collections. Pin the ones you use most with the button at the end of a row. System
+collections are folded below. Click a collection to see its records, newest first.
+
+![The orders collection: its records in a table, with a search box and tabs for the schema, rules and API](https://pocketone.dev/docs/superdash/records.webp)
+
+## Find records
+
+- **Type words** to search every field that isn't hidden.
+- **Type a filter** to be exact, such as `state = 'new' && total > 50`. It's the same syntax as in
+  [API rules](https://pocketone.dev/docs/api-rules), and fields are suggested as you type.
+- **Click a column's name** to sort by it, and choose which columns to show under **Columns**.
+- **The clock button** beside the search box has your recent searches.
+
+## Edit a record
+
+Click a record to open it. **New record** adds one.
+
+![An order open in a panel over the list, with an input for each field](https://pocketone.dev/docs/superdash/record.webp)
+
+Saving goes through your app's API, so validation and your hooks run. Cmd+S (Ctrl+S) saves and keeps the record open. If
+someone else changed the same field while you had it open, you're asked before theirs is replaced.
+
+- **Relations** are chosen from a list that opens under their search box.
+- **Rich text** has an editor.
+- **A place** (a geoPoint field) can be picked on a map.
+- **Changes you haven't saved** are kept in the browser, without passwords or files.
+
+The **…** menu duplicates, downloads or deletes the record. Dates are in UTC.
+
+## Several at once
+
+Tick records in the table to delete them or download them as JSON.
+
+## Accounts
+
+A record in an auth collection has more in its **…** menu: send the verification or password reset email, sign the account
+out everywhere, or make a token to sign in as it.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/collections
+
+# Collections and rules
+
+Each collection has tabs for its records, schema, rules and API. Auth collections also have **Sign-in**. **New
+collection**, on the Collections page, adds one.
+
+## Schema
+
+![The products collection's fields with their types and options, and its index](https://pocketone.dev/docs/superdash/schema.webp)
+
+- **Add field** lists the [types](https://pocketone.dev/docs/collections). Click a field to change it. Less common options are under **More
+  options**.
+- **Drag a field** by its handle to move it, then save the order.
+- **Renaming a field** also changes it in the collection's own rules, indexes and sign-in options. Before you save, you see
+  the other rules and view queries that will still have the old name.
+- **Deleting a field** deletes its data and the indexes on it.
+- **The … menu** renames, duplicates or deletes the collection, or deletes all its records.
+
+Each change is saved at once, and becomes a [migration](https://pocketone.dev/docs/migrations) when automigrate is on.
+
+## Rules
+
+The Rules tab says in words who can do what through the API. Click a line to change it.
+
+![The orders collection's rules, with List and search open: superusers only, anyone, or when a filter is true](https://pocketone.dev/docs/superdash/rules.webp)
+
+[API rules and filters](https://pocketone.dev/docs/api-rules) explains what a rule can use.
+
+## Sign-in
+
+An auth collection's Sign-in tab has a switch for each way to sign in, for multi-factor authentication, for the login
+alert, and to [let its accounts sign in to Superdash](https://pocketone.dev/docs/superdash/open#let-your-users-in).
+
+![The users collection's sign-in options: password on, OAuth2, one-time password and MFA off, login alert on](https://pocketone.dev/docs/superdash/sign-in-options.webp)
+
+- **Add provider** adds an OAuth2 provider, such as Google.
+- **Emails** has the text of each email the collection sends, and sends you one as a test.
+- **Tokens** has how long each kind of token lasts, and can end every token of a kind.
+
+## API
+
+The API tab shows how to call the collection: who may make each call, with code for JavaScript, Dart and curl.
+
+![The API tab for orders: the rule for listing them, and the JavaScript to do it](https://pocketone.dev/docs/superdash/api.webp)
+
+## Protect a live app
+
+**Hide collection controls**, in **Settings > General**, hides everything that changes, imports or exports collections, and
+asks you to unlock a record before you change it.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/database
+
+# Database tools
+
+## Overview
+
+A diagram of the collections, with a line from each relation to the collection it points to. **Rules** shows every
+collection's API rules in one table.
+
+![A diagram of a shop's collections: orders point to users and products, and products to categories](https://pocketone.dev/docs/superdash/diagram.webp)
+
+## Import and export
+
+**Export** downloads the collections you choose as JSON, without their records. **Import** takes such a file and shows every
+change before it's made. If a change would delete data, you have to tick that first.
+
+To copy the records too, make a [backup](https://pocketone.dev/docs/superdash/operations#backups).
+
+## SQL console
+
+Runs a query and shows the result, which you can download as CSV.
+
+![A query that counts the orders for each product, with its result below](https://pocketone.dev/docs/superdash/sql.webp)
+
+It asks before it runs a query that may change something. Your recent queries are kept.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/operations
+
+# Logs, backups and jobs
+
+## Logs
+
+![The logs of the last day: a chart of entries by hour, and the newest requests with their status and duration](https://pocketone.dev/docs/superdash/logs.webp)
+
+- **Search** with words, or with a filter such as `data.status >= 400`.
+- **Click a bar** in the chart to see only its time, or drag across several.
+- **Click an entry** for all its details.
+- **Log settings** says how long logs are kept.
+
+Requests by superusers are left out until you include them. Times are in UTC.
+
+## Backups
+
+A backup is a copy of all of the app's data in one file.
+
+![Two backups, with the time of the next automatic one above them](https://pocketone.dev/docs/superdash/backups.webp)
+
+- **New backup** makes one now. It goes on if you leave the page.
+- **Schedule and storage**, in the page's **…** menu, makes them automatically and can keep them in S3 storage.
+- **A backup's … menu** downloads, restores or deletes it. Restoring replaces all of the app's data and restarts it, so it
+  asks you to type the backup's name.
+
+If the app keeps its uploaded files in S3 storage, they aren't in the backup.
+
+## Scheduled jobs
+
+Every job, when it runs, and whether it's from your app, an extension or PocketBase.
+
+![Scheduled jobs: the app's own daily-sales, and PocketBase's cleanup jobs, each with a Run now button](https://pocketone.dev/docs/superdash/jobs.webp)
+
+**Run now** runs one outside its schedule. You add jobs in [hooks](https://pocketone.dev/docs/hooks).
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/settings
+
+# Settings
+
+**Settings**, at the bottom of the sidebar, has what you set up once.
+
+![Settings, General: the app's name and URL, the dashboard's color, and Hide collection controls](https://pocketone.dev/docs/superdash/settings.webp)
+
+| Page | What it has |
+|---|---|
+| **General** | The app's name and URL, the dashboard's accent color, and [Hide collection controls](https://pocketone.dev/docs/superdash/collections#protect-a-live-app) |
+| **Superusers** | Add and delete superusers, change their email or password, and sign them out everywhere |
+| **Sender and server** | Who the app's emails are from, the SMTP server that sends them, and a test email |
+| **Requests** | Rate limits, batch requests, the proxy headers the app trusts, and the IP addresses superusers can use |
+| **File storage** | Whether uploads are kept on the app's disk or in S3 storage |
+
+- **The app's URL** starts the links in its emails, so set it before you send any.
+- **Changing file storage** doesn't move the files you already have.
+- **Changing your own password** signs you out everywhere but in this browser.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/your-pages
+
+# Add your own pages
+
+Your app can have pages of its own in Superdash. Superdash draws the sidebar, the title and the sign-in, and you write what's
+inside. This one shows a shop's staff the orders they have to pack, and lets them mark each as sent.
+
+![A staff member's dashboard: the sidebar has only Home and Packing, and the page lists four orders, each with a Mark as sent button](https://pocketone.dev/docs/superdash/packing.webp)
+
+It uses an `orders` collection with the fields `number` (text), `total` (number) and `state` (`new`, `packed` or `sent`), and
+an auth collection called `staff`.
+
+## 1. Put it in the sidebar
+
+A folder in `pb_pages/_superdash/` is a set of pages, and its name is their address: this one is `/_/packing`.
+
+```ts
+// pb_pages/_superdash/packing/+superdash.ts
+export default {
+  menu: [{ heading: 'Packing', icon: 'package', tabs: [{ label: 'Orders to pack' }] }],
+  allow: (ctx) => ctx.auth.isSuperuser() || ctx.auth.collection().name === 'staff',
+} satisfies superdash.Options
+```
+
+`allow` says who may open the pages and see them in the sidebar. Without it, only superusers can. With it, superusers need
+to be allowed too.
+
+## 2. Load the orders
+
+```ts
+// pb_pages/_superdash/packing/index.ts
+export default {
+  load(ctx) {
+    const orders = ctx.pb().collection('orders')
+    return { orders: orders.getFullList({ filter: 'state != "sent"', sort: 'number' }) }
+  },
+  post(ctx) {
+    const id = ctx.req.event.request!.postFormValue('id')
+    ctx.pb().collection('orders').update(id, { state: 'sent' })
+    return ctx.res.redirect('/_/packing', { status: 303, flash: 'Marked as sent.' })
+  },
+} satisfies pages.Handlers
+```
+
+`ctx.pb()` acts as the person who is signed in, so the collection's API rules decide what they can read and change. `allow`
+opens the page and doesn't protect the data. Here, the list, view and update rules of `orders` have to let staff in:
+
+```
+@request.auth.collectionName = "staff"
+```
+
+## 3. Show them
+
+```html
+<!-- pb_pages/_superdash/packing/index.ets -->
+<% const ui = require('ui') -%>
+<%- ui.table({
+  columns: [
+    'Order',
+    { label: 'Total', numeric: true },
+    'State',
+    { label: 'Done', end: true },
+  ],
+  rows: data.orders.map((o) => [
+    o.number,
+    '$' + o.total,
+    ui.badge(o.state, 'info'),
+    ui.form(
+      { method: 'post' },
+      ui.button({ label: 'Mark as sent', name: 'id', value: o.id }),
+    ),
+  ]),
+  empty: 'Every order has been sent.',
+}) %>
+```
+
+`require('ui')` has the dashboard's own buttons, inputs, tables and the rest. Open `/_/kit` as a superuser to see each one
+with its code.
+
+## 4. Let staff sign in
+
+Open the `staff` collection, go to its **Sign-in** tab, turn on **Superdash** and save. Staff sign in at `/_/login` and see
+only Home and Packing.
+
+## More
+
+- [The Superdash reference](https://pocketone.dev/docs/extensions/superdash#add-your-own-pages) has everything a page can do: tabs, titles, links back, and
+  replacing one of Superdash's own pages.
+- [Pages](https://pocketone.dev/docs/pages) explains the files: loading data, templates and forms.
+- A coding agent can write these for you with the `pocketone-superdash` [skill](https://pocketone.dev/docs/agents).
 
 
 ---
