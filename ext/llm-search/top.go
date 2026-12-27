@@ -4,7 +4,7 @@ package llmsearch
 
 // topRows is the n rows of a row-major matrix, as wide as q, with the highest dot product with q: their numbers and
 // scores, best first, the earlier row first when equal. skip is empty, or has a nonzero byte for each row to leave
-// out. blood/rank.blood is the same in Blood, for builds with -tags blood.
+// out. blood/rank/rank.blood is the same in Blood, for builds with -tags blood.
 func topRows(rows, q []float32, skip []byte, n int) ([]uint32, []float32) {
 	if len(q) == 0 || n <= 0 {
 		return nil, nil

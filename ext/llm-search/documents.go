@@ -94,7 +94,10 @@ func (s *service) addDoc(b, src *core.Record, in docIn, o addOpts) (*core.Record
 	if kind == "" {
 		kind = kindOf(name)
 	}
-	pieces := split(kind, in.text)
+	pieces, err := split(kind, in.text)
+	if err != nil {
+		return nil, false, err
+	}
 	hashes := make([]string, len(pieces))
 	for i, p := range pieces {
 		hashes[i] = sha(embedText(p))

@@ -5,8 +5,8 @@ package llmsearch
 /*
 #cgo noescape vecrank
 #cgo nocallback vecrank
-#cgo LDFLAGS: ${SRCDIR}/blood/libvecrank.a -lm
-#include "blood/vecrank.h"
+#cgo LDFLAGS: ${SRCDIR}/blood/rank/libvecrank.a -lm
+#include "blood/rank/vecrank.h"
 
 // One C call, so the trap is read on the thread that ran it.
 static int64_t vecrank(const float *rows, size_t rows_len, const float *q, size_t q_len, const uint8_t *skip,
@@ -23,7 +23,7 @@ import (
 	"unsafe"
 )
 
-// topRows is top.go's, in Blood (blood/rank.blood).
+// topRows is top.go's, in Blood (blood/rank/rank.blood).
 func topRows(rows, q []float32, skip []byte, n int) ([]uint32, []float32) {
 	if len(q) == 0 || n <= 0 {
 		return nil, nil
