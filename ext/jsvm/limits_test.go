@@ -134,6 +134,10 @@ func TestCopiesAreCounted(t *testing.T) {
 		if (!got.every((n) => n === b.length)) throw new Error(String(got.find((n) => n !== b.length)))
 		fs.closeSync(fd)
 	})()`)
+	// a zlib write that was still running at the GC above kept its stream: collect until nothing is left
+	for end := time.Now().Add(10 * time.Second); goMB(vm) > 1 && time.Now().Before(end); vm.GC() {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if n := goMB(vm); n > 1 {
 		t.Errorf("%d MB still counted", n)
 	}
