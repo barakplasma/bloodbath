@@ -14,6 +14,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	trafficv1 "pocketone.dev/ext/contracts/edge/traffic/v1"
 	resolvev1 "pocketone.dev/ext/contracts/instance/resolve/v1"
 	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 	"pocketone.dev/ext/extkit"
@@ -50,7 +51,7 @@ func (s *Server) Contracts() extkit.Contracts {
 	if !s.on() {
 		return extkit.Contracts{}
 	}
-	return extkit.Contracts{Implements: extkit.IDs("instance.watch/v1"), Requires: extkit.IDs("instance.resolve/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("instance.watch/v1", "edge.traffic/v1"), Requires: extkit.IDs("instance.resolve/v1")}
 }
 
 func (s *Server) on() bool {
@@ -61,7 +62,7 @@ func (s *Server) on() bool {
 	return fc.Serve
 }
 
-// Register implements [extkit.Extension]: it provides instance.watch/v1 and follows the app's record writes.
+// Register implements [extkit.Extension]: it provides instance.watch/v1 and edge.traffic/v1, and follows the app's record writes.
 func (s *Server) Register(app core.App, _ extkit.Config) error {
 	if !s.on() {
 		return nil
@@ -72,6 +73,7 @@ func (s *Server) Register(app core.App, _ extkit.Config) error {
 	}
 	w := newWatchServer(app, log, s.Shards)
 	watchv1.Contract.Provide(app, w)
+	trafficv1.Contract.Provide(app, newTraffic(app, w.stop))
 	written := func(e *core.RecordEvent) error {
 		w.written(e.Record)
 		return e.Next()

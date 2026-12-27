@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- The fleet's traffic ([edge.traffic/v1](../contracts/edge/traffic/v1/README.md)): each edge reports how many requests entered it, its errors, and its busiest hosts, IP addresses and countries, and sends a sample of its requests while someone watches. Upgrade the mothership first: an edge that can't report logs one warning and works as before.
+
 ### Fixed
 
 - After its stream to the mothership reconnects, an edge asks again for the instances it was serving, until each is answered. Before, a power-off, a suspension or a changed setting didn't reach a running app until a request named one of its hostnames. An instance first served while the stream was down is followed too.

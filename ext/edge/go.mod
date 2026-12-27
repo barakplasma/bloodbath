@@ -6,6 +6,7 @@ replace pocketone.dev/ext/multisite => ../multisite
 
 require (
 	gopkg.in/yaml.v3 v3.0.1
+	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000
 )
@@ -44,7 +45,6 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000 // indirect
 )
 
 replace (

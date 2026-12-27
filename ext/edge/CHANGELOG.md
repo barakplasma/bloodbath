@@ -6,6 +6,14 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- `edge.Traffic` counts and samples the requests that enter an edge (Go). [Mothership](../mothership/README.md)'s client uses it and reports them.
+
+### Fixed
+
+- `edge.WithMark` on a context that has a Mark returns that Mark. Two wrappers around the same request, such as Server-Timing and the traffic counts, used to hide the forward from the outer one.
+
 ## 0.0.3 (2026-12-20)
 
 ### Fixed

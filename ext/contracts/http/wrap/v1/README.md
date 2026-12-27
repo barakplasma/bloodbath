@@ -34,6 +34,7 @@ wrapv1.Contract.ProvideIn(h.Scope, myWrapper)
 
 | Extension | |
 |---|---|
+| [mothership](../../../../../ext/mothership/README.md) | provides |
 | [servertiming](../../../../../ext/servertiming/README.md) | provides |
 
 <!-- /contracts:index -->

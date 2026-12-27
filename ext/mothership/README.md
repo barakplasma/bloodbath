@@ -21,7 +21,8 @@ an [edge](../edge/README.md) runs without a mothership, and a mothership without
 Both sides are built into `pocketone`; `pocketone.yaml`'s `mothership` section picks one.
 
 - **The mothership** is a single app with `serve: true`. It keeps the `edges` and `instances` collections (`Schema`)
-  and serves [instance.watch/v1](../contracts/instance/watch/v1/README.md) to the edges (`Server`).
+  and serves [instance.watch/v1](../contracts/instance/watch/v1/README.md) to the edges and
+  [edge.traffic/v1](../contracts/edge/traffic/v1/README.md) (`Server`).
 - **An edge** is a multisite host with `url` and `self`. It takes its instances from the mothership
   ([instance.source/v1](../contracts/instance/source/v1/README.md) and
   [instance.lookup/v1](../contracts/instance/lookup/v1/README.md)) and the other edges from it.
@@ -83,6 +84,7 @@ has answers 404, and the edge hears when one takes it.
 | [Edge](../edge/README.md) | The client is also an edge source: where the other edges are, so requests for their instances are forwarded. It combines with a fixed `edges` list. |
 | [Cache](../cache/README.md) | The client keeps answers in the host's bucket `mothership.hosts` (required). |
 | [Docker](../docker/README.md) and [Pocker](../pocker/README.md) | Run the instances this edge owns, with the version, secrets, limits and extension settings from each record. |
+| [Fleet Map](../fleet-map/README.md) | A page in the mothership's dashboard with the edges on a map and their requests as they happen. |
 | [Tenants](../tenants/README.md) (planned) | Adds owners and accounts by wrapping instance.resolve/v1. |
 
 ### Building on Mothership
@@ -114,6 +116,8 @@ follows one; `examples/pocketone/mothership_test.go` runs a mothership and two e
 - **Reconnect.** A new stream is a new generation: the cache key carries it, so everything from before is ignored
   (and cleared). A mothership restart drops every stream, and every edge starts over. The edge asks again at once for
   the instances it was serving, so a running app hears what changed meanwhile without a request for it.
+- **Traffic.** Each edge counts the requests that enter it and reports every 10 seconds. The mothership keeps the last
+  report in memory. While someone follows the stream, its answers say so and the edges send a sample every second.
 
 Edges log in as superusers today, so the edge names itself on the stream; a per-edge credential will carry it instead.
 

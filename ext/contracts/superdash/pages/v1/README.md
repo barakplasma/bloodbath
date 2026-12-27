@@ -67,6 +67,7 @@ export default {
 | [billing](../../../../../ext/billing/README.md) | provides |
 | [bulkmail](../../../../../ext/bulkmail/README.md) | provides |
 | [creem](../../../../../ext/creem/README.md) | provides |
+| [fleet-map](../../../../../ext/fleet-map/README.md) | provides |
 | [litestream](../../../../../ext/litestream/README.md) | provides |
 | [llm](../../../../../ext/llm/README.md) | provides |
 | [llm-search](../../../../../ext/llm-search/README.md) | provides |

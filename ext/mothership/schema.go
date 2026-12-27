@@ -3,7 +3,8 @@
 //
 // Two extensions, used together in the stock binary and apart by a control plane with its own collections:
 //
-//   - [Server] provides instance.watch/v1: the edges' streams, their watches, and the record hooks that send changes.
+//   - [Server] provides instance.watch/v1 (the edges' streams, their watches, and the record hooks that send changes)
+//     and edge.traffic/v1 (what the edges serve).
 //   - [Schema] keeps the `edges` and `instances` collections and provides the default instance.resolve/v1 over them.
 //
 // Edges follow it with the [client] package. One operator, no users: owners, accounts and plans are an extension

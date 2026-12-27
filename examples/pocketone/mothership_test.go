@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	trafficv1 "pocketone.dev/ext/contracts/edge/traffic/v1"
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/modetest"
 )
 
@@ -92,6 +94,8 @@ mothership:
 		t.Fatalf("e1 never opened a stream:\n%s", modetest.Tail(edges["e1"].p.log.String(), 40))
 	}
 
+	checkTraffic(t, msAddr, token, edges["e1"].addr)
+
 	// a name that didn't exist reaches both edges once an instance takes it (watched as "no such host")
 	var g map[string]any
 	mustAPI(t, msAddr, token, "POST", "/api/collections/instances/records", map[string]any{"name": "nope", "edge": edgeRec["e2"], "power": true}, &g)
@@ -127,6 +131,55 @@ mothership:
 	for _, id := range []string{"e1", "e2"} {
 		waitGet(t, edges[id].p, edges[id].addr, "alpha.localhost", "/api/health", 200)
 	}
+}
+
+// checkTraffic follows edge.traffic/v1 while requests for beta (e2's) enter at e1: e1's samples say e2 served them, e1's
+// counts name the host, and e2, which they were forwarded to, never counts them.
+func checkTraffic(t *testing.T, msAddr, token, e1 string) {
+	t.Helper()
+	c := trafficv1.NewClient("http://"+msAddr, token, &http.Client{Transport: &http.Transport{}})
+	list, err := c.Edges(t.Context(), extkit.Auth{})
+	if err != nil || len(list.Edges) != 2 || list.Edges[0].Name != "e1" || list.Edges[1].Name != "e2" {
+		t.Fatalf("edges: %+v %v", list, err)
+	}
+	st, err := c.Stream(t.Context(), extkit.Auth{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	start := time.Now()
+	var sampled, counted, other bool
+	modetest.WaitFor(t, "samples and counts", 45*time.Second, func() (bool, string) {
+		get(e1, "beta.localhost", "/api/health") // e1 samples once a report's answer says someone watches
+		for _, entry := range st.Poll() {
+			b, _ := json.Marshal(entry)
+			var ev trafficv1.Event
+			if err := json.Unmarshal(b, &ev); err != nil {
+				t.Fatalf("%s: %v", b, err)
+			}
+			if ev.Sample != nil && ev.Sample.Edge == "e1" && ev.Sample.ServedBy["e2"] > 0 {
+				for _, r := range ev.Sample.Requests {
+					sampled = sampled || r.ServedBy == "e2" && r.Status == 200
+				}
+			}
+			if ev.Counts == nil || ev.Counts.Since.Before(start) {
+				continue // from before: the requests above entered at both edges
+			}
+			beta := false
+			for _, h := range ev.Counts.Hosts {
+				beta = beta || h.Value == "beta.localhost"
+			}
+			if ev.Counts.Edge == "e1" {
+				counted = counted || beta
+			} else {
+				other = true
+				if beta {
+					t.Fatalf("e2 counted requests that entered at e1: %+v", ev.Counts.Hosts)
+				}
+			}
+		}
+		return sampled && counted && other, fmt.Sprintf("sampled %v, e1 counted %v, e2 reported %v", sampled, counted, other)
+	})
 }
 
 // ---------------------------------------------------------------------------------------------------------------

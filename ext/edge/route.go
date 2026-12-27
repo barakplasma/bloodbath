@@ -346,8 +346,12 @@ type Mark struct {
 
 type markKey struct{}
 
-// WithMark returns a context that records forwarding attempts (read it back with [MarkFrom] after serving).
+// WithMark returns a context that records forwarding attempts (read it back with [MarkFrom] after serving). A context
+// that has a Mark keeps it, so every handler around the request reads the same one.
 func WithMark(ctx context.Context) (context.Context, *Mark) {
+	if m := MarkFrom(ctx); m != nil {
+		return ctx, m
+	}
 	m := &Mark{}
 	return context.WithValue(ctx, markKey{}, m), m
 }

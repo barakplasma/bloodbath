@@ -35,6 +35,7 @@ import (
 	"time"
 
 	cachev1 "pocketone.dev/ext/contracts/cache/v1"
+	wrapv1 "pocketone.dev/ext/contracts/http/wrap/v1"
 	lookupv1 "pocketone.dev/ext/contracts/instance/lookup/v1"
 	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
@@ -60,6 +61,9 @@ type Config struct {
 	// Heartbeat is how often this edge marks its record online (PATCH edges/<id>: the default schema's); default
 	// 15s, negative = never (a control plane with its own heartbeat).
 	Heartbeat time.Duration
+	// ForwardedByHeader marks a request another edge forwarded, which was counted there: the edge router's
+	// RouterConfig.ForwardedByHeader, when it sets one (default "X-Edge-Forwarded-By").
+	ForwardedByHeader string
 	// MaxHosts caps the hostnames kept in the cache bucket (default 50000; the cache section may override it).
 	MaxHosts int
 	// HelloWait is how long Snapshot waits for the first stream (default 10s); after that the host starts with an
@@ -81,6 +85,8 @@ type Client struct {
 	cfg Config
 	log *slog.Logger
 	hc  *http.Client
+
+	traffic *edge.Traffic // what the host serves (edge.traffic/v1)
 
 	scope   *extkit.Scope // the host's, for cache/v1
 	itemsMu sync.Mutex
@@ -163,7 +169,9 @@ func New(cfg Config) *Client {
 		cfg.StreamIdle = 60 * time.Second
 	}
 	cfg.URL = strings.TrimRight(cfg.URL, "/")
-	return &Client{cfg: cfg, log: log, hc: hc, pending: map[string]*ask{}, byID: map[string]map[string]bool{},
+	traffic := edge.NewTraffic(cfg.Self)
+	traffic.ForwardedByHeader = cfg.ForwardedByHeader
+	return &Client{cfg: cfg, log: log, hc: hc, traffic: traffic, pending: map[string]*ask{}, byID: map[string]map[string]bool{},
 		followRetry: time.Second, served: map[string]instancetypesv1.Instance{}, early: map[string]instancetypesv1.Change{},
 		hello: make(chan struct{}), out: make(chan instancetypesv1.Change, 1024)}
 }
@@ -191,14 +199,18 @@ func (c *Client) Name() string { return "mothership" }
 
 // Contracts implements extkit.Declarer.
 func (c *Client) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("instance.source/v1", "instance.lookup/v1"), Requires: extkit.IDs("cache/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("instance.source/v1", "instance.lookup/v1", "http.wrap/v1"), Requires: extkit.IDs("cache/v1")}
 }
 
-// RegisterHost makes the client the host's instance.source/v1 and instance.lookup/v1.
+// RegisterHost makes the client the host's instance.source/v1 and instance.lookup/v1. It also counts what the host
+// serves (http.wrap/v1) and reports it to the mothership (edge.traffic/v1).
 func (c *Client) RegisterHost(h *multisite.Host) error {
 	c.scope = h.Scope
 	sourcev1.Contract.ProvideIn(h.Scope, c)
 	lookupv1.Contract.ProvideIn(h.Scope, c)
+	c.traffic.ClientIP = clientIP(h)
+	wrapv1.Contract.ProvideIn(h.Scope, c.traffic)
+	h.Background = append(h.Background, c.reportTraffic)
 	return nil
 }
 
@@ -946,12 +958,17 @@ func (c *Client) resetToken() {
 
 // call sends an instance.watch/v1 operation (logging in again once on 401).
 func (c *Client) call(ctx context.Context, op string, in, out any) error {
+	return c.callAs(ctx, watchv1.W.Client, op, in, out)
+}
+
+// callAs is call for any wire contract: client is its W.Client.
+func (c *Client) callAs(ctx context.Context, client func(url, token string, hc *http.Client) *extkit.Caller, op string, in, out any) error {
 	for attempt := 0; ; attempt++ {
 		token, err := c.auth(ctx)
 		if err != nil {
 			return err
 		}
-		err = watchv1.W.Client(c.cfg.URL, token, c.hc).Call(ctx, http.MethodPost, op, in, out)
+		err = client(c.cfg.URL, token, c.hc).Call(ctx, http.MethodPost, op, in, out)
 		var ce *extkit.Error
 		if errors.As(err, &ce) && ce.Status == http.StatusUnauthorized && attempt == 0 {
 			c.resetToken()
