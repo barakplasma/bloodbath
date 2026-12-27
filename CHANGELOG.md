@@ -71,7 +71,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Added
 
-- **Files.** Superusers can look at the app's folder on the server from both dashboards: list folders, read code and logs as text, and download files, or folders as a ZIP. It's read-only, and `pb_data` shows names and sizes. The same is there as `pocketone remote files` and as MCP tools ([Files](ext/files/README.md)). `files: {enabled: false}` turns it off.
+- **Files.** Superusers can look at the app's folder on the server from both dashboards: list folders, read code and logs as text, and download files, or folders as a ZIP. It's read-only, and `pb_data` shows names and sizes. `pocketone remote files` and the MCP tools do the same ([Files](ext/files/README.md)). `files: {enabled: false}` turns it off.
 - **`pocketone remote` commands that download a file save it.** It goes to the current folder under the name the app gives it, or where `--output` (`-o`) says; `-o -` writes it to standard output.
 - **Go: `extkit.RawOut` has `Name` and `Size`,** for a contract operation that answers with a file to download.
 - [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions. To let your app's own users sign in to it at `/_/login`, turn on **Superdash** on their collection's Sign-in tab. `superdash: {enabled: false}` turns it off.

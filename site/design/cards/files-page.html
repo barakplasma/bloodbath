@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- The Files page's list of folders, and the joey taking the ticked one out of it as a folder -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const folder = (s, c) => `<g transform="scale(${s})"><path d="M0 8 Q0 0 8 0 H34 L44 12 H92 Q100 12 100 20 V70 Q100 78 92 78 H8 Q0 78 0 70 Z" fill="${c}"/><path d="M0 28 H100 V70 Q100 78 92 78 H8 Q0 78 0 70 Z" fill="#fff" fill-opacity="0.22"/></g>`
+  const row = (y, name, on) => `${on ? `<rect x="2" y="${y - 46}" width="556" height="72" fill="#3a4080"/>` : ''}
+    ${at(32, y - 32, 1, folder(0.5, on ? '#ffd25a' : '#8d93ab'))}
+    ${text(104, y + 2, 34, on ? '#fff' : '#c3c9dd', 'mono', name, 'start')}`
+  const list = win(560, 400, '#2b2f4e', '#14172b', `
+    ${row(116, 'logs')}${row(190, 'pb_hooks', true)}${row(264, 'pb_migrations')}${row(338, 'pb_public')}`)
+  scene(`<rect width="1200" height="630" fill="#1f2148"/><circle cx="880" cy="320" r="420" fill="url(#glow)"/>
+    ${at(60, 112, 1, list)}
+    ${at(700, 70, 1, JOEY + POCKET.replace(/<path d="M228.*/, ''))}
+    <path d="M628 292 C676 300 716 330 800 366" fill="none" stroke="#ffd25a" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 20"/>
+    ${at(831, 296, 1, folder(2.5, '#f0a93b'))}
+    ${text(956, 440, 40, '#1b1f2e', 'mono', 'pb_hooks')}
+    ${at(700, 84, 1, paw(140) + paw(372))}`)
+</script>
+</body>

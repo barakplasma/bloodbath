@@ -3,7 +3,7 @@ owners: ["@benallfree"]
 version: 0.0.1
 title: "Files"
 group: binary
-summary: "Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. Read-only."
+summary: "Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. It never changes a file."
 ---
 
 # Files
@@ -19,7 +19,7 @@ It provides the [files/v1](../contracts/files/v1/README.md) contract. Its pages 
 ## Install
 
 It's built into `pocketone` and on in every app: a member of the [standard set](../standard/README.md), so a Go build
-made with `standard.New()` has it too. On its own:
+made with `standard.New()` has it too. To add it to a build without the standard set:
 
 ```go
 extkit.Setup(app, []extkit.Extension{files.New()}, nil, nil)
@@ -43,13 +43,13 @@ On a multisite host that doesn't reach the instances: an instance sets `extensio
 
 [files/v1](../contracts/files/v1/README.md) has the operations and their limits.
 
-### Who
+### Access
 
 Superusers, and API tokens a superuser owns that hold `files:read`. Giving the scope to another account in **Settings >
 Access** doesn't let it in. A download link needs no sign-in: it works once, for five minutes, only while the superuser
 who made it is still one with the same password, and only from the addresses in **Superuser IPs** if the app has that list.
 
-### What
+### Which files
 
 The app's folder is the one [instance.fs/v1](../contracts/instance/fs/v1/README.md) names, or the one the data folder is
 in. In it:
@@ -63,7 +63,7 @@ in. In it:
 Upper and lower case count as the same in these names. A copy of a database or a secret under an ordinary name, such as
 `pb_public/copy.db`, is an ordinary file, as it is to the web server. So is a hard link to an uploaded file.
 
-### How
+### Reading and sending
 
 - Files are opened through Go's `os.Root`, one folder at a time. Symbolic links aren't followed. Named pipes, sockets and
   devices aren't opened.

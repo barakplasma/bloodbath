@@ -24,7 +24,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`cli.commands/v1`](cli/commands/v1/README.md) | internal | The pocketone command tree: every contract operation as a command by default; extensions replace or add commands. | api-tokens, deploy, desktop, litestream, oauth-server, pages, remotes, templates |  |  | @benallfree |
 | [`deploy/v1`](deploy/v1/README.md) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
 | [`edge.traffic/v1`](edge/traffic/v1/README.md) | wire | The requests a fleet's edges serve: each edge's latest counts, and a live sample of its requests while someone is watching. | mothership | fleet-map |  | @benallfree |
-| [`files/v1`](files/v1/README.md) | wire | An app's superusers list, read and download the files in its folder on the server. Read-only. | files (default) |  |  | @benallfree |
+| [`files/v1`](files/v1/README.md) | wire | An app's superusers list, read and download the files in its folder on the server. It never changes a file. | files (default) |  |  | @benallfree |
 | [`gate/v1`](gate/v1/README.md) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
 | [`http.wrap/v1`](http/wrap/v1/README.md) | internal | Middleware around everything a multisite host serves, nested in order. | mothership, servertiming |  |  | @benallfree |
 | [`instance.fs/v1`](instance/fs/v1/README.md) | internal | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy | files | @benallfree |

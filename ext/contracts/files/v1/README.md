@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-summary: "An app's superusers list, read and download the files in its folder on the server. Read-only."
+summary: "An app's superusers list, read and download the files in its folder on the server. It never changes a file."
 ---
 
 # files/v1

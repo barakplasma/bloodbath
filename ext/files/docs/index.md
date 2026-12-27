@@ -8,7 +8,7 @@ section: Deploy and run
 # Files
 
 Superusers can look at the app's folder on the server: list its folders, read its code and logs, and download them.
-Nothing can be changed there. To change files, use [`pocketone deploy`](/docs/deploy).
+The page never changes a file. To change files, use [`pocketone deploy`](/docs/deploy).
 
 ## In the dashboard
 
@@ -25,7 +25,7 @@ The download button on a row downloads that file, or that folder as a ZIP. To do
 
 ![Files in Superdash with pb_hooks and pb_public ticked, and a Download button under the list](download.webp)
 
-## What's there
+## What each folder allows
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ The download button on a row downloads that file, or that folder as a ZIP. To do
 Anything else in the app's folder isn't listed. Symbolic links are listed and never followed. A ZIP leaves out what
 can't be opened, and holds up to 1 GB and 50,000 files.
 
-`pb_data` looks like this:
+This is `pb_data` in Superdash:
 
 ![The pb_data folder in Superdash: the names, sizes and dates of its files, and a note that they can't be opened or downloaded](data-folder.webp)
 
