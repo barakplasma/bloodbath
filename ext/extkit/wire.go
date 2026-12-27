@@ -587,7 +587,8 @@ var (
 
 // UI gives the contract a dashboard screen (an admin extension: main.js and friends in fsys), shown on every app that
 // provides the contract, whichever extension provides it. The screen calls the contract's API, so it works the same
-// for every provider. Call it where the contract is declared.
+// for every provider. Call it where the contract is declared. It's for what draws many extensions' data, as settings/v1
+// does; a feature's own screens go in its extension.
 func (c *Contract[T]) UI(name string, fsys fs.FS) *Contract[T] {
 	uisMu.Lock()
 	uis[c.id] = core.UIExtension{Name: name, FS: fsys}

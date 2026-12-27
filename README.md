@@ -121,7 +121,7 @@ listed in its README, and all are MIT.
 
 | Extension | Description |
 |---|---|
-| **[Fleet Map](ext/fleet-map/README.md)** | A live map in Superdash of a fleet's edges and the requests they serve. |
+| **[Fleet Map](ext/fleet-map/README.md)** | A live map, in both dashboards, of a fleet's edges and the requests they serve. |
 
 **Services for your instances**
 

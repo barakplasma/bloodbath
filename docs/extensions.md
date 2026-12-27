@@ -237,8 +237,8 @@ extension's.
 
 Settings an app's superusers change go through the [settings/v1](../ext/contracts/settings/v1/README.md) contract. You
 register a section with its fields, and the HTTP API and MCP read, change and test it. You write no route.
-[Superdash](../ext/superdash/README.md) draws the form from the fields, on a page you add with two short files
-([Dashboard pages](#dashboard-pages)).
+PocketBase's dashboard draws the form from the fields, at Settings > Extensions. Superdash draws it on a page you add with
+two short files ([Dashboard pages](#dashboard-pages)).
 
 This is a whole extension with settings, `signupalert.go`. It posts to a webhook when someone signs up:
 
@@ -249,9 +249,11 @@ package signupalert
 import (
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"strings"
@@ -278,6 +280,9 @@ type Settings struct {
 
 // Section is `signup-alert:` in pocketone.yaml.
 var Section = extkit.NewSection(Name, Settings{}, "Posts to a webhook when someone signs up.")
+
+//go:embed ui
+var uiFiles embed.FS
 
 // Extension posts to a webhook when someone signs up.
 type Extension struct{}
@@ -318,6 +323,11 @@ func (*Extension) Register(app core.App, cfg extkit.Config) error {
 			}
 		})
 		return e.Next()
+	})
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		ui, _ := fs.Sub(uiFiles, "ui")
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
+		return se.Next()
 	})
 	return nil
 }
@@ -446,6 +456,18 @@ func post(ctx context.Context, s Settings, user string) error {
 }
 ```
 
+Its `ui/main.js` adds to the form's page in Settings → Extensions:
+
+```js
+// Shows what the webhook receives, under the Signup alert form.
+document.addEventListener("mount:settingsSection:signup-alert", (e) => {
+    e.detail.append(
+        t.p({ className: "txt-hint m-t-sm" }, "Each alert is a POST with this body:"),
+        t.pre({}, t.code({}, '{"event": "signup", "user": "<the new user\'s id>"}')),
+    );
+});
+```
+
 To run it, from a checkout of the repository:
 
 ```bash
@@ -519,14 +541,47 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 ```
 
 `settingsv1.PageOf("billing")` is for another extension's settings, for something they depend on. `Copy` adds a value to
-copy: Billing gives each processor its webhook URL that way. The text is plain, a sentence or two. Superdash doesn't
-show these lines yet.
+copy: Billing gives each processor its webhook URL that way. The text is plain, a sentence or two.
 
 ## Dashboard pages
 
-An extension's pages in the dashboard, [Superdash](../ext/superdash/README.md), are a folder of
-[Pages](../ext/pages/README.md) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its `+superdash.ts` gives the
-pages an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
+People choose between PocketBase's dashboard and [Superdash](../ext/superdash/README.md), so an extension with a screen
+has it in both. `go run ./.github/extensions check` fails when one is missing.
+
+- **Settings need only half of that.** PocketBase's dashboard draws the form of the
+  [settings/v1](../ext/contracts/settings/v1/README.md) fields at Settings > Extensions, and
+  `window.pocketone.settingsPages["<name>"]` draws more under it. Superdash needs the two short files below.
+- **Keep the work in Go**, behind your contract's operations or JS API. Both screens call those, so each is only what's
+  shown.
+- **Link to an extension's settings** as `#/settings/extensions/<name>`, such as in a contract's `SetupURL`. Superdash's
+  `ui.link` and `ui.button` open the extension's first tab in Settings for it.
+
+### In PocketBase's dashboard
+
+A `ui/` folder with a `main.js` is added in `OnServe`:
+
+```go
+//go:embed ui
+var uiFiles embed.FS
+
+files, _ := fs.Sub(uiFiles, "ui")
+se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: files})
+```
+
+`main.js` uses what PocketBase's dashboard has: `t` to make elements, `store` for state, `app.routes.superuserOnly("#/reports", ...)`
+for a screen and `app.store.headerLinks` for its link.
+
+The screens go in the extension that has the feature, in `ui/` and `superdash/`, never in a contract's package. The one
+exception is the form that [settings/v1](../ext/contracts/settings/v1/README.md) draws for every extension with settings fields.
+
+Use only what PocketBase gives an extension for this. Don't add server routes under `/_/`, replace the dashboard's own
+functions, or change its screens. The check fails when a script in `ext/` changes a PocketBase screen, apart from
+Superdash's and the settings contract's.
+
+### In Superdash
+
+The pages are a folder of [Pages](../ext/pages/README.md) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its
+`+superdash.ts` gives them an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
 [superdash.pages/v1](../ext/contracts/superdash/pages/v1/README.md):
 
 ```go
@@ -541,10 +596,6 @@ Superdash finds the pages when the app starts, so nothing else lists yours. Decl
 
 - **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
 - **What's set up once goes in Settings**: `heading: 'Settings'` with `group: 'Mail'`, or another group.
-- **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
-- **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Extension pages go in Superdash, and
-  `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one
-  exception is Superdash's own link back to it.
 
 ## Host extensions
 
@@ -654,7 +705,8 @@ ext/<name>/
   conformance_test.go  the shared extension test (below)
   modes_test.go     the feature on the real binary, in every mode it runs in (below)
   example/main.go   a minimal program that builds cleanly and shows the feature
-  superdash.go      optional: provides superdash/, its pages in the dashboard (see Dashboard pages)
+  ui/main.js        optional: its screens in PocketBase's dashboard (see Dashboard pages)
+  superdash.go      optional: provides superdash/, the same screens in Superdash
   docs/             optional: end-user docs (tutorials, guides), as pages (below)
   blog/             optional: posts for the pocketone.dev blog
 ```

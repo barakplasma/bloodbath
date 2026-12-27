@@ -111,21 +111,21 @@
     },
     {
       "file": "ext/llm/docs/guides/usage.webp",
-      "shows": "AI → Usage in Superdash over the last 30 days: spent, calls and tokens, a bar for each day, totals by model and the latest calls",
+      "shows": "AI → Usage over the last 30 days: spent, calls and tokens, a bar for each day and totals by model",
       "pages": [
         "/docs/ai/guides/spend"
       ],
-      "feature": "dashboard: AI → Usage (ext/llm/superdash)",
-      "retake": "an app with ext/superdash, AI → Usage, 30 days, with a month of sample calls to a dozen models in _llm_calls (cost in millionths of a dollar), 1280x1080 at scale 2"
+      "feature": "dashboard: AI → Usage (ext/llm/ui)",
+      "retake": "PocketBase's dashboard, AI → Usage, last 30 days, with a month of sample calls to a dozen models in _llm_calls (cost in millionths of a dollar), 1280x1080 at scale 2"
     },
     {
       "file": "ext/llm/docs/guides/limits-settings.webp",
-      "shows": "Settings → AI → Limits in Superdash, with four limits grouped by who they're for",
+      "shows": "AI → Limits, with four limits grouped by who they're for",
       "pages": [
         "/docs/ai/guides/limits"
       ],
-      "feature": "dashboard: Settings → AI → Limits (ext/llm/superdash)",
-      "retake": "an app with ext/superdash, Settings → AI → Limits, with four limits set, 1280x740 at scale 2"
+      "feature": "dashboard: AI → Limits (ext/llm/ui)",
+      "retake": "PocketBase's dashboard, AI → Limits, with four limits set, 1280x740 at scale 2"
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.webp",
