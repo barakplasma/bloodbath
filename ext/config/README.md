@@ -38,9 +38,10 @@ shows the full wiring: every `app` key as a flag default, and the `server` keys 
 
 ### Where the files are
 
-- `pocketone.yaml` is looked for in the working directory, then next to the executable. `--config <path>` picks
+- `pocketone.yaml` is looked for in the app's folder, then next to the executable. The app's folder is the working
+  directory, or the folder above it that has the app ([Remotes](../remotes/docs/index.md#from-your-terminal)). `--config <path>` picks
   another file.
-- The `.env` is looked for beside the config file (or in the working directory when there is no config file).
+- The `.env` is looked for beside the config file (or in the app's folder when there is no config file).
   `--env-file <path>` picks another one.
 - Relative paths in the file are relative to the file's folder, so it works from any working directory.
 

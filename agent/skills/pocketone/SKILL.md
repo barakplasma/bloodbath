@@ -139,7 +139,8 @@ pocketone logs --remote -n 200
 ```
 
 - `deploy`, `dev`, `pull` and a bare `--remote` use the default remote, else the only one, else the one called
-  `default`. A URL works instead of a name. Without `--remote`, other commands run on the app in this folder.
+  `default`. A URL works instead of a name. Without `--remote`, other commands run on the app in this folder,
+  or on the app this folder is inside.
 - With `--remote`, commands that delete data or can't be taken back (`litestream restore`, `bulkmail start`, `llm search
   delete`) ask first, and without a terminal they stop. Pass `--yes` only when the user asked for that action on that app.
 - The app in this folder needs a login too: `pocketone login`, or `pocketone login --token-stdin` without a terminal.

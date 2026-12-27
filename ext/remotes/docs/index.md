@@ -30,6 +30,11 @@ pocketone settings list
 If `pocketone serve` is running there, the command uses that server. If not, it starts the app, runs, and stops it again.
 `restart`, `logs` and `bulkmail start` need a server that is already running.
 
+Commands also work in a folder inside the app, such as `pb_hooks`. They use the nearest folder above that has
+`pocketone.yaml`, `pb_data`, `pb_hooks`, `pb_migrations`, `pb_pages` or `pb_public`, and print which one. The search stops at
+the top of the git repository. To make a new app in a folder inside another one, run `pocketone serve --dir=pb_data` there
+the first time.
+
 To run commands on another app, link it once and add `--remote`:
 
 ```bash

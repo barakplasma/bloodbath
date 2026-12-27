@@ -12,6 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- `pocketone desktop build` works in a folder inside the app too.
 - The `desktop` commands no longer list a `--remote` flag, which did nothing.
 
 ## 0.0.3 (2026-12-20)

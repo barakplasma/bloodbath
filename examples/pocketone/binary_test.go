@@ -382,3 +382,34 @@ func TestFlagScopes(t *testing.T) {
 		t.Fatalf("deploy --litestream=false: %v\n%s", err, out)
 	}
 }
+
+// In a folder inside an app, a command works on that app and makes no pb_data of its own. --dir still names another.
+func TestCommandInSubfolder(t *testing.T) {
+	bin := modetest.Bin(t)
+	app := t.TempDir()
+	lib := filepath.Join(app, "pb_hooks", "lib")
+	if err := os.MkdirAll(lib, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	upsert := func(args ...string) string {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, bin, append([]string{"superuser", "upsert", "admin@example.com", "password"}, args...)...)
+		cmd.Dir = lib
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return string(out)
+	}
+	has := func(path string) bool {
+		_, err := os.Stat(filepath.Join(path, "data.db"))
+		return err == nil
+	}
+	if out := upsert(); !strings.Contains(out, "→ the app in ") || !has(filepath.Join(app, "pb_data")) || has(filepath.Join(lib, "pb_data")) {
+		t.Fatalf("not the app above:\n%s", out)
+	}
+	if out := upsert("--dir=pb_data"); strings.Contains(out, "→ the app in ") || !has(filepath.Join(lib, "pb_data")) {
+		t.Fatalf("--dir ignored:\n%s", out)
+	}
+}

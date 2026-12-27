@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- In Go, `config.Options.Dir` is the folder `pocketone.yaml` and `.env` are looked for in. It's the working directory by default.
+
 ### Changed
 
 - `js_limits` keys left out mean no limit. Before, each had a default (64 MiB, 5 s, 30 s, 15 min).

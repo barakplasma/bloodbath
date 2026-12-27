@@ -78,6 +78,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Changed
 
+- **`serve`, `superuser` and the other commands that open your app also work in a folder inside it, such as `pb_hooks`.** Before, they made a new `pb_data` there. To make a new app in a folder inside another one, run `pocketone serve --dir=pb_data` there the first time.
 - MCP tools that delete data or can't be taken back, such as `litestream_restore` and `billing_refund`, now tell the client so. It can ask you before it calls one.
 - **No JS limits on your own app.** An app run by the `pocketone` binary has no limit on its hooks' memory, running time, `sleep()` or recursion below 40,000 calls, as with PocketBase. Before, JS stopped at 64 MiB, 5 seconds of computing or 30 seconds in all, and `sleep()` returned after 10 seconds. To keep the old limits, set `app: js_limits: {memory: 64MiB, task_time: 5s, task_wall: 30s, await_time: 15m}` in `pocketone.yaml`. Apps on an isolates host keep their limits.
 - Hooks written for PocketBase get the same sort order, error messages, `Buffer`, `require("util")` and bytes in JSON here. See [the JS engine's changes](ext/jsvm/CHANGELOG.md).

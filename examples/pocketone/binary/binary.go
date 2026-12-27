@@ -79,7 +79,9 @@ func Main(o Options) {
 
 	extkit.Version = pocker.Version() // remote/v1's status reports it
 	// pocketone.yaml (and the .env beside it): each extension's section, defaults for the flags below (flags win)
+	appDir := parentApp(os.Args[1:]) // "": the working directory
 	cfgOpts := config.FromArgs(os.Args[1:])
+	cfgOpts.Dir = appDir
 	cfg, err := config.Load(cfgOpts)
 	if err != nil {
 		log.Fatal(err)
@@ -97,6 +99,10 @@ func Main(o Options) {
 	appCfg, err := standard.AppFromConfig(cfg)
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	if appDir != "" && appCfg.PocketBase.DefaultDataDir == "" {
+		appCfg.PocketBase.DefaultDataDir = filepath.Join(appDir, "pb_data")
 	}
 
 	app := pocketbase.NewWithConfig(appCfg.PocketBase)
@@ -120,7 +126,9 @@ func Main(o Options) {
 	set.Providers = standard.ConfiguredProviders() // pocketone.yaml's providers: section
 	set.Add(vacuum.New())                          // compacts the app's databases on the `vacuum` section's schedule
 	set.Add(mailtrap.New())                        // dev mode with SMTP off: mail goes to the inbox at http://127.0.0.1:8025, never sendmail
-	set.Add(desktop.New())                         // `pocketone desktop build`: this folder's app as a native desktop app
+	desk := desktop.New()
+	desk.Dir = appDir
+	set.Add(desk) // `pocketone desktop build`: this folder's app as a native desktop app
 	// `mothership: { serve: true }`: this app is a fleet's control plane (edges and instances collections, and the
 	// instance.watch/v1 stream edges follow); off otherwise
 	if m, _ := mothership.Section.Get(); m.Serve {
@@ -190,7 +198,7 @@ func Main(o Options) {
 	serveFlags.StringVar(
 		&publicDir,
 		"publicDir",
-		orStr(cfg.ResolvePath(srv.PublicDir), defaultPublicDir()),
+		orStr(cfg.ResolvePath(srv.PublicDir), defaultPublicDir(appDir)),
 		"the directory to serve static files",
 	)
 
@@ -397,8 +405,13 @@ func Main(o Options) {
 		app.RootCmd.AddCommand(c)
 	}
 	run := app.Execute
-	if c, _, err := app.RootCmd.Find(os.Args[1:]); err == nil && clicmdv1.IsClient(c) {
-		run = app.RootCmd.Execute // it works over HTTP, and opens the app only when it's the one to serve it
+	if c, _, err := app.RootCmd.Find(os.Args[1:]); err == nil {
+		if clicmdv1.IsClient(c) {
+			run = app.RootCmd.Execute // it works over HTTP, and opens the app only when it's the one to serve it
+		}
+		if appDir != "" && opensApp(firstArg(os.Args[1:]), c.Flags().Lookup("remote") != nil, os.Args[1:]) {
+			fmt.Fprintf(os.Stderr, "→ the app in %s\n", appDir)
+		}
 	}
 	if err := run(); err != nil {
 		log.Fatal(err)
@@ -462,8 +475,11 @@ func orStr(v, def string) string {
 	return def
 }
 
-// the default pb_public dir location is relative to the executable
-func defaultPublicDir() string {
+// the default pb_public dir location is relative to the executable, or in appDir when that's set
+func defaultPublicDir(appDir string) string {
+	if appDir != "" {
+		return filepath.Join(appDir, "pb_public")
+	}
 	if osutils.IsProbablyGoRun() {
 		return "./pb_public"
 	}
