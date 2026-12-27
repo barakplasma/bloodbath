@@ -75,7 +75,7 @@ func appFolder(t *testing.T) tree {
 	} {
 		write(t, filepath.Join(dir, name), text)
 	}
-	return newTree(dir, filepath.Join(dir, "pb_data"))
+	return mustTree(t, dir, filepath.Join(dir, "pb_data"))
 }
 
 func names(l filesv1.List) []string {
@@ -448,7 +448,7 @@ func TestHardLinks(t *testing.T) {
 			t.Skip(err)
 		}
 	}
-	tr = newTree(tr.dir, tr.data)
+	tr = mustTree(t, tr.dir, tr.data)
 	for _, p := range []string{"pb_public/a.db", "pb_public/b.txt"} {
 		if _, _, err := tr.openFile(p); !errors.Is(err, filesv1.ErrClosed) {
 			t.Errorf("%s: %v", p, err)
@@ -494,5 +494,23 @@ func TestPositionKeepsEveryByte(t *testing.T) {
 		if got, ok := parsePosition(p.String()); !ok || got != p {
 			t.Errorf("%q: %q %v", p.name, got.name, ok)
 		}
+	}
+}
+
+func mustTree(t *testing.T, dir, data string) tree {
+	t.Helper()
+	tr, err := newTree(dir, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tr
+}
+
+// Without a list of what must stay closed, nothing opens.
+func TestTreeThatCannotBeRead(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	write(t, file, "")
+	if _, err := newTree(file, filepath.Join(file, "pb_data")); err == nil {
+		t.Error("a folder that can't be listed")
 	}
 }

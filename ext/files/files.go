@@ -73,7 +73,10 @@ func treeOf(app core.App) (tree, error) {
 		return tree{}, err
 	}
 	data, err := filepath.Abs(app.DataDir())
-	return newTree(dir, data), err
+	if err != nil {
+		return tree{}, err
+	}
+	return newTree(dir, data)
 }
 
 func folder(app core.App) (string, error) {

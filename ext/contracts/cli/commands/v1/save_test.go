@@ -69,6 +69,12 @@ func TestSave(t *testing.T) {
 			t.Errorf("%q, link to %q %v", b, to, err)
 		}
 	}
+	if err := os.Chmod("mine", 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(&out, raw("a.zip"), "mine"); err == nil {
+		t.Error("replaced a read-only file")
+	}
 	if err := save(&out, raw("a.zip"), os.DevNull); err != nil {
 		t.Error(err)
 	}

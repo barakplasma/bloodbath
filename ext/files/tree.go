@@ -44,23 +44,32 @@ type tree struct {
 	kept []fs.FileInfo // the databases and secrets, to know them under another name (a hard link)
 }
 
-func newTree(dir, data string) tree {
+// newTree fails when it can't tell which files those are.
+func newTree(dir, data string) (tree, error) {
 	t := tree{dir: dir, data: data}
 	for _, folder := range []string{data, dir} {
 		entries, err := os.ReadDir(folder)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
 		if err != nil {
-			continue // it isn't there, and neither is what it would hold
+			return tree{}, err
 		}
 		for _, d := range entries {
 			if !d.Type().IsRegular() || folder == dir && !closedName(d.Name()) {
 				continue
 			}
-			if info, err := os.Lstat(filepath.Join(folder, d.Name())); err == nil {
-				t.kept = append(t.kept, info)
+			info, err := os.Lstat(filepath.Join(folder, d.Name()))
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
 			}
+			if err != nil {
+				return tree{}, err
+			}
+			t.kept = append(t.kept, info)
 		}
 	}
-	return t
+	return t, nil
 }
 
 // isKept reports whether a file is one of the databases or secrets, whatever it's called.

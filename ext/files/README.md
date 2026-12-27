@@ -61,7 +61,7 @@ in. In it:
 - **Left out:** everything else, `pb_cache` included.
 
 Upper and lower case count as the same in these names. A copy of a database or a secret under an ordinary name, such as
-`pb_public/copy.db`, is an ordinary file, as it is to the web server.
+`pb_public/copy.db`, is an ordinary file, as it is to the web server. So is a hard link to an uploaded file.
 
 ### How
 

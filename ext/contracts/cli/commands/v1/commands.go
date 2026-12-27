@@ -292,7 +292,9 @@ func save(stdout io.Writer, ro extkit.RawOut, output string) error {
 		return errors.Join(err, f.Close())
 	} else {
 		if err == nil {
-			mode = info.Mode().Perm()
+			if mode = info.Mode().Perm(); mode&0o200 == 0 {
+				return fmt.Errorf("%s is read-only", output)
+			}
 			if output, err = filepath.EvalSymlinks(output); err != nil { // a link stays one
 				return err
 			}
