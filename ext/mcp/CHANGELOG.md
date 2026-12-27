@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- `$mcp.addEndpoint` with an empty `roles` (in JS also `null` or `undefined`) now throws; it used to mean everyone. Remove `roles` from a tool everyone should see. In Go, `AddEndpoint` returns the error.
+
 ### Added
 
 - **Skills:** `$mcp.addSkill` (Go: `mcpv1.AddSkill`) hands the agents that connect an [Agent Skill](https://agentskills.io) for your app, from a folder with `SKILL.md`. Clients that support MCP's Skills extension load it that way; others are told about it when they connect and read it with the new `mcp_read_skill` tool. `roles` limits who gets it ([Give agents a skill](docs/skills.md), [Skills](README.md#skills)).
@@ -18,7 +22,6 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Changed
 
 - A request with an unsupported `MCP-Protocol-Version` gets error code `-32022` with the supported versions, instead of `-32600`, and one with that header twice is refused.
-- `$mcp.addEndpoint` (Go: `AddEndpoint`) refuses `roles` that is empty; in JS also `null` or `undefined`. Leave `roles` out for a tool everyone sees.
 
 ## 0.0.3 (2026-12-20)
 
