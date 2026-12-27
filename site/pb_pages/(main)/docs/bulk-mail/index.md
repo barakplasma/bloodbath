@@ -18,11 +18,11 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 ## Before your first campaign
 
-1. Sign in to the dashboard as a superuser and open **Settings > Mail > Sender and server**. Set up your mail
+1. Sign in to the dashboard as a superuser and open **Settings > Mail settings**. Set up your mail
    server and sender there, as you would for any PocketBase app. Campaigns send through them.
-2. Open **Settings > Mail > Bulk mail** and fill in **Postal address**. It's shown in every campaign footer, and
+2. Open **Mail > Settings** and fill in **Postal address**. It's shown in every campaign footer, and
    anti-spam laws require one: campaigns wait for it. Click **Save**.
-3. Open **Settings > General** and check that **Application URL** is the address people reach your app on.
+3. Open **Settings > Application** and check that **Application URL** is the address people reach your app on.
    Unsubscribe links are built from it.
 
 ## Send a campaign from the dashboard
@@ -31,28 +31,29 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
    (see [Topics](#topics)). It starts as a draft for the verified users of `users`.
 2. On **Message**, fill in **Subject** and **Message (HTML)**. Use `{{record.name}}` (any field of the user's record),
    `{{email}}` and `{{campaign.name}}` to fill in each message.
-3. Click **Save and preview** to see it for the first recipient. To mail yourself a copy, click **Send test** there.
+3. Click **Preview and test** to save it and see it for the first recipient. To mail yourself a copy, click **Send test**
+   there. Pictures from the web show in the test, not in the preview.
 4. On **Audience**, pick who gets it: the **Collection**, an optional **Filter** in the same syntax as API rules (such
    as `verified = true`), and the **Email field**. Click **Count recipients** to see how many match, how many are
-   suppressed, and a few sample addresses. Then click **Next: send**.
+   suppressed, and a few sample addresses.
 5. **Send** lists anything still missing, each with a link to where you fill it in. When it says the campaign is ready,
-   click **Review and send**. A panel says how many people it reaches and asks before it sends.
+   click **Send…**. A question says how many people it reaches, and nothing is sent until you answer it.
 
 The campaign then opens on **Results**, with its progress and who it went to. While it runs, you can pause, resume or
 cancel it. To send a canceled campaign after all, click **Duplicate** in its **⋯** menu and send the copy.
 
-To delete a campaign, click **Delete** in its **⋯** menu, there or in the list. Pause or cancel it first if it's sending.
+To delete a campaign, open it and click **Delete** in its **⋯** menu. Pause or cancel it first if it's sending.
 
 To send later, set **Send at (UTC)** on the **Send** tab. To send slower than your app's limit, set **Most messages a
-second** there, under **More options**.
+second** there.
 
-For audiences a filter can't express, choose **An SQL query** and write a read-only `SELECT` that returns an
+For audiences a filter can't express, choose **A SQL query** and write a read-only `SELECT` that returns an
 `email` column. Every other column it returns can be used in the message as `{{record.column}}`. A view works too:
 pick it as the **Collection**.
 
 ## Send it again to new users
 
-Each address gets a run at most once. Click **Send to new matches** on a finished campaign and only users who match now but weren't
+Each address gets a run at most once. Click **Send to new matches…** on a finished campaign and only users who match now but weren't
 mailed by its last run get it.
 
 ## Repeat it
@@ -72,7 +73,7 @@ tick the topics they want (only those they've had mail about: one audience never
 **Subscribe again** on the same page brings back the topics they had picked.
 
 **Mail > Topics** lists your topics. Click one to rename or describe it (the description shows on the preferences page).
-Its **⋯** menu moves it up or down, to set the order people see, or deletes it when no campaign or mail template uses it.
+The arrows in its row set the order people see. **Delete** is in its **⋯** menu, for a topic no campaign or mail template uses.
 
 An account notice, such as a billing change, isn't about a topic: pick **None: a notice about their account** as
 its topic. It has no unsubscribe link and still reaches people who unsubscribed, so keep it to the notice itself.
@@ -99,8 +100,8 @@ onRecordAfterUpdateSuccess((e) => {
 }, "users")
 ```
 
-The `key` makes it once-only: sending it again for the same user sends nothing. **Save and
-preview** shows it for any record and can send you a test. The **Sends** tab lists every send with its status, and has
+The `key` makes it once-only: sending it again for the same user sends nothing. **Preview
+and test** shows it for any record and can send you a test. The **Sends** tab lists every send with its status, and has
 **Cancel** for sends still waiting. **Pause**, in the **⋯** menu, holds all its sends until you unpause. You can change the wording there any time.
 
 ## From your terminal
@@ -149,19 +150,19 @@ campaigns.
   whatever the audience says: unsubscribes from everything, bounces and complaints are added automatically. **One topic**
   has the people who unsubscribed from one topic and still get the others. Each row links to the campaign that caused it.
   Type a whole address in the search to see what it gets. Click **Add address** to add one by hand, or **Export as CSV**
-  in the **⋯** menu to download the list. Each topic's count on **Topics** opens its list.
+  to download the list. Each topic's count on **Topics** opens its list.
 - **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
   credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on
-  **Settings > Mail > Amazon SES** ([Amazon SES](/docs/ses)).
+  **Settings > Extensions > Amazon SES** ([Amazon SES](/docs/ses)).
 - **Campaigns wait for bounce reporting.** Until a bounce has come back from your provider, campaigns don't send (test
-  sends do): **Settings > Mail > Bulk mail** says why, with a link to the setup. If your mail server can't report bounces, tick
+  sends do): **Mail > Settings** says why, with a link to the setup. If your mail server can't report bounces, tick
   **Send without bounce reporting** there; addresses that bounce or complain then keep getting mail, which can get
   your mail blocked.
 
 ## Limits
 
-- Your app sends at most **5 messages a second** and **5,000 a day** (UTC), across all campaigns. **Settings >
-  Mail > Bulk mail** shows your app's limits and how many it sent today. A host may set other limits for your app.
+- Your app sends at most **5 messages a second** and **5,000 a day** (UTC), across all campaigns. **Mail >
+  Settings** shows your app's limits and how many it sent today. A host may set other limits for your app.
 - A message counts as sent only once the mail server accepts it, so a restart doesn't send twice or skip anyone.
 - A permanent error from the mail server fails that recipient. Other errors are retried, up to three attempts.
 - A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass 0.3%
@@ -178,9 +179,9 @@ pocketone serve --dev
 ## Change it
 
 Every campaign ends with a footer of two links, **Unsubscribe** and **Settings**, then your postal address. To word it
-your way, open **Edit the footer** on **Settings > Mail > Bulk mail**: HTML with
-`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. **Preview the footer in a new tab** shows it
-before you save. Empty it and save to put the default back. To set it for the app in code instead,
+your way, edit **Footer** on **Mail > Settings**: HTML with
+`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. The preview under it shows it
+before you save. **Reset to default** puts the default back. To set it for the app in code instead,
 put it in `pocketone.yaml`; the setting wins over it:
 
 ```yaml
@@ -191,7 +192,7 @@ bulkmail:
     <a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>
 ```
 
-Sending uses the server and sender on **Settings > Mail > Sender and server**. To slow one campaign down, set
+Sending uses the server and sender on **Settings > Mail settings**. To slow one campaign down, set
 **Most messages a second** on its **Send** tab.
 
 ## How it works

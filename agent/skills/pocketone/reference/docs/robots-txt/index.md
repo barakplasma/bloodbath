@@ -26,8 +26,8 @@ use [API rules](https://pocketone.dev/docs/api-rules).
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Search engines**.
-That page holds every setting below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Extensions**.
+That page holds every setting below and the file as it's served. Change what you need and click **Save**.
 
 ## Keep pages out of search
 
@@ -114,7 +114,7 @@ $robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
 ```
 
 Each call adds one line: `disallow` or `allow` a path prefix, or another `sitemap`. `userAgent` picks the crawler
-(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field, under **More options**, does the same
+(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field does the same
 as `disallow` without code.
 
 ## Write the whole file yourself

@@ -44,7 +44,7 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | Admin settings | what the app's superusers change while it runs ([how to add them](https://pocketone.dev/docs/writing-an-extension#admin-settings)) | the settings API and MCP tools |
 | Migrations | its own tables, tracked apart from the app's `pb_migrations` | `_<name>_*` collections |
 | `BindJS`, `TypeScript()` | a global for hooks and page code (`$llm`, `$kv`) and its types | the [JavaScript API](https://pocketone.dev/docs/reference/javascript) |
-| Dashboard pages | a [folder of pages](https://pocketone.dev/docs/writing-an-extension#dashboard-pages) through `superdash.pages/v1` | the dashboard's sidebar and tabs |
+| Dashboard pages | a [`ui/main.js`](https://pocketone.dev/docs/writing-an-extension#dashboard-pages) and a folder of pages through `superdash.pages/v1` | PocketBase's dashboard, and Superdash |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
 Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
@@ -164,7 +164,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Docker](https://pocketone.dev/docs/extensions/docker) | A host provider that runs each instance in its own container. |
 | [Edge](https://pocketone.dev/docs/extensions/edge) | Forwards each request to the edge that owns the instance. |
 | [Firewall](https://pocketone.dev/docs/extensions/firewall) | Peer allow-lists, trusted proxies and rate limits for a host. |
-| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in Superdash of a fleet's edges and the requests they serve. |
+| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in the dashboard of a fleet's edges and the requests they serve. |
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](https://pocketone.dev/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |

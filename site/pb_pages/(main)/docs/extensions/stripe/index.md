@@ -28,7 +28,7 @@ API version `2026-04-22.dahlia`.
 
 ## Configure
 
-Open **Settings > Billing > Stripe** in the dashboard.
+Open **Settings → Extensions → Stripe** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -36,7 +36,7 @@ Open **Settings > Billing > Stripe** in the dashboard.
 | Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
 | Managed Payments | Stripe sells as merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
 
-**Test the key** checks the key with one read call.
+**Test** checks the key with one read call.
 
 In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the address shown on the settings page
 (`<your app>/api/_c/billing/v1/webhook?provider=stripe`), with these events:
@@ -84,7 +84,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | [Billing](/docs/extensions/billing) | Stripe provides [payments/v1](/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the keys are stored there as `_stripe/settings`. |
-| [Superdash](/docs/extensions/superdash) | Settings > Billing > Stripe has the keys, the webhook address and events to copy, and a test of the secret key. |
+| [Superdash](/docs/extensions/superdash) | The same setup is at Settings > Billing > Stripe there. |
 
 ## Example
 
@@ -94,7 +94,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings > Billing > Stripe, paste a test secret key (sk_test_...),
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Stripe, paste a test secret key (sk_test_...),
 // and add a SKU with its price id on Billing > SKUs. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
 // and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},

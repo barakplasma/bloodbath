@@ -32,7 +32,7 @@ clicmdv1.Mount(app, app.RootCmd) // the token command
 app.Start()
 ```
 
-The page in the dashboard needs [Superdash](/docs/extensions/superdash). Without it, use the token API and the `token`
+The page in the dashboard needs [Settings](/docs/extensions/settings). Without it, use the token API and the `token`
 command.
 
 To use `$apiTokens` in `pb_hooks`, bind it in jsvm's `OnInit` (the stock binary does):
@@ -63,14 +63,14 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 | `deploy:read` | [Deploy](/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
 | `<name>`, `<name>:read` | each [contract](/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `litestream`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](/docs/contracts/adding#access-and-scopes)) | per contract |
 
-Contract scopes are registered when the app serves, so **Settings > Access > API tokens** on the running app lists every
+Contract scopes are registered when the app serves, so **Settings > Extensions > API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
 `deploy:read`, and `token create --scope litestream` fails with `unknown scope "litestream"`. Create a token with a
 contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 
 ### Your own scopes
 
-Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings > Access > API tokens** and on
+Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings > Extensions > API tokens** and on
 [the OAuth server](/docs/extensions/oauth-server)'s consent page:
 
 ```js
@@ -151,15 +151,17 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 
 ### From the dashboard
 
-1. In the dashboard (`/_/`), open **Settings > Access > API tokens**. Only superusers see it.
+1. In the dashboard (`/_/`), open **Settings > Extensions > API tokens**. Only superusers see it.
 2. Click **New token** and fill in a **Name**. **Expires in days** is optional; empty means never.
-3. The token is yours by default. To make one for another account, open **Make it for another account** and fill in
-   **Account** (an email or id) and **In the collection**.
-4. Under **What can it do?**, keep **Only what I choose** and choose the access it needs. Each row names something in the
+3. The token is yours by default. To make one for another account, fill in **Acts as** (an email or id) and **In the
+   collection**.
+4. Under **What can it do?**, choose the access it needs. Each row names something in the
    app and says what each choice allows. Most offer **Read only** or **Full access**. A scope that takes values shows a
    box when chosen: leave it empty for every value, or list some, separated by commas. For a token without limits,
-   choose **Everything its owner can do**.
+   turn on **Everything its owner can do**.
 5. Click **Create token** and copy it. It's shown only once and never stored.
+
+Click a token in the list to see all it can do and when it was last used, and to revoke it.
 
 The list shows each token's name, its first characters, owner, what it can do, expiry and when it was last used. Times
 are in UTC. Tokens issued by [the OAuth server](/docs/extensions/oauth-server) also show `oauth: <client id>`. Click a
@@ -237,8 +239,9 @@ What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](/docs/refe
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](/docs/extensions/superdash) | **Settings > Access > API tokens** lists, makes and revokes tokens. |
-| [OAuth Server](/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Access > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
+| [Superdash](/docs/extensions/superdash) | **Settings > Access > API tokens** there lists, makes and revokes tokens. |
+| [Settings](/docs/extensions/settings) | **Settings > Extensions > API tokens** lists, makes and revokes tokens. |
+| [OAuth Server](/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Extensions > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](/docs/extensions/mcp) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Deploy](/docs/extensions/deploy) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](/docs/extensions/remotes) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
@@ -324,7 +327,7 @@ or `{"valid": false, "reason": "invalid" | "expired"}`. In Go, `verifyv1.NewClie
 [`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/example/main.go) runs one app with API tokens: Settings → Access → API tokens in the dashboard, the token API (`/api/_c/api-tokens/v1`) and the `token` command.
 
 ```go
-// Command example runs one PocketOne app with API tokens: Settings → Access → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
+// Command example runs one PocketOne app with API tokens: Settings → Extensions → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
 // and the `token` command.
 //
 //	go run ./example serve
@@ -345,9 +348,7 @@ import (
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/pages"
-	"pocketone.dev/ext/superdash"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
@@ -360,10 +361,8 @@ func main() {
 	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
 	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
 	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
-	jsvm.MustRegister(app, jsvm.Config{}) // runs the dashboard's pages
-	// Superdash is the dashboard, with the API tokens page. Setup closes registration, so it comes last.
-	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
-	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+	// Setup closes registration, so it comes last.
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	clicmdv1.Mount(app, app.RootCmd) // the token command; the standard set does this for pocketone

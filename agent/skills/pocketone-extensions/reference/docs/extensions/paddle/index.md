@@ -19,7 +19,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Settings > Billing > Paddle** in the dashboard.
+Open **Settings → Extensions → Paddle** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -27,7 +27,7 @@ Open **Settings > Billing > Paddle** in the dashboard.
 | Client-side token | From the same page (`live_` or `test_`). The checkout page loads Paddle.js with it. It isn't secret. |
 | Webhook secret key | The secret key (`pdl_ntfset_`) of the notification destination below. |
 
-**Test the key** checks the API key with one read call.
+**Test** checks the API key with one read call.
 
 In Paddle, add a notification destination (**Developer tools → Notifications**) at the address shown on the
 settings page (`<your app>/api/_c/billing/v1/webhook?provider=paddle`), with these events:
@@ -70,7 +70,7 @@ so reading one makes a second call for the customer.
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_paddle/settings`. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Billing > Paddle has the keys, the webhook address and events to copy, and a test of the API key. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same setup is at Settings > Billing > Paddle there. |
 
 ## Example
 
@@ -80,7 +80,7 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings > Billing > Paddle, paste a sandbox API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Paddle, paste a sandbox API key
 // (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU with its
 // price id on Billing > SKUs. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification

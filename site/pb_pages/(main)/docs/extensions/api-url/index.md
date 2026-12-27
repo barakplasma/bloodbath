@@ -31,7 +31,7 @@ The module is `pocketone.dev/ext/api-url`.
 
 ## Configure
 
-In the dashboard (`/_/`), open **Settings > App > API URL**. A line on **Settings > App > General** says
+In the dashboard (`/_/`), open **Settings > Extensions > API URL**. A line on **Settings > Application** says
 which address is in use and links there, and so does a line on the settings page of each extension that uses it.
 
 | Setting | What it does |
@@ -58,8 +58,8 @@ base, err := apiurlv1.Base(app) // https://api.example.com
 | [Bulk Mail](/docs/extensions/bulkmail) | Unsubscribe and email settings links start with this address. |
 | [Billing](/docs/extensions/billing) | Webhook and checkout-page URLs start with it. |
 | [Amazon SES](/docs/extensions/ses) | The SNS endpoint starts with it. |
-| [Settings](/docs/extensions/settings) | Reads and saves the setting (settings/v1), and shows the lines that link to it. |
-| [Superdash](/docs/extensions/superdash) | Settings > App > API URL is the form for the setting. |
+| [Settings](/docs/extensions/settings) | Has the form for the setting (settings/v1), and shows the lines that link to it. |
+| [Superdash](/docs/extensions/superdash) | The setting is at Settings > App > API URL there. |
 
 ## Example
 
@@ -71,7 +71,7 @@ An app with the setting, and an endpoint that shows the address in use.
 //	go run ./example serve
 //	curl http://127.0.0.1:8090/address
 //
-// Set another one in the dashboard, Settings → App → API URL, and run curl again.
+// Set another one in the dashboard, Settings → Extensions → API URL, and run curl again.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main

@@ -27,7 +27,7 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's superusers turn it on and set how often in the dashboard, under **Database > Size** (a settings/v1
+The app's superusers turn it on and set how often in the dashboard, under **Settings > Extensions > Vacuum** (a settings/v1
 section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
 they do:
 
@@ -57,7 +57,7 @@ Once on, every `every` while the app serves, Vacuum checks `data.db` and `auxili
 enough free space (PocketBase's own online `VACUUM`; writes wait while it runs). `VACUUM` needs free disk space about the
 size of the database it compacts.
 
-**Database > Size** shows each database's size and the free space in it, the last run with what it gave back and
+**Settings > Extensions > Vacuum** shows each database's size and the free space in it, the last run with what it gave back and
 skipped, and the next run. **Compact now** runs it at once, with or without a schedule, and skips a database with too
 little free space like a scheduled run does.
 
@@ -81,7 +81,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](/docs/extensions/superdash) | The dashboard with the **Database > Size** page. |
+| [Superdash](/docs/extensions/superdash) | The same page is at Database > Size there. |
 | [Settings](/docs/extensions/settings) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. The dashboard page needs it. |
 | [Multisite](/docs/extensions/multisite) | A host may compact its instances itself: when it provides [vacuum/v1](/docs/contracts/vacuum/v1) for them, Vacuum steps aside in each instance: the page shows the host's schedule and last run, with nothing to change. |
 | [Litestream](/docs/extensions/litestream) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |

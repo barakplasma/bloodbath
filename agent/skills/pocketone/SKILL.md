@@ -234,7 +234,7 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 | Docker (`docker`) | host | A host provider that runs each instance in its own container. |
 | Edge (`edge`) | host | Forwards each request to the edge that owns the instance. |
 | Firewall (`firewall`) | host | Peer allow-lists, trusted proxies and rate limits for a host. |
-| Fleet Map (`fleet-map`) | Go build | A live map in Superdash of a fleet's edges and the requests they serve. |
+| Fleet Map (`fleet-map`) | Go build | A live map in the dashboard of a fleet's edges and the requests they serve. |
 | Mothership (`mothership`) | host | A control plane and its edges, across regions. |
 | Multisite (`multisite`) | host | Many instances behind one listener, routed by hostname, run by one provider. |
 | Pocker (`pocker`) | host | Hundreds of PocketBase instances in one Go process, routed by hostname. |

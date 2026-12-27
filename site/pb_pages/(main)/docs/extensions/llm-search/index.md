@@ -59,7 +59,7 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in **Settings → AI → Providers** (Vultr's `qwen3-embedding-4b`,
+Searching needs an AI provider with embedding models in **AI → Providers** (Vultr's `qwen3-embedding-4b`,
 say). There's nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
@@ -68,7 +68,7 @@ say). There's nothing else to set:
   its progress shown there, and search keeps working meanwhile (chunks not yet done are still found by their words).
   Content added before there's a provider waits, and is embedded once there is one.
 - **Each bucket** has a title, a description of what belongs in it, and limits: at most 2,000 documents and 50 MB of
-  text. Change them with **Settings** in the menu beside the bucket's title, which also has
+  text. Change them with the gear beside the bucket's title, which also has
   **Delete bucket**. A document is at most 10 MB, a zip 100 MB.
 
 Turn the extension off on a single app with `llm-search: {enabled: false}` in pocketone.yaml (on a host, an instance's
@@ -76,14 +76,14 @@ Turn the extension off on a single app with `llm-search: {enabled: false}` in po
 
 ## Use
 
-**In the dashboard.** AI → Search in [Superdash](/docs/extensions/superdash) lists the app's buckets, for superusers:
+**In the dashboard.** **AI → Search**, in the header of PocketBase's dashboard, lists the app's buckets, for superusers:
 
-- A bucket's **Sources** tab shows each source with its size, when it was read, and whether it's ready to search, with
-  **Refresh**, **New version** and **Remove** in its menu. It follows along while content is embedded.
+- A bucket's **Sources** tab shows each source with its size and whether it's ready to search. Click one to see when it was
+  read, and to press **Refresh**, **New version** or **Remove**. It follows along while content is embedded.
 - **Documents** lists what the sources became. Open one to see its text, its chunks, what embedding it cost, and why it
   failed if it did.
 - **Add source** takes files, zips and folders, a web page or Git repository, pasted text, or a collection to follow.
-- **Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
+- **AI → Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
   **Chat** answers questions from the buckets you pick, with the passages behind each answer.
 
 **Buckets.** `$llm.search.ensure({ name, title?, description?, owner? })` makes a bucket if it's missing and
@@ -209,7 +209,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Key-Value Store](/docs/extensions/kv) | Keeps the app's embedding model. |
 | [Sandbox](/docs/extensions/sandbox) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](/docs/extensions/multisite) | Each instance keeps its own buckets and model in its own database. |
-| [Superdash](/docs/extensions/superdash) | Its page: AI → Search. Without it there's no page; the API and `$llm.search` still work. |
+| [Superdash](/docs/extensions/superdash) | The same pages are at AI → Search there. |
 
 ## Example
 
@@ -221,8 +221,8 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //	POST /api/_c/llm.search/v1/add      {"bucket": "docs", "name": "install.md", "text": "# Install\n..."}
 //	POST /api/_c/llm.search/v1/search   {"buckets": ["docs"], "query": "how do I install it"}
 //
-// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). With
-// Superdash in the build, AI → Search has pages for all of it.
+// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). The
+// dashboard has pages for all of it, in AI → Search.
 package main
 
 import (

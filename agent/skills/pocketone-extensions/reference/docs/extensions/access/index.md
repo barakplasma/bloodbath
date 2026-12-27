@@ -47,8 +47,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings > Access > Permissions**, in the app's dashboard (`/_/`): every row of the policy, with a switch that turns
-   it on or off, and **Add permission** for your own.
+3. **Settings > Extensions > Access**, in the app's dashboard (`/_/`): every row of the policy. The ones from extensions
+   and `pocketone.yaml` have a switch that turns them on or off. **New permission** adds your own.
 
 ```yaml
 access:
@@ -68,10 +68,13 @@ access:
 | `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
 | `description` | Shown in the dashboard. |
 
-In the dashboard, **Add permission** asks who gets it (**Who**, and a filter in **Only those that match**), what they
-**May use**, and whose data it reaches: **The account's own**, or **Everyone's** (`@all`). To edit your own rows as
-text, choose **Edit yours as text** in the **…** menu. A row is a line, `who [where filter] => grant, grant`, such as
-`users where role = 'support' => billing:read`.
+In the dashboard, **New permission** asks who gets it (**Who**, and a filter in **Only those that match**) and what they
+**Can use**. Each thing they can use has a switch for **Everyone's data** (`@all`); off, it reaches the account's own.
+Click one of your permissions to change or remove it. **Edit as text** shows all of yours, one per line: `who [where
+filter] => grant, grant`, such as `users where role = 'support' => billing:read`.
+
+A row that's switched off stays off while its extension is turned off, and when it's back. When two people edit the
+permissions at once, the second save is refused instead of undoing the first.
 
 A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
@@ -80,12 +83,12 @@ or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` 
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access → Permissions adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access → Permissions. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
 
 ## Use
 
@@ -116,7 +119,6 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 - [KV](https://pocketone.dev/docs/extensions/kv): what the page saves is stored at `_access/settings`.
 - [API tokens](https://pocketone.dev/docs/extensions/api-tokens): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](https://pocketone.dev/docs/extensions/mcp): `tools/list` shows each caller only the contract tools its grants allow.
-- [Superdash](https://pocketone.dev/docs/extensions/superdash): **Settings > Access > Permissions** lists the policy, switches rows off and adds your own.
 
 ## Example
 
