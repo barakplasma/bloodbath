@@ -10,11 +10,18 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model. It replaces **Settings → Extensions → Search** in PocketBase's dashboard, which is gone.
 - **Try it** searches your buckets or chats with a model that answers from them. **Random passages** shows what `$llm.search.sample` returns.
-
 - An experimental build with `-tags blood` ranks vectors 3 to 8 times as fast, in [Blood](https://github.com/anomalyco/blood). See **Faster ranking with Blood** in the [README](README.md).
+
+### Changed
+
+- Documents are cut into chunks by code written in Blood, with the same chunks as before. On 32-bit ARM, s390x and ppc64le this step is about 50 times slower than on amd64 and arm64, which shows on documents of a MB or more.
 
 ### Fixed
 
+- Changing the embedding model while documents are being embedded or added no longer leaves some of them on the old model, where searches by meaning didn't find them, or failed with the old model's error. If that happened to you, choose another model and then yours again.
+- A model you set while the first one was being picked automatically is kept.
+- If changing the model fails half way, trying again finishes it.
+- A Markdown document with very many headings of the same name is added in seconds. Before, it kept the server busy for minutes.
 - Changing the embedding model in the dashboard works when there's content to embed again, and a source whose chunks failed to embed says how many failed.
 
 ## 0.2.0 (2026-12-24)

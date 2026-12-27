@@ -1,0 +1,4 @@
+Package {
+    name: "llm_search_switch",
+    test_deps: [Dep { name: "verify", source: .Blood }],
+}

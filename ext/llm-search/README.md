@@ -168,11 +168,11 @@ cite them; `answer.passages` lists them. Give the buckets (`enrich: ["help"]`) o
 document shows what embedding it cost. `qwen3-embedding-4b` on Vultr is $0.05 per million tokens, about 4 MB of text.
 
 **Faster ranking with Blood (experimental).** A search compares its query with every chunk's vector, in Go by default.
-[`blood/`](blood/rank.blood) is the same ranking in [Blood](https://github.com/anomalyco/blood), 3 to 8 times as fast on
+[`blood/rank`](blood/rank/rank.blood) is the same ranking in [Blood](https://github.com/anomalyco/blood), 3 to 8 times as fast on
 1,000 to 50,000 chunks. It needs Blood 0.0.25, cgo and Clang, so it's a build of your own, from this folder's source:
 
 ```sh
-(cd blood && blood test && blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a)
+(cd blood/rank && blood test && blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a)
 go test -tags blood .   # then build your app with -tags blood
 ```
 
@@ -181,6 +181,16 @@ Without the tag, or with `CGO_ENABLED=0`, the build is pure Go. On x86-64 the li
 order. After you rebuild the library, pass `-a` to `go build`, which doesn't notice that it changed. `blood test`
 proves that the step that keeps the best rows follows its rule for inputs of any length, for each limit from 1 to 7;
 the sums and larger limits are tested, not proved. Blood is pre-alpha.
+
+**Written in Blood.** Every build cuts documents into chunks with [`blood/chunk`](blood/chunk/chunk.blood), a
+[component](../extkit/blood/README.md): after changing it, run `go generate`. On 32-bit ARM, s390x and ppc64le it is about
+50 times slower than on amd64 and arm64: 17 seconds for the slowest MB of text on a 32-bit build on a server, longer on a
+small board.
+
+**Changing the embedding model** while documents are embedded, added and searched is a protocol between `model.go`,
+`worker.go`, `documents.go` and `rank.go`. [`blood/switch`](blood/switch/switch_tests.blood) is a model of it: `blood test`
+walks every order of its steps and shows that no document stays on an old model and no search uses old vectors. The model
+is written by hand, so change it with the Go code.
 
 ## Integrations
 

@@ -127,7 +127,7 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if len(rows) == 0 {
-		return false, s.markDone(ctx, model)
+		return false, s.markDone(ctx)
 	}
 
 	// content embedded meanwhile (the same file added elsewhere) is reused; the rest is split into requests, a repeat
@@ -286,7 +286,7 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		if ctx.Err() != nil {
 			return false, ctx.Err()
 		}
-		_ = s.fail(id, sent[id], why)
+		_ = s.fail(model, id, sent[id], why)
 	}
 	buckets := map[string]bool{}
 	for _, c := range batch {
@@ -295,17 +295,22 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	for b := range buckets {
 		s.bump(b)
 	}
-	return true, s.markDone(ctx, model)
+	return true, s.markDone(ctx)
 }
 
-// markDone marks ready every waiting document whose chunks all have the model's vectors.
-func (s *service) markDone(ctx context.Context, model string) error {
+// markDone marks ready every waiting document whose chunks all have the model's vectors. The model is the app's now:
+// it can have changed since the vectors were asked for.
+func (s *service) markDone(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	s.work.Lock()
 	defer s.work.Unlock()
-	_, err := s.app.DB().NewQuery("UPDATE " + DocumentsCollection + " SET status = 'ready', error = '' " +
+	model, err := s.knownModel()
+	if err != nil {
+		return err
+	}
+	_, err = s.app.DB().NewQuery("UPDATE " + DocumentsCollection + " SET status = 'ready', error = '' " +
 		"WHERE status IN ('queued', 'embedding') AND NOT EXISTS (SELECT 1 FROM " + ChunksCollection + " c " +
 		"WHERE c.document = " + DocumentsCollection + ".id AND (c.vector = '' OR c.model != {:m}))").
 		Bind(dbx.Params{"m": model}).Execute()
@@ -360,9 +365,10 @@ func (s *service) setStatus(doc *core.Record, status, msg string) error {
 	return err
 }
 
-// fail marks a document failed, if it is still the version whose chunks (ids) were sent and it still waits: a
-// document replaced while its request was out has new chunks and keeps its own status.
-func (s *service) fail(id string, chunks []string, msg string) error {
+// fail marks a document failed, if it is still the version whose chunks (ids) were sent, it still waits and model is
+// still the app's: a document replaced while its request was out has new chunks and keeps its own status, and another
+// model gets its own try.
+func (s *service) fail(model, id string, chunks []string, msg string) error {
 	if len(msg) > 2000 {
 		msg = msg[:2000]
 	}
@@ -379,6 +385,9 @@ func (s *service) fail(id string, chunks []string, msg string) error {
 		strings.Join(marks, ", ")+"))", params)
 	s.work.Lock()
 	defer s.work.Unlock()
+	if known, err := s.knownModel(); err != nil || known != model {
+		return err
+	}
 	res, err := s.app.DB().Update(DocumentsCollection, dbx.Params{"status": StatusError, "error": msg},
 		dbx.And(dbx.HashExp{"id": id}, dbx.In("status", StatusQueued, StatusEmbedding), sameVersion)).Execute()
 	if err != nil {
