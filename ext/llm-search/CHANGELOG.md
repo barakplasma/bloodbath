@@ -8,8 +8,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model. It replaces **Settings → Extensions → Search** in PocketBase's dashboard, which is gone.
+- **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model.
 - **Try it** searches your buckets or chats with a model that answers from them. **Random passages** shows what `$llm.search.sample` returns.
+
+### Changed
+
+- In PocketBase's dashboard, **Search** and **Try it** are under **AI** in the header. **Settings → Extensions → Search** links there.
 
 ### Fixed
 

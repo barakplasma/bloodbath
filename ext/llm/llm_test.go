@@ -194,7 +194,7 @@ func TestText(t *testing.T) {
 func TestModelsSetupURL(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()
-	const want = "/_/llm/providers"
+	const want = "#/settings/extensions/llm"
 	em := embedv1.Contract.Must(app)
 	if ms, err := em.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || ms.SetupURL != want {
 		t.Fatalf("with a provider: %+v %v", ms, err)
@@ -312,7 +312,7 @@ func TestMediaAndErrors(t *testing.T) {
 	}
 }
 
-// Settings → AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
+// AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
 func TestSettingsSection(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()

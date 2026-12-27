@@ -65,6 +65,10 @@ func TestDashSuperusersOnly(t *testing.T) {
 		s.Page(at, super, 200, nil, []string{dashKey})
 		s.Page(at, user, 404, nil, nil)
 	}
+	// where a contract's setupUrl, #/settings/extensions/llm, leads
+	if res := s.Do("GET", "/_/setup/llm", nil, super); res.Header.Get("Location") != "/_/llm/providers" {
+		t.Errorf("/_/setup/llm: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
 	for _, at := range []string{"/_/llm/calls/nope", "/_/llm/providers/edit/nope", "/_/llm/providers/test/nope", "/_/llm/providers/remove/nope", "/_/llm/limits/edit/nope",
 		"/_/llm/limits/remove/nope", "/_/llm/limits/new?scope=nope"} {
 		s.Page(at, super, 404, nil, nil)

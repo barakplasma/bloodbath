@@ -82,6 +82,6 @@ replace pocketone.dev/ext/settings => ../settings
 
 replace pocketone.dev/ext/kv => ../kv
 
-replace pocketone.dev/ext/superdash => ../superdash
-
 replace pocketone.dev/ext/pages => ../pages
+
+replace pocketone.dev/ext/superdash => ../superdash

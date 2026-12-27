@@ -13,7 +13,7 @@ model, whom it was for, what it used and what it cost. The limits count from it,
 
 **AI → Usage** has the totals and the calls:
 
-![AI → Usage over the last 30 days: dollars spent, calls and tokens above a bar for each day, then the totals for each model and the latest calls](usage.webp)
+![AI → Usage over the last 30 days: dollars spent, calls and tokens above a bar for each day, then the totals for each model](usage.webp)
 
 Pick a period, from today to the last 12 months. The box at the top has what was spent, how many calls were made (and how
 many were refused) and how many tokens they used. Click one of them to draw it in the chart, a bar for each day or month.
@@ -46,7 +46,7 @@ each returns its result and an error.
 
 ## What's left
 
-`remaining()` lists every limit in Settings → AI → Limits that counts the subject's calls, with how much is used and left in
+`remaining()` lists every limit in AI → Limits that counts the subject's calls, with how much is used and left in
 its current window, the tightest first:
 
 ```ts

@@ -75,8 +75,6 @@ replace pocketone.dev/ext/settings => ../settings
 
 replace pocketone.dev/ext/kv => ../kv
 
-replace pocketone.dev/ext/superdash => ../superdash
-
 replace pocketone.dev/ext/pages => ../pages
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
@@ -148,3 +146,5 @@ replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 replace pocketone.dev/ext/ses => ../ses
 
 replace pocketone.dev/ext/oauth-server => ../oauth-server
+
+replace pocketone.dev/ext/superdash => ../superdash
