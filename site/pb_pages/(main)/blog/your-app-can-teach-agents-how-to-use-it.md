@@ -4,6 +4,7 @@ description: PocketOne apps can now hand a skill to every agent that connects ov
 date: 2026-12-27
 author: Ben Allfree
 tags: AI, MCP
+image: /blog/img/your-app-can-teach-agents-how-to-use-it-social.png
 ---
 
 I've been building a blog app on PocketOne, and I wanted an agent to be able to run it without ever opening the dashboard. The tools were the easy part, because every PocketOne app already has an MCP server at `/mcp`. But having a tool that publishes a post doesn't tell an agent how you like your posts written, or that it should show you the draft first.

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- A blog post's 1200x630 link preview image: ?title=<title>. Rendered by post.mjs. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=block" rel="stylesheet" />
+<style>
+  body {
+    margin: 0; width: 1200px; height: 630px; box-sizing: border-box; padding: 64px 72px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #f4f1ea;
+    background: radial-gradient(circle at 1010px 470px, #4f46e559, #4f46e500 440px) #0b0d12;
+  }
+  #title { height: 330px; font-size: 92px; line-height: 1.1; text-wrap: balance; }
+  footer { display: flex; justify-content: space-between; align-items: flex-end; font-size: 44px; }
+  footer b { color: #f08a4b; }
+  footer small { display: block; margin-top: 6px; font-size: 26px; color: #a5a8ff; }
+  footer img { width: 220px; height: 220px; margin: -40px 0 -20px; }
+</style>
+</head>
+<body>
+<div id="title"></div>
+<footer><div>Pocket<b>One</b><small>pocketone.dev/blog</small></div><img src="mark.svg" alt="" /></footer>
+<script>
+  const el = document.getElementById('title')
+  el.textContent = new URLSearchParams(location.search).get('title')
+  // Shrink a long title until it fits
+  document.fonts.load('700 92px "Space Grotesk"').then(() => {
+    for (let px = 92; px > 40 && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth); px -= 2) el.style.fontSize = `${px}px`
+  })
+</script>
+</body>
+</html>

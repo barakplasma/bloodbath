@@ -4,6 +4,7 @@ description: PocketOne hooks now have fetch, streams, WebCrypto and many of Node
 date: 2026-12-27
 author: Ben Allfree
 tags: JSVM, QuickJS, npm
+image: /blog/img/web-and-node-apis-in-your-hooks-social.png
 ---
 
 PocketOne could already import npm packages, but a lot of them didn't get far. `jsonwebtoken` stopped because there was no `buffer` module, `pdfkit` wanted `module`, and `openai` was looking for `Response`. Packages written for servers expect Node's modules or the web's APIs to be there.
