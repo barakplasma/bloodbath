@@ -16,7 +16,6 @@
     'reactions-enabled': '1',
     'emit-metadata': '0',
     'input-position': 'top',
-    theme: 'light',
     lang: 'en',
     loading: 'lazy',
   }
@@ -246,7 +245,7 @@
     s.src = 'https://giscus.app/client.js'
     s.async = true
     s.crossOrigin = 'anonymous'
-    for (const [k, v] of Object.entries({ ...config, term })) s.setAttribute(`data-${k}`, v)
+    for (const [k, v] of Object.entries({ ...config, theme: window.siteTheme(), term })) s.setAttribute(`data-${k}`, v)
     box.append(s)
   }
 

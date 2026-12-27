@@ -8,6 +8,18 @@
     <link rel="icon" href="<%=asset('/favicon-32x32.png')%>" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="<%=asset('/apple-touch-icon.png')%>" />
     <meta property="og:image" content="https://pocketone.dev/android-chrome-512x512.png" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // The theme picked with the header button (assets/theme.js), set before anything is drawn. None picked: the
+      // system's.
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme
+          document.querySelector('meta[name="color-scheme"]').content = theme
+        }
+      } catch (e) {}
+    </script>
     <link href="<%=asset('/assets/prism.css')%>" rel="stylesheet" />
     <link href="<%=asset(`/assets/site.css`)%>" rel="stylesheet" />
     <meta
@@ -70,6 +82,9 @@
           <span class="search-label">Ask</span>
           <kbd>/</kbd>
         </button>
+        <button class="icon-link" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Light or dark theme">
+          <span class="icon" style="--icon: url(https://api.iconify.design/lucide/sun-moon.svg)"></span>
+        </button>
         <a class="icon-link" href="https://github.com/pocketonehq/pocketone" target="_blank" aria-label="GitHub">
           <span class="icon" style="--icon: url(https://api.iconify.design/simple-icons/github.svg)"></span>
         </a>
@@ -109,6 +124,7 @@
       </p>
     </footer>
     <script src="<%=asset('/assets/prism.js')%>" defer></script>
+    <script src="<%=asset('/assets/theme.js')%>" defer></script>
     <script src="<%=asset('/assets/docs.js')%>" defer></script>
     <script src="<%=asset('/assets/ask.js')%>" defer></script>
   </body>

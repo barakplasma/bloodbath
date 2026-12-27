@@ -72,6 +72,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions. To let your app's own users sign in to it at `/_/login`, name their collections in `pocketone.yaml`: `superdash: {collections: [staff]}`. `superdash: {enabled: false}` turns it off.
 - Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md). Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
 - The Desktop and Mail Trap extensions can be turned off: `desktop: {enabled: false}`, `mailtrap: {enabled: false}`.
+- pocketone.dev has a dark theme. It follows your system's setting, and the button in the header picks light or dark.
 
 ### Changed
 

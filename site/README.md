@@ -18,6 +18,10 @@ under `/docs/pages`.
   second link to one. Guides that cut across features are hand-written in `(main)/docs/guides/`.
 - `pb_pages/(main)/blog/`: every `.md` file there is a post (front matter: title, description, date, author, tags).
 - `pb_pages/assets/site.css` is the whole stylesheet: hand-written, no build step.
+- Light and dark themes: each color in `site.css`'s tokens is a `light-dark(light, dark)` pair. The site follows the
+  system's setting until the reader picks a theme with the header button (`pb_pages/assets/theme.js`), kept in
+  `localStorage` (`theme`) and applied by a script in the root layout's `<head>`. Use the tokens for a new part, or
+  `light-dark()` for a color of its own. Code blocks are dark in both.
 - Code tabs (`pb_pages/assets/docs.js`): consecutive ```` ```ts ````, ```` ```go ```` and ```` ```ets ```` blocks on a page
   become one tabbed example (TS | Go | ETS); TS and ETS are one preference against Go and never share a group; the reader's language is kept in
   `localStorage` (`code-lang`) and applies to every group. Extension docs (`ext/*/docs`) use them (examples are
