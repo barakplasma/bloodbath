@@ -29,6 +29,7 @@ import (
 	"pocketone.dev/ext/deploy"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
+	"pocketone.dev/ext/extkit/locallink"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/litestream"
@@ -368,6 +369,7 @@ func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error 
 			return e.Next()
 		},
 	})
+	locallink.Announce(app) // commands find this server by its lock and address in pb_data/.server
 	// the command tree: the commands extensions provide (cli.commands/v1), with every contract operation under `remote`
 	// when remotes is on
 	if pb, ok := app.(*pocketbase.PocketBase); ok {
