@@ -8,4 +8,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- **Files (new).** Superusers can look at the app's folder on the server: list folders, read code and logs as text, and download files, or folders as a ZIP. It's read-only. `pb_data` shows names and sizes. There's a **Files** page in PocketBase's dashboard and in Superdash, `pocketone remote files` on the command line, and MCP tools.
+- **Files (new).** Superusers can look at the app's folder on the server: list folders, read code and logs as text, and download files, or folders as a ZIP. It's read-only. `pb_data` shows names and sizes. There's a **Files** page in PocketBase's dashboard and in Superdash, `pocketone files` on the command line, and MCP tools.

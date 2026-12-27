@@ -45,15 +45,17 @@ On a multisite host, each app's Files page shows that app's own folder.
 
 ## From the command line
 
-After [`pocketone link`](/docs/remote) or `pocketone login`:
+[Link your app](/docs/remote) once, and add `--remote` to run a command on it:
 
 ```bash
-pocketone remote files list --path pb_hooks
-pocketone remote files read --path pb_hooks/main.pb.js
-pocketone remote files read --path logs/app.log --offset -65536   # the last 64 KB
-pocketone remote files download --paths pb_hooks,pb_public        # saves a ZIP in this folder
-pocketone remote files download --paths pb_public/logo.png -o logo.png
+pocketone files list --path pb_hooks --remote
+pocketone files read --path pb_hooks/main.pb.js --remote
+pocketone files read --path logs/app.log --offset -65536 --remote   # the last 64 KB
+pocketone files download --paths pb_hooks,pb_public --remote        # saves a ZIP in this folder
+pocketone files download --paths pb_public/logo.png -o logo.png --remote
 ```
+
+Without `--remote`, they read the app in the folder you're in.
 
 `list` and `read` print JSON. A long list or file comes in parts: pass `next` from the answer as `--after` for a list,
 or as `--offset` for a file.

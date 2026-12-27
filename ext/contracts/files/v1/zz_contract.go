@@ -70,13 +70,14 @@ var W = extkit.NewWire(Contract, "files", func(inner Files, g *extkit.Guard[File
 		},
 	},
 	extkit.Op[Files]{
-		Name:   "link",
-		Desc:   "Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url is a path on the app's own address.",
-		Method: "POST",
-		Path:   "link",
-		Read:   true,
-		In:     reflect.TypeOf(DownloadInput{}),
-		Out:    extkit.OutJSON,
+		Name:    "link",
+		Desc:    "Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url is a path on the app's own address.",
+		Method:  "POST",
+		Path:    "link",
+		Read:    true,
+		Serving: true,
+		In:      reflect.TypeOf(DownloadInput{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Files, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in DownloadInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

@@ -33,12 +33,12 @@ Only superusers can open the page, and it can't change a file. It lists what's i
 
 ## Using it from the command line
 
-After you [link your app](/docs/remote), the same operations are commands:
+The same operations are commands. After you [link your app](/docs/remote), you add `--remote` to run them on it:
 
 ```bash
-pocketone remote files list --path pb_hooks
-pocketone remote files read --path pb_hooks/orders.pb.js
-pocketone remote files download --paths pb_hooks,pb_public
+pocketone files list --path pb_hooks --remote
+pocketone files read --path pb_hooks/orders.pb.js --remote
+pocketone files download --paths pb_hooks,pb_public --remote
 ```
 
 The last one saves a ZIP in the folder you're in.

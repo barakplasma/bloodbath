@@ -79,7 +79,7 @@ Upper and lower case count as the same in these names. A copy of a database or a
 |---|---|
 | [Superdash](../superdash/README.md) | Shows the Files page (superdash.pages/v1). |
 | [MCP](../mcp/README.md) | Tools `files_list`, `files_read` and `files_link`. |
-| [Remotes](../remotes/README.md) | `pocketone remote files list`, `read`, `download` and `link`. |
+| [Remotes](../remotes/README.md) | `pocketone files list`, `read`, `download` and `link`, on the app in the folder or a linked one (`--remote`). |
 | [Multisite](../multisite/README.md) | Every instance shows its own folder. |
 
 A host can provide `files/v1` itself, and this extension's pages then use that one.

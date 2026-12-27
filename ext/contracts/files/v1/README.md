@@ -15,8 +15,8 @@ extension. Superusers only.
 
 ```sh
 curl -H "Authorization: <token with files:read>" "https://your.app/api/_c/files/v1?path=pb_hooks"
-pocketone remote files read --path logs/app.log --offset -65536
-pocketone remote files download --paths pb_hooks,pb_public -o code.zip
+pocketone files read --path logs/app.log --offset -65536 --remote
+pocketone files download --paths pb_hooks,pb_public -o code.zip --remote
 ```
 
 Paths are relative to the app's folder, with forward slashes. `open` in a list says whether an entry can be read or

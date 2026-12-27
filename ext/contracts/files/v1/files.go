@@ -46,7 +46,7 @@ type Files interface {
 	// once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url
 	// is a path on the app's own address.
 	//
-	//op: POST link read
+	//op: POST link read serving
 	Link(ctx context.Context, a extkit.Auth, in DownloadInput) (Link, error)
 
 	// Fetch is the download a link leads to.
