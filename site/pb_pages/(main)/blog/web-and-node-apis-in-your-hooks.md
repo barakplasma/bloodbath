@@ -130,9 +130,16 @@ routerAdd("GET", "/primes", async (e) => {
 
 A worker can `fetch`, read files and import packages, but it has no `$app`. Read your records first and send it what it needs. There's more in [Workers](/docs/quickjs/workers).
 
-## If you use $wasm
+## WebAssembly
 
-The WASM extension and its `$wasm` are gone. The engine has the standard `WebAssembly` API and `node:wasi` now, and you can import the same `.pb.wasm` files directly:
+You can run code written in Rust, Go, C or Zig from your hooks. The short way is to import the `.wasm` file.
+
+Command-line programs built for WASI, which most languages can target, give you a `run` function. It takes text and returns what the program prints. The PocketOne repository has a Markdown converter you can try:
+
+```bash
+curl -L -o pb_hooks/markdown.pb.wasm \
+  https://github.com/pocketonehq/pocketone/raw/main/ext/jsvm/wasm/example/markdown/markdown.pb.wasm
+```
 
 ```ts
 // pb_hooks/notes.pb.ts
@@ -144,12 +151,39 @@ onRecordCreate((e) => {
 }, "notes")
 ```
 
-Before you upgrade:
+There's also `runJSON`, which passes an object in and gives you one back.
 
-- Replace `await $wasm.run.async("markdown", text)` with `run(text)`. If the program takes and returns JSON, import `runJSON` and pass it an object.
-- Remove the `wasm` section from `pocketone.yaml` if you have one. The app won't start with it.
-- A program now runs on your app's JavaScript thread, so put a slow one in a worker.
+Any other `.wasm` file gives you its own functions. This is a small one, written in WebAssembly's text format:
 
-The [WebAssembly docs](/docs/quickjs/webassembly) cover the rest.
+```wat
+;; add.wat, built with: wat2wasm add.wat -o pb_hooks/add.wasm
+(module
+  (func (export "add") (param i32 i32) (result i32)
+    (i32.add (local.get 0) (local.get 1))))
+```
+
+```ts
+// pb_hooks/add.pb.ts
+import { add } from "./add.wasm"
+
+routerAdd("GET", "/add", (e) => e.json(200, { sum: add(2, 3) }))
+```
+
+The standard `WebAssembly` API is there too, the same as in browsers and Node. Use it when you want to load the module yourself, or give it functions and memory of your own. This is the same `add.wasm`:
+
+```ts
+// pb_hooks/add-raw.pb.ts
+import { readFileSync } from "node:fs"
+
+const module = new WebAssembly.Module(readFileSync(`${__hooks}/add.wasm`))
+
+routerAdd("GET", "/add-raw", async (e) => {
+  const instance = await WebAssembly.instantiate(module, {}) // its imports go here
+  const add = instance.exports.add as (a: number, b: number) => number
+  return e.json(200, { sum: add(2, 3) })
+})
+```
+
+WebAssembly runs on your app's JavaScript thread, so put a slow program in a worker. The [WebAssembly docs](/docs/quickjs/webassembly) have a page for each language, and recipes for things like thumbnails and QR codes.
 
 All of this is in PocketOne v0.0.1-alpha.18.
