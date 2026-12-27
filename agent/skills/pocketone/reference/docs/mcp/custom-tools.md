@@ -193,6 +193,8 @@ Add a line to what agents read when they connect:
 $mcp.instructions("Tasks belong to whoever is signed in. Find a task's id with tasks_list_mine before completing it.")
 ```
 
+For more than a line or two, such as the steps of a job, [give agents a skill](https://pocketone.dev/docs/mcp/skills).
+
 ## Try it
 
 Restart the app, connect an MCP client ([Connect an MCP client](https://pocketone.dev/docs/mcp#connect-an-mcp-client)), sign in as a user and ask it to add a

@@ -3932,6 +3932,17 @@ tools, agents are told to prefer them over the built-in ones.
 [Build your own tools](https://pocketone.dev/docs/mcp/custom-tools) walks through a whole set in TypeScript: arguments, reshaping requests and
 results, and a tool for each kind of account.
 
+## Teach agents your app
+
+A skill is a page of instructions for an agent, such as how to write and publish a post with your tools. Add one from
+`pb_hooks`, and every agent that connects can read it:
+
+```js
+$mcp.addSkill({ path: `${__hooks}/blog-skill` }) // a folder with SKILL.md
+```
+
+[Give agents a skill](https://pocketone.dev/docs/mcp/skills) shows how to write one and choose who gets it.
+
 ## What's covered
 
 - **Limited to scopes:** with **Only these**, each call is checked like a request from an
@@ -3960,7 +3971,7 @@ token with scopes works only if one of them covers `/mcp`, so to limit an agent,
 ## Change it or turn it off
 
 MCP is on in every app, and an agent can do nothing until someone signs it in. Agents that browse your site find it
-through your app's [`/llms.txt`](https://pocketone.dev/docs/llms-txt), where MCP adds a section with its address and how to sign in. To turn
+through your app's [`/llms.txt`](https://pocketone.dev/docs/llms-txt), where MCP adds a section with its address, how to sign in and the names of your public skills. To turn
 MCP off, in `pocketone.yaml`:
 
 ```yaml
@@ -24082,6 +24093,7 @@ What every provider serves the same way, the contract owns:
 - **The tools:** every wire contract the app provides, one tool per operation (`litestream_status`, `bulkmail_start`,
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
+- **The skills:** the Agent Skills added with `AddSkill`, with their files, digests and roles.
 
 A provider brings the protocol, sign-in and any tools of its own ([MCP](https://pocketone.dev/docs/extensions/mcp) adds built-in tools,
 named `pb_…`, over the REST API). Replace it and the contract tools stay.
@@ -24109,6 +24121,20 @@ mcpv1.AddInstructions(app, "Use notes_summarize_week for weekly reviews.")
 
 `mcpv1.Tools(app)` lists what every provider serves.
 
+`AddSkill` hands an [Agent Skill](https://agentskills.io/specification) to the agents that connect: a `SKILL.md`, and the
+files it refers to. It returns what's wrong with the skill, if anything.
+
+```go
+//go:embed skill
+var files embed.FS
+
+skill, _ := fs.Sub(files, "skill") // SKILL.md at its root
+err := mcpv1.AddSkill(app, mcpv1.Skill{FS: skill, Roles: []string{"_superusers"}})
+```
+
+Give one of `FS`, `Path` (a folder on disk) and `Body` (the text of `SKILL.md`). `Name` and `Description` default to
+`SKILL.md`'s front matter. Without `Roles` every caller gets it, and its name and description may be public.
+
 ## Provide
 
 Implement `mcpv1.Endpoint` (`ServeMCP` for requests to `/mcp`, `Metadata` for the protected resource metadata),
@@ -24122,6 +24148,10 @@ mcpv1.Bind(app)
 Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller. List a tool with
 `SuperuserOnly` or `Roles` only to callers whose auth collection is one of its roles (`_superusers` for
 `SuperuserOnly`).
+
+Serve `mcpv1.Skills(app)`: each is the skill as its files are now, with a digest for every file, and `Read` returns one
+of those files. `Roles` on a skill is a permission, not only listing: to a caller without one of its roles it doesn't
+exist, in any method.
 
 `/mcp` skips PocketBase's `pbRejectUnknownToken`, so the provider rejects a bad token itself: a request with an
 `Authorization` header and no signed-in caller (`e.Auth` is nil) gets 401 with a `WWW-Authenticate: Bearer
@@ -24147,6 +24177,20 @@ Every exported name in [`ext/contracts/mcp/v1`](https://github.com/pocketonehq/p
 
 ### Constants
 
+<a id="go-maxskillfiles"></a><a id="go-maxskillsize"></a><a id="go-maxskillfilesize"></a><a id="go-maxskillmdsize"></a>
+
+```go
+const (
+	MaxSkillFiles    = 512
+	MaxSkillSize     = 16 << 20
+	MaxSkillFileSize = 4 << 20
+	// MaxSkillMDSize caps SKILL.md, which an agent reads whole.
+	MaxSkillMDSize = 256 << 10
+)
+```
+
+Limits of one skill. The file count and the total are the Skills extension's own: a client doesn't have to load a larger skill. A skill over a limit is refused whole, never served in part.
+
 <a id="go-metadatapath"></a>
 
 ```go
@@ -24162,6 +24206,22 @@ const Path = "/mcp"
 ```
 
 Path is where the endpoint is served.
+
+<a id="go-skillfilename"></a>
+
+```go
+const SkillFileName = "SKILL.md"
+```
+
+SkillFileName is the file every skill has at its root.
+
+<a id="go-skillsextension"></a>
+
+```go
+const SkillsExtension = "io.modelcontextprotocol/skills"
+```
+
+SkillsExtension is the id of MCP's Skills extension ([https://modelcontextprotocol.io/extensions/skills/overview](https://modelcontextprotocol.io/extensions/skills/overview)), which a server and a client declare in their capabilities.
 
 ### Variables
 
@@ -24184,6 +24244,16 @@ func AddInstructions(app core.App, text string)
 ```
 
 AddInstructions adds a paragraph to what the server tells clients when they connect (what your tools are for).
+
+<a id="go-addskill"></a>
+
+#### AddSkill
+
+```go
+func AddSkill(app core.App, s Skill) error
+```
+
+AddSkill adds a skill to app's MCP server (call it in Register). It reads the skill and returns what is wrong with it, if anything. A second skill with the same name replaces the first.
 
 <a id="go-addtool"></a>
 
@@ -24215,6 +24285,26 @@ func Instructions(app core.App) []string
 
 Instructions are the paragraphs extensions added.
 
+<a id="go-parseskilluri"></a>
+
+#### ParseSkillURI
+
+```go
+func ParseSkillURI(uri string) (skill, file string, ok bool)
+```
+
+ParseSkillURI splits a skill:// URI into the skill's name and the path in its folder ("" for the folder itself). The path is only good for looking up in [ServedSkill.Files](#go-servedskill), never for opening a file.
+
+<a id="go-skilluri"></a>
+
+#### SkillURI
+
+```go
+func SkillURI(skill, file string) string
+```
+
+SkillURI is the resource URI of a file of a skill ("" for the skill's folder).
+
 ### Types
 
 <a id="go-endpoint"></a>
@@ -24231,6 +24321,105 @@ type Endpoint interface {
 ```
 
 Endpoint is an app's MCP server.
+
+<a id="go-servedskill"></a>
+
+#### ServedSkill
+
+```go
+type ServedSkill struct {
+	Name        string
+	Description string
+	Roles       []string
+	// Frontmatter is all of SKILL.md's front matter.
+	Frontmatter map[string]any
+	// Files are all of its files, SKILL.md first, the rest by path.
+	Files []SkillFile
+	// contains filtered or unexported fields
+}
+```
+
+ServedSkill is a skill as it is now: its front matter and every file with its digest.
+
+<a id="go-skills"></a>
+
+#### Skills
+
+```go
+func Skills(app core.App) []*ServedSkill
+```
+
+Skills are the skills every provider serves on app, by name, as their files are now. The provider serves each only to callers holding one of its Roles. One that can't be read any more is left out and logged.
+
+<a id="go-servedskillfile"></a>
+
+#### ServedSkill.File
+
+```go
+func (s *ServedSkill) File(p string) (SkillFile, bool)
+```
+
+File finds one of the skill's files by its path.
+
+<a id="go-servedskillread"></a>
+
+#### ServedSkill.Read
+
+```go
+func (s *ServedSkill) Read(p string) (SkillFile, []byte, error)
+```
+
+Read reads one of the skill's Files as it is now, and describes the bytes it returns: when the file changed since the skill was listed, the digest, size and type are the new ones. Any other path is [fs.ErrNotExist](/io/fs#ErrNotExist).
+
+<a id="go-skill"></a>
+
+#### Skill
+
+```go
+type Skill struct {
+	// Name: up to 64 lowercase letters, digits and single hyphens, unique per app. Default: SKILL.md's front matter.
+	Name string
+	// Description says what the skill does and when to use it, in up to 1024 characters. Default: SKILL.md's front
+	// matter. When Name or Description differs from the front matter, SKILL.md is served with these values in it.
+	Description string
+
+	// Path is the absolute path of a folder holding SKILL.md. Its files are read again when they change. Hidden files,
+	// symbolic links and anything else that isn't a regular file are left out. When the app shares its process with
+	// others ([extkit.AppID]), the folder must be inside the app's own folder.
+	Path string
+	// FS holds SKILL.md at its root: for a skill compiled into the binary (an embed.FS, through fs.Sub).
+	FS fs.FS
+	// Body is the text of SKILL.md, for a skill of one file.
+	Body string
+
+	// Roles lists the roles that get the skill, as on [Tool]: every auth collection is a role of the same name. To
+	// other callers the skill doesn't exist, in any method. Nil: everyone who can connect, and its name and
+	// description are public (in /llms.txt). An empty list that isn't nil is refused.
+	Roles []string
+}
+```
+
+Skill is an Agent Skill ([https://agentskills.io/specification](https://agentskills.io/specification)) the app hands to the agents connected to its MCP server: a SKILL.md with instructions, and the files it refers to. Give exactly one of Path, FS and Body.
+
+<a id="go-skillfile"></a>
+
+#### SkillFile
+
+```go
+type SkillFile struct {
+	// Path in the skill's folder, with slashes: "SKILL.md", "references/fields.md".
+	Path string
+	// Digest is "sha256:" and the hex SHA-256 of the bytes served.
+	Digest string
+	// Size of the bytes served.
+	Size     int64
+	MIMEType string
+	// Text: the file is UTF-8 text (else it's sent as base64).
+	Text bool
+}
+```
+
+SkillFile is one file of a skill.
 
 <a id="go-tool"></a>
 
@@ -33677,11 +33866,12 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
 
 - **Every tool is one REST call, run as the caller.** A tool call becomes a request to your app's own API, made
   in-process as whoever signed in. API rules, request hooks, middleware and rate limits apply because it *is* the REST
-  request. MCP makes no permission decisions of its own.
+  request. MCP makes no permission decisions of its own about tools.
 - **The whole stock API is built in** as tools whose names start with `pb_` (records, files, auth, collections,
   settings, logs, crons, SQL, backups). An app that only uses the stock API needs nothing else.
 - **Your own endpoints get tools the same way:** write the REST endpoint, then the tool wrapper (`$mcp.addEndpoint`
   in `pb_hooks`, or `AddEndpoint` from Go).
+- **Your app can teach agents how to use it:** `$mcp.addSkill` hands connected agents an [Agent Skill](#skills).
 - **Every contract the app provides is there too.** Its operations are tools (`litestream_status`,
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract:
@@ -33735,7 +33925,8 @@ MCP clients find sign-in through `/mcp` and its `/.well-known` metadata, but an 
 no way to know `/mcp` exists. So MCP adds an `## MCP` section to the app's [`/llms.txt`](https://pocketone.dev/docs/extensions/llms-txt)
 (llmstxt/v1): the `/mcp` URL (built like the OAuth resource URL: `Config.PublicURL`, else the request's host), how to
 sign in (OAuth, or a pasted PocketBase token without the OAuth server), the protected resource metadata, and a link to
-the [MCP walkthrough](https://pocketone.dev/docs/mcp). It never lists tools, which depend on who signs in, or
+the [MCP walkthrough](https://pocketone.dev/docs/mcp). It names the [skills](#skills) without
+`roles`, with their descriptions. It never lists tools, which depend on who signs in, skills with `roles`, or
 `Config.Instructions`, which are meant for a connected agent. The section is left out when another `mcp/v1` provider
 serves `/mcp`. To change it or leave it out, write your own `llms.txt` ([llms.txt](https://pocketone.dev/docs/extensions/llms-txt#configure)).
 
@@ -33753,6 +33944,7 @@ A connection limited to scopes is held to them exactly like an API token with th
   refused with `403`, and the tool returns that as an error.
 - Collection rules see only those scopes in `@request.headers.x_token_scope_<name>`.
 - `tools/list` hides tools none of the scopes reaches, and the instructions name the scopes.
+- [Skills](#skills) need no scope: the connection gets every skill its account gets.
 
 The token itself still works only on `/mcp`. To limit an agent further, sign it in as an account with fewer rights.
 
@@ -33863,6 +34055,58 @@ endpoint too, to give it the app's meaning (for example `notes_add_note` over `P
 A superuser's agent is also told where to get the [Agent Skills](https://pocketone.dev/docs/agents) for writing the app's
 code, unless `Config.Instructions` is set.
 
+### Skills
+
+A skill is a `SKILL.md` with instructions for an agent, and the files it refers to, in the
+[Agent Skills](https://agentskills.io/specification) format ([walkthrough](https://pocketone.dev/docs/mcp/skills)). Add one at the top level of
+a hooks file:
+
+```js
+$mcp.addSkill({ path: `${__hooks}/blog/skill` })
+$mcp.addSkill({ name: 'refunds', description: 'Refund an order. Use when …', body: '# Refunds\n…', roles: ['_superusers'] })
+```
+
+| Option | |
+|---|---|
+| `path` | Absolute path of a folder with `SKILL.md` at its root. |
+| `body` | The text of `SKILL.md`, in place of `path`. |
+| `name` | Up to 64 lowercase letters, digits and single hyphens. Default: the front matter of `SKILL.md`. Adding a name again replaces the skill. |
+| `description` | What it does and when to use it, up to 1024 characters. Default: the front matter. |
+| `roles` | The [roles](#roles) that get it (superusers only with `_superusers` in the list). Default: everyone who can connect. An empty list, `null` or `undefined` is refused. |
+
+When `name` or `description` differs from the front matter, `SKILL.md` is served with the given values in it, because
+clients compare the two. `addSkill` throws on an invalid skill or an unknown option.
+
+How a client gets the skills:
+
+| Client | Gets |
+|---|---|
+| Protocol `2026-07-28` and declares `io.modelcontextprotocol/skills` | [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview): `skills/list`, `skills/get`, `resources/read` and `resources/directory/read` |
+| Any other | Names and descriptions in the instructions sent on connect, and the read-only tool `mcp_read_skill` (`skill`, `file`; without arguments it lists them) |
+| Every client | The files as resources, at `skill://<name>/<path>` (`resources/list`, `resources/read`) |
+
+A `2026-07-28` client declares its extensions on every request, so the tool is left out for one that has them. Earlier
+versions declare them only in `initialize`, which a stateless server doesn't remember: their clients always get the tool.
+A client that supports skills but doesn't declare the extension gets both.
+
+**Who can read one.** Unlike a tool's, a skill's `roles` are enforced: to a caller without one of them the skill doesn't
+exist, in the listings, the tool, the instructions and every read, and the error is the one for an unknown skill. A
+skill without `roles` is for everyone who can sign in, and its name and description are public in `/llms.txt`. No token
+scope is needed. A skill is text about the app and gives no rights: what it describes is still checked against the
+connection's scopes and your API rules.
+
+**What's served.** Regular files in the folder and its subfolders, found by listing the folder; a requested path is only
+looked up in that list. Hidden files and folders, symbolic links and files outside the folder can't be read. Limits: 512
+files and 16 MB a skill (the extension's), 4 MB a file, 256 KB for `SKILL.md`. On a host that runs many apps in one
+process, the folder must be inside the app's own folder.
+
+**Changes.** The folder is read each time an agent asks, so a changed file is served at once, without a restart. A skill that
+breaks later is left out and logged (`mcp: a skill is unavailable`) until it's repaired. Clients may keep a list for a
+minute.
+
+In Go, add one with `mcpv1.AddSkill(app, mcpv1.Skill{...})`, which also takes an `fs.FS` for files compiled into the binary
+([mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1)).
+
 ### In the logs
 
 Without the OAuth server on the app, MCP logs a warning on serve:
@@ -33951,7 +34195,8 @@ and the connection's scopes). Each run is logged with both records.
 
 ### Roles
 
-`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role
+`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; leave it out for everyone (an empty list is
+refused). **Every auth collection is a role
 of the same name**: `{"users"}` is a tool for your app's users, `{"_superusers"}` one for superusers, and
 `{"users", "_superusers"}` both. Superusers and app users are separate records, so a "my instances" tool means
 nothing to a superuser and an admin tool nothing to a user: mark each with its role and each caller sees only their
@@ -34108,7 +34353,15 @@ func main() {
 | `AllowedOrigins` | none | extra browser origins allowed besides the app's own |
 
 The endpoint speaks MCP Streamable HTTP, stateless: each POST carries one JSON-RPC message and gets JSON back.
-Protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`. Tools only for now.
+It serves tools, and [skills](#skills) as resources.
+
+| Protocol version | |
+|---|---|
+| `2026-07-28` | No handshake: every request names its version and the client's capabilities in `_meta`, and `server/discover` says what the server offers. |
+| `2025-11-25`, `2025-06-18`, `2025-03-26` | Begin with `initialize`. |
+
+Each request is served by the rules of the version it's in, so both kinds of client connect to the same `/mcp`. The
+server sends no change notifications (`subscriptions/listen` answers "method not found"), and has no prompts.
 
 ## License
 
@@ -43625,6 +43878,23 @@ Declares a tool, at the top level of a pb_hooks file. Adding the same name again
 |---|---|---|
 | `def` | `mcp.Endpoint` |  |
 
+### $mcp.addSkill()
+
+```ts
+$mcp.addSkill(skill: mcp.Skill): void
+```
+
+Hands an Agent Skill to the agents that connect, at the top level of a pb_hooks file. Adding the same name again
+replaces it. Throws when the skill can't be read or isn't valid.
+
+```js
+$mcp.addSkill({ path: `${__hooks}/blog/skill` })
+```
+
+| Parameter | Type | |
+|---|---|---|
+| `skill` | `mcp.Skill` |  |
+
 ### $mcp.pathValue()
 
 ```ts
@@ -43697,6 +43967,18 @@ One MCP tool, mapped to one REST endpoint.
 | `openWorldHint?` | `boolean` |  |
 | `request?` | `(c: { args: { [key: string]: any }; auth: core.Record \| null; request: ToolRequest }) => ToolRequest \| void` | Shapes the request (it can't change who the call runs as). Return nothing to keep the default. |
 | `response?` | `(r: { args: { [key: string]: any }; auth: core.Record \| null; status: number; headers: { [key: string]: string }; body: string; json: any; truncated: boolean; }) => any` | Shapes the result the model sees; throw for an error the model can read. |
+
+### mcp.Skill
+
+An Agent Skill (https://agentskills.io): a SKILL.md with instructions, and the files it refers to.
+
+| Member | Type | |
+|---|---|---|
+| `name?` | `string` | Up to 64 lowercase letters, digits and single hyphens. Default: the front matter of SKILL.md. |
+| `description?` | `string` | What the skill does and when to use it, in up to 1024 characters. Default: the front matter of SKILL.md. |
+| `path?` | `string` | The folder with SKILL.md, as an absolute path: `${__hooks}/blog/skill`. Give this or body. |
+| `body?` | `string` | The text of SKILL.md, for a skill of one file. |
+| `roles?` | `string[]` | Auth collections whose accounts get the skill; to others it doesn't exist (default: everyone who can connect, and its name and description are in /llms.txt). ["_superusers"] is a skill for superusers. |
 
 
 ---
@@ -51081,6 +51363,8 @@ Add a line to what agents read when they connect:
 $mcp.instructions("Tasks belong to whoever is signed in. Find a task's id with tasks_list_mine before completing it.")
 ```
 
+For more than a line or two, such as the steps of a job, [give agents a skill](https://pocketone.dev/docs/mcp/skills).
+
 ## Try it
 
 Restart the app, connect an MCP client ([Connect an MCP client](https://pocketone.dev/docs/mcp#connect-an-mcp-client)), sign in as a user and ask it to add a
@@ -51105,6 +51389,118 @@ message the agent would read. `$mcp.tools()` lists every tool's name from a hook
 
 - Every option in one place: [MCP reference](https://pocketone.dev/docs/extensions/mcp#add-your-own-tools-from-pb_hooks).
 - Tools from a Go extension: [Tools from an extension](https://pocketone.dev/docs/extensions/mcp#tools-from-an-extension).
+
+
+---
+
+Source: https://pocketone.dev/docs/mcp/skills
+
+# Give agents a skill
+
+Tools tell an agent what it can call. A skill tells it how to do a job with them: which steps, in which order, and what
+your app expects. Your app hands the skill to agents when they connect, so nobody installs anything.
+
+A skill is a folder with a `SKILL.md` and any files it refers to, in the
+[Agent Skills](https://agentskills.io/specification) format.
+
+This page adds a skill to the to-do app from [Build your own tools](https://pocketone.dev/docs/mcp/custom-tools).
+
+## 1. Write SKILL.md
+
+Make the folder `pb_hooks/tasks-skill`, with this `SKILL.md`:
+
+```markdown
+---
+name: weekly-tasks
+description: Plan the week's tasks. Use when someone asks what to work on, or to plan or tidy up their tasks.
+---
+
+# Plan the week
+
+1. Call `tasks_list_mine`. Every task has an id you need later.
+2. Ask which tasks are finished, and call `tasks_complete_task` for each.
+3. Add new ones with `tasks_add_task`. Write titles as described in [Task titles](references/titles.md).
+```
+
+- **`name`** is up to 64 lowercase letters, digits and single hyphens.
+- **`description`** is what an agent reads to decide whether it needs the skill. Say what the skill does and when to use
+  it, in up to 1024 characters.
+- Agents read the whole of `SKILL.md`, so keep it short, and put details in other files.
+
+The file it links to, `pb_hooks/tasks-skill/references/titles.md`:
+
+```markdown
+# Task titles
+
+Start with a verb and name one thing to do: "Water the plants", not "Plants".
+```
+
+## 2. Add it
+
+At the top level of a hooks file:
+
+```ts
+// pb_hooks/tasks.pb.ts
+$mcp.addSkill({ path: `${__hooks}/tasks-skill` })
+```
+
+A short skill can be in the hooks file itself:
+
+```ts
+$mcp.addSkill({
+  name: "weekly-tasks",
+  description: "Plan the week's tasks. Use when someone asks what to work on.",
+  body: "# Plan the week\n\nCall tasks_list_mine first. Ask which tasks are finished before you complete any.",
+})
+```
+
+If the skill can't be read or isn't valid, `addSkill` throws and says what's wrong.
+
+## 3. Choose who gets it
+
+Everyone who can sign in gets a skill, and its name and description are public in your app's
+[`/llms.txt`](https://pocketone.dev/docs/llms-txt). To give it to some accounts only, list their auth collections in `roles`:
+
+```ts
+$mcp.addSkill({ path: `${__hooks}/refunds-skill`, roles: ["_superusers"] })
+```
+
+Superusers get it only when `_superusers` is in the list. For anyone else the skill doesn't exist: it isn't listed, and asking for it by name gets the same answer as a skill
+that was never there.
+
+A skill is text. It gives an agent no rights: the calls it describes are checked like any others. An agent
+[limited to scopes](https://pocketone.dev/docs/mcp#whats-covered) still gets every skill its account gets.
+
+## How agents read it
+
+- **Clients that support skills over MCP** list your skills and load the one that fits, by MCP's
+  [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview).
+- **Other clients** are told each skill's name and description when they connect, and read one with the
+  `mcp_read_skill` tool.
+- **Clients that show resources** also list the skill's files there, under `skill://weekly-tasks/`.
+
+## Try it
+
+Connect an MCP client ([Connect an MCP client](https://pocketone.dev/docs/mcp#connect-an-mcp-client)) and ask for something the skill covers. Or
+read it yourself, with a user's token as in [Build your own tools](https://pocketone.dev/docs/mcp/custom-tools#try-it):
+
+```bash
+curl -s -X POST http://127.0.0.1:8090/mcp -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mcp_read_skill","arguments":{"skill":"weekly-tasks"}}}'
+```
+
+Edit the skill and the next read gets the new text. A connected client may keep the old list for up to a minute.
+
+## What's in the folder
+
+Every file in the folder can be read by whoever gets the skill, so put only the skill's files there. Hidden files (names
+that start with a dot) and symbolic links are left out. A skill holds at most 512 files and 16 MB, a file 4 MB, and
+`SKILL.md` 256 KB.
+
+## Next
+
+- Every option: [MCP reference](https://pocketone.dev/docs/extensions/mcp#skills).
+- Skills that teach a coding agent to write your app's code: [LLM skills for coding agents](https://pocketone.dev/docs/agents).
 
 
 ---

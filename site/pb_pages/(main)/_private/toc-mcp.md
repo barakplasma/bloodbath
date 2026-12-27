@@ -8,3 +8,4 @@
 # Guides
 
 - [Build your own tools](/docs/mcp/custom-tools)
+- [Give agents a skill](/docs/mcp/skills)

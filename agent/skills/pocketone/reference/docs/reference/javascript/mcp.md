@@ -24,6 +24,23 @@ Declares a tool, at the top level of a pb_hooks file. Adding the same name again
 |---|---|---|
 | `def` | `mcp.Endpoint` |  |
 
+### $mcp.addSkill()
+
+```ts
+$mcp.addSkill(skill: mcp.Skill): void
+```
+
+Hands an Agent Skill to the agents that connect, at the top level of a pb_hooks file. Adding the same name again
+replaces it. Throws when the skill can't be read or isn't valid.
+
+```js
+$mcp.addSkill({ path: `${__hooks}/blog/skill` })
+```
+
+| Parameter | Type | |
+|---|---|---|
+| `skill` | `mcp.Skill` |  |
+
 ### $mcp.pathValue()
 
 ```ts
@@ -96,4 +113,16 @@ One MCP tool, mapped to one REST endpoint.
 | `openWorldHint?` | `boolean` |  |
 | `request?` | `(c: { args: { [key: string]: any }; auth: core.Record \| null; request: ToolRequest }) => ToolRequest \| void` | Shapes the request (it can't change who the call runs as). Return nothing to keep the default. |
 | `response?` | `(r: { args: { [key: string]: any }; auth: core.Record \| null; status: number; headers: { [key: string]: string }; body: string; json: any; truncated: boolean; }) => any` | Shapes the result the model sees; throw for an error the model can read. |
+
+### mcp.Skill
+
+An Agent Skill (https://agentskills.io): a SKILL.md with instructions, and the files it refers to.
+
+| Member | Type | |
+|---|---|---|
+| `name?` | `string` | Up to 64 lowercase letters, digits and single hyphens. Default: the front matter of SKILL.md. |
+| `description?` | `string` | What the skill does and when to use it, in up to 1024 characters. Default: the front matter of SKILL.md. |
+| `path?` | `string` | The folder with SKILL.md, as an absolute path: `${__hooks}/blog/skill`. Give this or body. |
+| `body?` | `string` | The text of SKILL.md, for a skill of one file. |
+| `roles?` | `string[]` | Auth collections whose accounts get the skill; to others it doesn't exist (default: everyone who can connect, and its name and description are in /llms.txt). ["_superusers"] is a skill for superusers. |
 

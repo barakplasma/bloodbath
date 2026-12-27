@@ -16,11 +16,12 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
 
 - **Every tool is one REST call, run as the caller.** A tool call becomes a request to your app's own API, made
   in-process as whoever signed in. API rules, request hooks, middleware and rate limits apply because it *is* the REST
-  request. MCP makes no permission decisions of its own.
+  request. MCP makes no permission decisions of its own about tools.
 - **The whole stock API is built in** as tools whose names start with `pb_` (records, files, auth, collections,
   settings, logs, crons, SQL, backups). An app that only uses the stock API needs nothing else.
 - **Your own endpoints get tools the same way:** write the REST endpoint, then the tool wrapper (`$mcp.addEndpoint`
   in `pb_hooks`, or `AddEndpoint` from Go).
+- **Your app can teach agents how to use it:** `$mcp.addSkill` hands connected agents an [Agent Skill](#skills).
 - **Every contract the app provides is there too.** Its operations are tools (`litestream_status`,
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](/docs/contracts/mcp/v1) contract:
@@ -74,7 +75,8 @@ MCP clients find sign-in through `/mcp` and its `/.well-known` metadata, but an 
 no way to know `/mcp` exists. So MCP adds an `## MCP` section to the app's [`/llms.txt`](/docs/extensions/llms-txt)
 (llmstxt/v1): the `/mcp` URL (built like the OAuth resource URL: `Config.PublicURL`, else the request's host), how to
 sign in (OAuth, or a pasted PocketBase token without the OAuth server), the protected resource metadata, and a link to
-the [MCP walkthrough](https://pocketone.dev/docs/mcp). It never lists tools, which depend on who signs in, or
+the [MCP walkthrough](https://pocketone.dev/docs/mcp). It names the [skills](#skills) without
+`roles`, with their descriptions. It never lists tools, which depend on who signs in, skills with `roles`, or
 `Config.Instructions`, which are meant for a connected agent. The section is left out when another `mcp/v1` provider
 serves `/mcp`. To change it or leave it out, write your own `llms.txt` ([llms.txt](/docs/extensions/llms-txt#configure)).
 
@@ -92,6 +94,7 @@ A connection limited to scopes is held to them exactly like an API token with th
   refused with `403`, and the tool returns that as an error.
 - Collection rules see only those scopes in `@request.headers.x_token_scope_<name>`.
 - `tools/list` hides tools none of the scopes reaches, and the instructions name the scopes.
+- [Skills](#skills) need no scope: the connection gets every skill its account gets.
 
 The token itself still works only on `/mcp`. To limit an agent further, sign it in as an account with fewer rights.
 
@@ -202,6 +205,58 @@ endpoint too, to give it the app's meaning (for example `notes_add_note` over `P
 A superuser's agent is also told where to get the [Agent Skills](https://pocketone.dev/docs/agents) for writing the app's
 code, unless `Config.Instructions` is set.
 
+### Skills
+
+A skill is a `SKILL.md` with instructions for an agent, and the files it refers to, in the
+[Agent Skills](https://agentskills.io/specification) format ([walkthrough](/docs/mcp/skills)). Add one at the top level of
+a hooks file:
+
+```js
+$mcp.addSkill({ path: `${__hooks}/blog/skill` })
+$mcp.addSkill({ name: 'refunds', description: 'Refund an order. Use when …', body: '# Refunds\n…', roles: ['_superusers'] })
+```
+
+| Option | |
+|---|---|
+| `path` | Absolute path of a folder with `SKILL.md` at its root. |
+| `body` | The text of `SKILL.md`, in place of `path`. |
+| `name` | Up to 64 lowercase letters, digits and single hyphens. Default: the front matter of `SKILL.md`. Adding a name again replaces the skill. |
+| `description` | What it does and when to use it, up to 1024 characters. Default: the front matter. |
+| `roles` | The [roles](#roles) that get it (superusers only with `_superusers` in the list). Default: everyone who can connect. An empty list, `null` or `undefined` is refused. |
+
+When `name` or `description` differs from the front matter, `SKILL.md` is served with the given values in it, because
+clients compare the two. `addSkill` throws on an invalid skill or an unknown option.
+
+How a client gets the skills:
+
+| Client | Gets |
+|---|---|
+| Protocol `2026-07-28` and declares `io.modelcontextprotocol/skills` | [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview): `skills/list`, `skills/get`, `resources/read` and `resources/directory/read` |
+| Any other | Names and descriptions in the instructions sent on connect, and the read-only tool `mcp_read_skill` (`skill`, `file`; without arguments it lists them) |
+| Every client | The files as resources, at `skill://<name>/<path>` (`resources/list`, `resources/read`) |
+
+A `2026-07-28` client declares its extensions on every request, so the tool is left out for one that has them. Earlier
+versions declare them only in `initialize`, which a stateless server doesn't remember: their clients always get the tool.
+A client that supports skills but doesn't declare the extension gets both.
+
+**Who can read one.** Unlike a tool's, a skill's `roles` are enforced: to a caller without one of them the skill doesn't
+exist, in the listings, the tool, the instructions and every read, and the error is the one for an unknown skill. A
+skill without `roles` is for everyone who can sign in, and its name and description are public in `/llms.txt`. No token
+scope is needed. A skill is text about the app and gives no rights: what it describes is still checked against the
+connection's scopes and your API rules.
+
+**What's served.** Regular files in the folder and its subfolders, found by listing the folder; a requested path is only
+looked up in that list. Hidden files and folders, symbolic links and files outside the folder can't be read. Limits: 512
+files and 16 MB a skill (the extension's), 4 MB a file, 256 KB for `SKILL.md`. On a host that runs many apps in one
+process, the folder must be inside the app's own folder.
+
+**Changes.** The folder is read each time an agent asks, so a changed file is served at once, without a restart. A skill that
+breaks later is left out and logged (`mcp: a skill is unavailable`) until it's repaired. Clients may keep a list for a
+minute.
+
+In Go, add one with `mcpv1.AddSkill(app, mcpv1.Skill{...})`, which also takes an `fs.FS` for files compiled into the binary
+([mcp/v1](/docs/contracts/mcp/v1)).
+
 ### In the logs
 
 Without the OAuth server on the app, MCP logs a warning on serve:
@@ -290,7 +345,8 @@ and the connection's scopes). Each run is logged with both records.
 
 ### Roles
 
-`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role
+`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; leave it out for everyone (an empty list is
+refused). **Every auth collection is a role
 of the same name**: `{"users"}` is a tool for your app's users, `{"_superusers"}` one for superusers, and
 `{"users", "_superusers"}` both. Superusers and app users are separate records, so a "my instances" tool means
 nothing to a superuser and an admin tool nothing to a user: mark each with its role and each caller sees only their
@@ -447,7 +503,15 @@ func main() {
 | `AllowedOrigins` | none | extra browser origins allowed besides the app's own |
 
 The endpoint speaks MCP Streamable HTTP, stateless: each POST carries one JSON-RPC message and gets JSON back.
-Protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`. Tools only for now.
+It serves tools, and [skills](#skills) as resources.
+
+| Protocol version | |
+|---|---|
+| `2026-07-28` | No handshake: every request names its version and the client's capabilities in `_meta`, and `server/discover` says what the server offers. |
+| `2025-11-25`, `2025-06-18`, `2025-03-26` | Begin with `initialize`. |
+
+Each request is served by the rules of the version it's in, so both kinds of client connect to the same `/mcp`. The
+server sends no change notifications (`subscriptions/listen` answers "method not found"), and has no prompts.
 
 ## License
 

@@ -17,6 +17,7 @@ What every provider serves the same way, the contract owns:
 - **The tools:** every wire contract the app provides, one tool per operation (`litestream_status`, `bulkmail_start`,
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
+- **The skills:** the Agent Skills added with `AddSkill`, with their files, digests and roles.
 
 A provider brings the protocol, sign-in and any tools of its own ([MCP](/docs/extensions/mcp) adds built-in tools,
 named `pb_…`, over the REST API). Replace it and the contract tools stay.
@@ -44,6 +45,20 @@ mcpv1.AddInstructions(app, "Use notes_summarize_week for weekly reviews.")
 
 `mcpv1.Tools(app)` lists what every provider serves.
 
+`AddSkill` hands an [Agent Skill](https://agentskills.io/specification) to the agents that connect: a `SKILL.md`, and the
+files it refers to. It returns what's wrong with the skill, if anything.
+
+```go
+//go:embed skill
+var files embed.FS
+
+skill, _ := fs.Sub(files, "skill") // SKILL.md at its root
+err := mcpv1.AddSkill(app, mcpv1.Skill{FS: skill, Roles: []string{"_superusers"}})
+```
+
+Give one of `FS`, `Path` (a folder on disk) and `Body` (the text of `SKILL.md`). `Name` and `Description` default to
+`SKILL.md`'s front matter. Without `Roles` every caller gets it, and its name and description may be public.
+
 ## Provide
 
 Implement `mcpv1.Endpoint` (`ServeMCP` for requests to `/mcp`, `Metadata` for the protected resource metadata),
@@ -57,6 +72,10 @@ mcpv1.Bind(app)
 Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller. List a tool with
 `SuperuserOnly` or `Roles` only to callers whose auth collection is one of its roles (`_superusers` for
 `SuperuserOnly`).
+
+Serve `mcpv1.Skills(app)`: each is the skill as its files are now, with a digest for every file, and `Read` returns one
+of those files. `Roles` on a skill is a permission, not only listing: to a caller without one of its roles it doesn't
+exist, in any method.
 
 `/mcp` skips PocketBase's `pbRejectUnknownToken`, so the provider rejects a bad token itself: a request with an
 `Authorization` header and no signed-in caller (`e.Auth` is nil) gets 401 with a `WWW-Authenticate: Bearer
@@ -82,6 +101,20 @@ Every exported name in [`ext/contracts/mcp/v1`](https://github.com/pocketonehq/p
 
 ### Constants
 
+<a id="go-maxskillfiles"></a><a id="go-maxskillsize"></a><a id="go-maxskillfilesize"></a><a id="go-maxskillmdsize"></a>
+
+```go
+const (
+	MaxSkillFiles    = 512
+	MaxSkillSize     = 16 << 20
+	MaxSkillFileSize = 4 << 20
+	// MaxSkillMDSize caps SKILL.md, which an agent reads whole.
+	MaxSkillMDSize = 256 << 10
+)
+```
+
+Limits of one skill. The file count and the total are the Skills extension's own: a client doesn't have to load a larger skill. A skill over a limit is refused whole, never served in part.
+
 <a id="go-metadatapath"></a>
 
 ```go
@@ -97,6 +130,22 @@ const Path = "/mcp"
 ```
 
 Path is where the endpoint is served.
+
+<a id="go-skillfilename"></a>
+
+```go
+const SkillFileName = "SKILL.md"
+```
+
+SkillFileName is the file every skill has at its root.
+
+<a id="go-skillsextension"></a>
+
+```go
+const SkillsExtension = "io.modelcontextprotocol/skills"
+```
+
+SkillsExtension is the id of MCP's Skills extension ([https://modelcontextprotocol.io/extensions/skills/overview](https://modelcontextprotocol.io/extensions/skills/overview)), which a server and a client declare in their capabilities.
 
 ### Variables
 
@@ -119,6 +168,16 @@ func AddInstructions(app core.App, text string)
 ```
 
 AddInstructions adds a paragraph to what the server tells clients when they connect (what your tools are for).
+
+<a id="go-addskill"></a>
+
+#### AddSkill
+
+```go
+func AddSkill(app core.App, s Skill) error
+```
+
+AddSkill adds a skill to app's MCP server (call it in Register). It reads the skill and returns what is wrong with it, if anything. A second skill with the same name replaces the first.
 
 <a id="go-addtool"></a>
 
@@ -150,6 +209,26 @@ func Instructions(app core.App) []string
 
 Instructions are the paragraphs extensions added.
 
+<a id="go-parseskilluri"></a>
+
+#### ParseSkillURI
+
+```go
+func ParseSkillURI(uri string) (skill, file string, ok bool)
+```
+
+ParseSkillURI splits a skill:// URI into the skill's name and the path in its folder ("" for the folder itself). The path is only good for looking up in [ServedSkill.Files](#go-servedskill), never for opening a file.
+
+<a id="go-skilluri"></a>
+
+#### SkillURI
+
+```go
+func SkillURI(skill, file string) string
+```
+
+SkillURI is the resource URI of a file of a skill ("" for the skill's folder).
+
 ### Types
 
 <a id="go-endpoint"></a>
@@ -166,6 +245,105 @@ type Endpoint interface {
 ```
 
 Endpoint is an app's MCP server.
+
+<a id="go-servedskill"></a>
+
+#### ServedSkill
+
+```go
+type ServedSkill struct {
+	Name        string
+	Description string
+	Roles       []string
+	// Frontmatter is all of SKILL.md's front matter.
+	Frontmatter map[string]any
+	// Files are all of its files, SKILL.md first, the rest by path.
+	Files []SkillFile
+	// contains filtered or unexported fields
+}
+```
+
+ServedSkill is a skill as it is now: its front matter and every file with its digest.
+
+<a id="go-skills"></a>
+
+#### Skills
+
+```go
+func Skills(app core.App) []*ServedSkill
+```
+
+Skills are the skills every provider serves on app, by name, as their files are now. The provider serves each only to callers holding one of its Roles. One that can't be read any more is left out and logged.
+
+<a id="go-servedskillfile"></a>
+
+#### ServedSkill.File
+
+```go
+func (s *ServedSkill) File(p string) (SkillFile, bool)
+```
+
+File finds one of the skill's files by its path.
+
+<a id="go-servedskillread"></a>
+
+#### ServedSkill.Read
+
+```go
+func (s *ServedSkill) Read(p string) (SkillFile, []byte, error)
+```
+
+Read reads one of the skill's Files as it is now, and describes the bytes it returns: when the file changed since the skill was listed, the digest, size and type are the new ones. Any other path is [fs.ErrNotExist](/io/fs#ErrNotExist).
+
+<a id="go-skill"></a>
+
+#### Skill
+
+```go
+type Skill struct {
+	// Name: up to 64 lowercase letters, digits and single hyphens, unique per app. Default: SKILL.md's front matter.
+	Name string
+	// Description says what the skill does and when to use it, in up to 1024 characters. Default: SKILL.md's front
+	// matter. When Name or Description differs from the front matter, SKILL.md is served with these values in it.
+	Description string
+
+	// Path is the absolute path of a folder holding SKILL.md. Its files are read again when they change. Hidden files,
+	// symbolic links and anything else that isn't a regular file are left out. When the app shares its process with
+	// others ([extkit.AppID]), the folder must be inside the app's own folder.
+	Path string
+	// FS holds SKILL.md at its root: for a skill compiled into the binary (an embed.FS, through fs.Sub).
+	FS fs.FS
+	// Body is the text of SKILL.md, for a skill of one file.
+	Body string
+
+	// Roles lists the roles that get the skill, as on [Tool]: every auth collection is a role of the same name. To
+	// other callers the skill doesn't exist, in any method. Nil: everyone who can connect, and its name and
+	// description are public (in /llms.txt). An empty list that isn't nil is refused.
+	Roles []string
+}
+```
+
+Skill is an Agent Skill ([https://agentskills.io/specification](https://agentskills.io/specification)) the app hands to the agents connected to its MCP server: a SKILL.md with instructions, and the files it refers to. Give exactly one of Path, FS and Body.
+
+<a id="go-skillfile"></a>
+
+#### SkillFile
+
+```go
+type SkillFile struct {
+	// Path in the skill's folder, with slashes: "SKILL.md", "references/fields.md".
+	Path string
+	// Digest is "sha256:" and the hex SHA-256 of the bytes served.
+	Digest string
+	// Size of the bytes served.
+	Size     int64
+	MIMEType string
+	// Text: the file is UTF-8 text (else it's sent as base64).
+	Text bool
+}
+```
+
+SkillFile is one file of a skill.
 
 <a id="go-tool"></a>
 

@@ -437,6 +437,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## MCP for AI agents: Guides
 
 - [Build your own tools](https://pocketone.dev/docs/mcp/custom-tools): Give agents tools made for your app, from a TypeScript hooks file: map arguments, reshape requests and results, and show each kind of account only its own tools.
+- [Give agents a skill](https://pocketone.dev/docs/mcp/skills): Hand agents a skill for your app: write a SKILL.md, add it from a hooks file, and every agent that connects can read how to use your tools.
 
 ## Pages: Introduction
 
