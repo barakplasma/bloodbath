@@ -400,3 +400,46 @@ func TestLinkedPackageData(t *testing.T) {
 		}
 	}
 }
+
+// The same check on a server without /tree, and what a deploy says when it can't check.
+func TestDeployChecksServerWithoutTree(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		files []string // in pb_prod
+		list  int      // the file listing's status
+		want  string   // in the error; "" when the deploy goes on
+	}{
+		{"data folder", []string{"data.db", "auxiliary.db"}, 200, "Upgrade the server first"},
+		{"code", []string{"data.db"}, 200, ""},
+		{"no file API", nil, 404, ""},
+		{"failing", nil, 500, "couldn't check the files"},
+	} {
+		var checked atomic.Bool
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/tree"):
+				writeJSON(w, 404, map[string]any{"message": "not found"})
+			case strings.HasSuffix(r.URL.Path, "/files"):
+				entries := []FileEntry{{Path: "pb_prod", IsDirectory: true}, {Path: "package.json"}}
+				if r.URL.Query().Get("path") == "pb_prod" {
+					entries = nil
+					for _, f := range c.files {
+						entries = append(entries, FileEntry{Path: "pb_prod/" + f})
+					}
+				}
+				writeJSON(w, c.list, map[string]any{"entries": entries})
+			default:
+				checked.Store(true)
+				writeJSON(w, 418, map[string]any{"message": "went on"})
+			}
+		}))
+		loc := t.TempDir()
+		putFile(t, filepath.Join(loc, "pb_hooks/a.js"), "1")
+		p := &folderAPI{t, srv.URL}
+		_, err := Deploy(context.Background(), p.client(), DeployOptions{CollectOptions: CollectOptions{Dir: loc}, Force: true})
+		if err == nil || !strings.Contains(err.Error(), orStr(c.want, "went on")) || checked.Load() != (c.want == "") {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		srv.Close()
+	}
+}
