@@ -7,7 +7,6 @@
     <link rel="icon" href="<%=asset('/logo.svg')%>" type="image/svg+xml" />
     <link rel="icon" href="<%=asset('/favicon-32x32.png')%>" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="<%=asset('/apple-touch-icon.png')%>" />
-    <meta property="og:image" content="https://pocketone.dev/android-chrome-512x512.png" />
     <meta name="color-scheme" content="light dark" />
     <script>
       // The theme picked with the header button (assets/theme.js), set before anything is drawn. None picked: the
@@ -26,6 +25,14 @@
       name="description"
       content="<%=meta('description') || 'A community fork of PocketBase: a small core, and everything else is an extension'%>"
     />
+    <%# Link previews on X, Discord, Slack and others. X shows no card without twitter:card; it reads the rest from the
+      og: tags. A page's front matter `image:` (1200x630, a site path) replaces the default image. %>
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:site_name" content="PocketOne" />
+    <meta property="og:type" content="<%=ctx.req.url.pathname.startsWith('/blog/') ? 'article' : 'website'%>" />
+    <meta property="og:image" content="https://pocketone.dev<%=asset(meta('image') || '/assets/social.png')%>" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:title" content="<%=meta('title') || 'PocketOne'%>" />
     <meta
       property="og:description"

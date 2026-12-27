@@ -322,7 +322,11 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 		fmt.Fprintf(&b, "## Go API\n\n```go\nimport %s %q\n```\n\nEvery exported name in [`%s`](%s/tree/main/%s), with its doc comment.\n\n",
 			pkg.Name, importPath, path.Clean(dir), repoURL, dir)
 	} else {
-		b.WriteString(refFrontMatter(pkg.Name+" (Go)", strings.TrimSpace(gp.Synopsis)))
+		desc := strings.TrimSpace(gp.Synopsis)
+		if desc == "" { // no package comment
+			desc = "The exported functions and types of PocketBase's Go package " + pkg.Name + "."
+		}
+		b.WriteString(refFrontMatter(pkg.Name+" (Go)", desc))
 		fmt.Fprintf(&b, "# %s\n\n", pkg.Name)
 		fmt.Fprintf(&b, "```go\nimport %s %q\n```\n\n", pkg.Name, importPath)
 		if d := md(pkg.Doc); d != "" {

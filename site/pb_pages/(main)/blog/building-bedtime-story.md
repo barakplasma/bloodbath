@@ -4,6 +4,7 @@ description: How sleep.pocketone.dev turns a topic into a narrated, illustrated 
 date: 2026-11-22
 author: Ben Allfree
 tags: examples, AI, Pages, llm
+image: /blog/img/bedtime-social.png
 ---
 
 I've really come to enjoy those sleepy-time YouTube videos, especially the ones that imitate a certain popular British physicist. I was curious how they're made, and I realized the Vultr inference cloud had all the primitives for it: a writer, a narrator, pictures, music. So I thought it would be fun to make my own bedtime story app, just to see how close I could get. That's [sleep.pocketone.dev](https://sleep.pocketone.dev).

@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- PocketOne logo and mascot (the joey). Render: headless Chrome, 1200x1200 (see render.sh).
-     ?v=lockup|mark  &bg=dark|light|none -->
+     ?v=lockup|mark|card  &bg=dark|light|none. card is the 1200x630 link preview image. -->
 <html>
 <head>
 <meta charset="utf-8" />
@@ -48,6 +48,10 @@
     document.getElementById('halo').remove()
     const m = document.getElementById('mark')
     m.setAttribute('x', 0); m.setAttribute('y', 0); m.setAttribute('width', 1200); m.setAttribute('height', 1200)
+  }
+  if (q.get('v') === 'card') {
+    // The lockup centered in the top 630px
+    document.getElementById('art').setAttribute('viewBox', '-350 76 1900 1900')
   }
 </script>
 </body>
