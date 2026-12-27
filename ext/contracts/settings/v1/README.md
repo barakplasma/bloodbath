@@ -37,12 +37,12 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](../../../../docs/extensions.md#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help), so a dashboard can draw its form. [Superdash](../../../../ext/superdash/README.md) doesn't yet. A field
+`readonly`, help), so the dashboards can draw its form. A field
 with `ShowIf`, the key of a `bool` field, is only for while that one is on; `TestIf` on the `Info` does the same for
 Test. For a saved `secret`, `null` removes it: read the field with `settingsv1.Secret`, and say in `OnRemove` what stops
 working without it. A section without a `Save` method is read-only: the host sets the values.
 
-A page of the extension's own is a [dashboard page](../../superdash/pages/v1/README.md).
+More than a form is a [screen of the extension's own](../../../../docs/extensions.md#dashboard-pages).
 
 `ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`, for a page to link to.
 

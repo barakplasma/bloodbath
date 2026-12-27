@@ -19,22 +19,22 @@ This is on for every PocketOne app. You don't need to set anything up.
 PocketOne records every change to your database as it happens and keeps **the last 72 hours**. You can restore to any
 second inside that window.
 
-For an older moment, restore one of your PocketBase backups on **Backups** instead. Turn on automatic backups
+For an older moment, restore one of your PocketBase backups on **Settings > Backups** instead. Turn on automatic backups
 there if you want to go back further than the history does.
 
 ## Restore from the dashboard
 
-1. Sign in to the dashboard as a superuser and open **Backups > Point-in-time restore**.
+1. Sign in to the dashboard as a superuser and open **Settings > Extensions > Litestream**.
 2. The top of the page says how far back you can go.
-3. Under **Restore to**, pick the date and time to go back to, in UTC, then click **Restore**.
-4. The next page says what will be replaced. Click **Restore** there to go ahead.
+3. Under **Restore to**, pick the date and time to go back to, in your own time zone, then click **Restore…**.
+4. A panel says what will be replaced. Type the date and time it shows, then click **Restore** to go ahead.
 
 The app keeps serving while it rebuilds the old data, then restarts with it. That takes a few seconds for most apps.
 
 ## Go back to before a restore
 
 Changes keep being recorded after a restore, so if you picked the wrong time, restore again. The page shows when the
-last restore ran. Click **Use the time just before it** to fill in that time, then click **Restore**. Anything changed
+last restore ran. Click **Use the time just before it** to fill in that time, then click **Restore…**. Anything changed
 since the first restore is replaced too.
 
 ## What's covered
@@ -77,8 +77,7 @@ one.
 ## Keep history somewhere safer
 
 By default, history is kept on the same disk as your database. That protects you from mistakes, but not from losing the
-disk. To keep it in your own S3-compatible bucket, open **Backups > Point-in-time restore**, then **The history is kept
-on the server's disk** below the form. Turn on **Keep the history in my own S3 bucket**, fill in the bucket details,
+disk. To keep it in your own S3-compatible bucket, open **Settings > Extensions > Litestream**. Turn on **Keep the history in my own S3 bucket**, fill in the bucket details,
 click **Test**, then **Save**.
 
 ## Change how far back it goes, or turn it off

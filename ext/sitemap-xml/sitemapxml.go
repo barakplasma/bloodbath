@@ -12,7 +12,7 @@ package sitemapxml
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
@@ -60,6 +60,9 @@ type Config struct {
 	PublicDir string
 }
 
+//go:embed ui
+var uiFiles embed.FS // the dashboard's preview of the file
+
 // Extension provides sitemapxml/v1 and serves /sitemap.xml.
 type Extension struct{ Config Config }
 
@@ -94,7 +97,12 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "pb_hooks", Entries: b.jsEntries})
 	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{b})
+	ui, err := fs.Sub(uiFiles, "ui")
+	if err != nil {
+		return err
+	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
 		b.file.Bind(se, MiddlewareID)
 		bindScreens(se)
 		return se.Next()
@@ -102,7 +110,7 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Search engines → sitemap.xml.
+// Settings are what the app's admins set in Settings → Extensions → sitemap.xml.
 type Settings struct {
 	// SkipPublic leaves pb_public's HTML files out (they're in by default).
 	SkipPublic bool `json:"skipPublic"`
@@ -488,7 +496,7 @@ func toTime(v any) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("lastmod must be a date or a string, got %T", v)
 }
 
-// settingsSection is the form in Settings → Search engines → sitemap.xml.
+// settingsSection is the form in Settings → Extensions → sitemap.xml.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {

@@ -65,6 +65,10 @@ export function sprite(page: string) {
 
 // ---- buttons ----
 
+/** The address here of an extension's settings page in PocketBase's dashboard, #/settings/extensions/<name>, which is how a
+ * contract's setupUrl names it (../setup/). Any other address stays as it is. */
+const here = (href: string) => href.replace(/^#\/settings\/extensions\/([a-z0-9-]+)$/, '/_/setup/$1')
+
 type Button = Attrs & { label?: Content; icon?: string; primary?: boolean; danger?: boolean; small?: boolean; href?: string }
 
 /** A button, or with href a link that looks like one. Without a label it's an icon alone, and title names it. */
@@ -73,11 +77,11 @@ export function button({ label, icon: i, primary, danger, small, href, ...attrs 
   const cls = ['button', primary && 'primary', danger && 'danger', small && 'small', bare && 'icon-only'].filter(Boolean).join(' ')
   if (bare) attrs = { 'aria-label': attrs.title, ...attrs }
   const content = <>{i ? icon(i) : ''}{label}</>
-  return href === undefined ? <button class={cls} {...attrs}>{content}</button> : <a class={cls} href={href} {...attrs}>{content}</a>
+  return href === undefined ? <button class={cls} {...attrs}>{content}</button> : <a class={cls} href={here(href)} {...attrs}>{content}</a>
 }
 
 /** A link. Text in a template needs none of this: it's for a link among a function's content, such as a table's cell. */
-export const link = (label: Content, href: string, attrs: Attrs = {}) => <a {...attrs} href={href}>{label}</a>
+export const link = (label: Content, href: string, attrs: Attrs = {}) => <a {...attrs} href={here(href)}>{label}</a>
 
 /** A small form among a function's content, such as a select and its button in a heading. */
 export const form = (attrs: Attrs, ...content: Content[]) => <form {...attrs}>{content}</form>

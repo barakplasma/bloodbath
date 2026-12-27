@@ -11,10 +11,11 @@ import { href, optionsOf } from './superdash'
 
 const api = '/api/_c/settings/v1'
 
-/** Where an extension's settings are: its Settings tab, or its first page. Nothing for one without pages. */
-function settingsPage(ctx: pages.Context, extension: string): string | undefined {
-  const tabs = (optionsOf(ctx, extension).menu ?? []).flatMap((m) => m.tabs)
-  return tabs.length ? href(extension, tabs.some((t) => t.path === 'settings') ? 'settings' : '') : undefined
+/** Where an extension's settings are: its first tab in Settings, or its first page. Nothing for one without pages. */
+export function settingsPage(ctx: pages.Context, extension: string): string | undefined {
+  const menu = (optionsOf(ctx, extension).menu ?? []).filter((m) => m.tabs.length)
+  const tab = (menu.find((m) => m.heading === 'Settings') ?? menu[0])?.tabs[0]
+  return tab && href(extension, tab.path)
 }
 
 /** What the extensions say on a page: 'mail' or 'application' for PocketBase's own settings, or extensions/<name>. */

@@ -12,10 +12,11 @@ package robotstxt
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 	"sync"
@@ -60,6 +61,9 @@ var AITrainingCrawlers = []string{
 	"GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "Bytespider", "meta-externalagent",
 }
 
+//go:embed ui
+var uiFiles embed.FS // the dashboard's preview of the file
+
 // Extension provides robotstxt/v1 and serves /robots.txt.
 type Extension struct{}
 
@@ -99,7 +103,12 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{b})
 	b.forgetOnSave()
+	ui, err := fs.Sub(uiFiles, "ui")
+	if err != nil {
+		return err
+	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
 		b.file.Bind(se, MiddlewareID)
 		se.Router.Bind(&hook.Handler[*core.RequestEvent]{Id: NoIndexMiddlewareID, Priority: NoIndexPriority, Func: b.noIndex})
 		return se.Next()
@@ -107,7 +116,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Search engines → robots.txt, as stored ([Form] is the page's).
+// Settings are what the app's admins set in Settings → Extensions → robots.txt, as stored ([Form] is the page's).
 type Settings struct {
 	// NoIndex keeps search engines out of the whole app (staging, previews): X-Robots-Tag: noindex on every response
 	// and an empty sitemap. robots.txt still lets crawlers in, so they see the header.
@@ -450,7 +459,7 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// Form is what Settings → Search engines → robots.txt shows and saves. Each choice is one drop-down, so two
+// Form is what Settings → Extensions → robots.txt shows and saves. Each choice is one drop-down, so two
 // settings can't disagree; [Settings] is how they're kept.
 type Form struct {
 	SearchEngines    string `json:"searchEngines"` // SearchList, SearchAsk or SearchHide
@@ -472,7 +481,7 @@ const (
 	AIBlock = "block" // [Settings.BlockAITraining]
 )
 
-// settingsSection is the form in Settings → Search engines → robots.txt.
+// settingsSection is the form in Settings → Extensions → robots.txt.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {

@@ -85,7 +85,7 @@ PocketBase's again. Each superuser has their own choice, saved with their accoun
 
 - Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
 - When you chose Superdash and sign in to PocketBase's dashboard in another browser, Superdash opens.
-- PocketBase's dashboard has PocketBase's screens only. The extensions' pages are in Superdash.
+- The extensions' screens are in both. PocketBase's dashboard has their settings in Settings > Extensions.
 - Superdash's other addresses, such as `/_/logs/`, open Superdash whatever you chose.
 - Your app's own users sign in at `/_/login`. Once they're signed in, `/_/` is Superdash for them, since PocketBase's
   dashboard is for superusers only.

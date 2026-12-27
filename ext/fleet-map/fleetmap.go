@@ -1,13 +1,11 @@
-// Package fleetmap is a PocketOne extension: a map of a fleet's edges in Superdash, at /_/fleet-map, with their requests
-// drawn over it as they happen. It reads edge.traffic/v1 (the edges, and what they serve), so it works with
-// whatever manages the fleet.
-//
-// The page's script calls the contract from the browser, with a token that token.ts gives a signed-in superuser for a
-// minute at a time: Superdash keeps the sign-in in a cookie that scripts can't read and the API ignores.
+// Package fleetmap is a PocketOne extension: a map of a fleet's edges in PocketBase's dashboard, at #/fleet-map, with
+// their requests drawn over it as they happen. It reads edge.traffic/v1 (the edges, and what they serve), so it works with
+// whatever manages the fleet. The screen is ui/main.js, and Superdash's is superdash/.
 package fleetmap
 
 import (
 	"embed"
+	"io/fs"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
@@ -15,13 +13,16 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Name is the extension's name, and the page's address under /_/.
+// Name is the extension's name.
 const Name = "fleet-map"
+
+//go:embed ui
+var uiFiles embed.FS // PocketBase's dashboard
 
 //go:embed all:superdash
 var superdashFiles embed.FS
 
-// Extension adds the map to Superdash.
+// Extension adds the map to the dashboard.
 type Extension struct{}
 
 var _ extkit.Extension = (*Extension)(nil)
@@ -34,14 +35,19 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements [extkit.Declarer].
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{
-		Implements: extkit.IDs("superdash.pages/v1"),
-		Requires:   extkit.IDs("edge.traffic/v1"),
-	}
+	return extkit.Contracts{Implements: extkit.IDs("superdash.pages/v1"), Requires: extkit.IDs("edge.traffic/v1")}
 }
 
 // Register implements [extkit.Extension].
 func (*Extension) Register(app core.App, _ extkit.Config) error {
+	files, err := fs.Sub(uiFiles, "ui")
+	if err != nil {
+		return err
+	}
 	superdashv1.Contract.Provide(app, superdashv1.Folder(Name, superdashFiles, "superdash"))
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: files})
+		return se.Next()
+	})
 	return nil
 }

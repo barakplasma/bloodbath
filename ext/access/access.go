@@ -2,16 +2,19 @@
 // and owners; this extension turns auth collections (and a filter on the caller's own record, for roles) into grants.
 //
 // Three layers, each on top of the one before: extension defaults (accessv1.AddDefault), pocketone.yaml's
-// `access: rows:`, and the rows a superuser keeps in Settings → Access → Permissions. A superuser may
+// `access: rows:`, and the rows a superuser keeps in Settings → Extensions → Access. A superuser may
 // switch off any default or yaml row there. Superusers hold everything, fixed.
 package access
 
 import (
 	"context"
 	"database/sql"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -32,13 +35,13 @@ const settingsKey = "_access/settings" // in kv/v1
 
 // CacheFor is how long a principal's grants are reused when nothing tells the cache they changed (a row whose
 // filter reads another collection, a default whose collection is a setting). Changes to the caller's own record and
-// to Settings → Access → Permissions apply on the next call.
+// to Settings → Extensions → Access apply on the next call.
 var CacheFor = 10 * time.Second
 
 // Config is the `access:` section of pocketone.yaml.
 type Config struct {
 	Enabled *bool       `yaml:"enabled" json:"enabled" doc:"On unless false. Off, only superusers hold anything."`
-	Rows    []RowConfig `yaml:"rows" json:"rows" doc:"Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access → Permissions."`
+	Rows    []RowConfig `yaml:"rows" json:"rows" doc:"Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access."`
 }
 
 // RowConfig is one row in pocketone.yaml or Settings.
@@ -51,7 +54,10 @@ type RowConfig struct {
 }
 
 // Section is `access:` in pocketone.yaml.
-var Section = extkit.NewSectionFunc(Name, func() Config { return Config{} }, "The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access → Permissions adds rows and switches these off.")
+var Section = extkit.NewSectionFunc(Name, func() Config { return Config{} }, "The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.")
+
+//go:embed ui
+var uiFiles embed.FS
 
 // Extension provides access/v1.
 type Extension struct{}
@@ -104,7 +110,12 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	}
 	app.OnRecordAfterUpdateSuccess().BindFunc(forget)
 	app.OnRecordAfterDeleteSuccess().BindFunc(forget)
+	ui, err := fs.Sub(uiFiles, "ui")
+	if err != nil {
+		return err
+	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
 		for _, r := range yaml {
 			if err := p.checkRow(r); err != nil {
 				return fmt.Errorf("access: pocketone.yaml: %w", err)
@@ -121,6 +132,7 @@ type Policy struct {
 	yaml []accessv1.Row
 
 	registered atomic.Bool
+	saving     sync.Mutex // one change of what's stored at a time
 
 	mu    sync.Mutex
 	cache map[extkit.Principal]cached
@@ -133,7 +145,7 @@ type cached struct {
 
 var _ accessv1.Policy = (*Policy)(nil)
 
-// Stored is what Settings → Access → Permissions keeps: its own rows, and the default and yaml rows switched off.
+// Stored is what Settings → Extensions → Access keeps: its own rows, and the default and yaml rows switched off.
 type Stored struct {
 	Rows []RowConfig `json:"rows,omitempty"`
 	Off  []string    `json:"off,omitempty"`
@@ -250,13 +262,21 @@ func (p *Policy) checkRow(r accessv1.Row) error {
 	return nil
 }
 
-// Save stores Settings → Access → Permissions after checking its rows.
+// Save stores Settings → Extensions → Access after checking its new rows. A row that's stored already isn't checked again:
+// one whose collection is gone since matches nobody, and mustn't keep a superuser from switching another off.
 func (p *Policy) Save(s Stored) error {
 	rows, err := rowsOf(s.Rows, accessv1.SourceSettings, "settings")
 	if err != nil {
 		return err
 	}
-	for _, r := range rows {
+	old, err := p.stored()
+	if err != nil {
+		return err
+	}
+	for i, r := range rows {
+		if slices.ContainsFunc(old.Rows, func(o RowConfig) bool { return MarshalRow(o) == MarshalRow(s.Rows[i]) }) {
+			continue
+		}
 		if err := p.checkRow(r); err != nil {
 			return err
 		}
@@ -294,12 +314,13 @@ func MarshalRow(r RowConfig) string {
 	return s + " => " + strings.Join(r.Grant, ", ")
 }
 
-// ParseRow reads one Settings line (see [MarshalRow]).
+// ParseRow reads one Settings line (see [MarshalRow]). The last => ends the filter, which may have others in its text.
 func ParseRow(line string) (RowConfig, error) {
-	head, grants, ok := strings.Cut(line, "=>")
-	if !ok {
+	i := strings.LastIndex(line, "=>")
+	if i < 0 {
 		return RowConfig{}, fmt.Errorf("%q: write who [where filter] => grant, grant", line)
 	}
+	head, grants := line[:i], line[i+len("=>"):]
 	who, where, _ := strings.Cut(strings.TrimSpace(head), " where ")
 	var gs []string
 	for _, g := range strings.Split(grants, ",") {
@@ -310,7 +331,7 @@ func ParseRow(line string) (RowConfig, error) {
 	return RowConfig{Who: strings.TrimSpace(who), Where: strings.TrimSpace(where), Grant: gs}, nil
 }
 
-// settingsSection is Settings → Access → Permissions.
+// settingsSection is Settings → Extensions → Access.
 type settingsSection struct{ p *Policy }
 
 func (s settingsSection) Info() settingsv1.Info {
@@ -356,44 +377,98 @@ func (s settingsSection) Get(ctx context.Context) (json.RawMessage, error) {
 			out["row:"+r.ID] = r.Enabled
 		}
 	}
-	lines := make([]string, len(st.Rows))
-	for i, r := range st.Rows {
-		lines[i] = MarshalRow(r)
-	}
-	out["rows"] = strings.Join(lines, "\n")
+	out["rows"] = marshalRows(st.Rows)
 	return json.Marshal(out)
 }
 
-func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json.RawMessage, error) {
-	var in map[string]any
-	if err := json.Unmarshal(values, &in); err != nil {
-		return nil, badRequest(`expected {"row:<id>": true, ..., "rows": "users => billing"}`)
+func marshalRows(rows []RowConfig) string {
+	lines := make([]string, len(rows))
+	for i, r := range rows {
+		lines[i] = MarshalRow(r)
 	}
-	var next Stored
-	rows, err := s.p.Rows(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		if r.Source != accessv1.SourceDefault && r.Source != accessv1.SourceYAML {
-			continue
-		}
-		if on, ok := in["row:"+r.ID].(bool); ok && !on {
-			next.Off = append(next.Off, r.ID)
-		} else if !ok && !r.Enabled {
-			next.Off = append(next.Off, r.ID) // not in the form: keep it as it was
-		}
-	}
-	text, _ := in["rows"].(string)
+	return strings.Join(lines, "\n")
+}
+
+// parseRows reads the rows' text. A line that's in old already is that row, with the id and description the text leaves out.
+func parseRows(text string, old []RowConfig) ([]RowConfig, error) {
+	old = slices.Clone(old)
+	var out []RowConfig
 	for _, line := range strings.Split(text, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
 		r, err := ParseRow(line)
 		if err != nil {
+			return nil, err
+		}
+		if i := slices.IndexFunc(old, func(o RowConfig) bool { return MarshalRow(o) == MarshalRow(r) }); i >= 0 {
+			r = old[i]
+			old = slices.Delete(old, i, i+1)
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+// errChanged: the rows aren't the ones the change was made to.
+var errChanged = &extkit.Error{Code: "changed", Message: "Someone else changed the permissions. Nothing was saved: load them again.", Status: 409}
+
+// Save changes only what values has: a switch ("row:<id>": bool), the rows as text ("rows"), or both. With "rowsWas",
+// the text the rows were edited from, it refuses when they changed since.
+func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json.RawMessage, error) {
+	var in map[string]any
+	if err := json.Unmarshal(values, &in); err != nil {
+		return nil, badRequest(`expected {"row:<id>": true, ..., "rows": "users => billing"}`)
+	}
+	s.p.saving.Lock()
+	defer s.p.saving.Unlock()
+	st, err := s.p.stored()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.p.Rows(ctx)
+	if err != nil {
+		return nil, err
+	}
+	next := Stored{Rows: st.Rows}
+	switches := map[string]bool{}
+	for _, r := range rows {
+		if r.Source != accessv1.SourceDefault && r.Source != accessv1.SourceYAML {
+			continue
+		}
+		key, on := "row:"+r.ID, r.Enabled
+		switches[key] = true
+		if v, ok := in[key]; ok {
+			if on, ok = v.(bool); !ok {
+				return nil, badRequest(key + " is true or false")
+			}
+		}
+		if !on {
+			next.Off = append(next.Off, r.ID)
+		}
+	}
+	for key := range in {
+		if strings.HasPrefix(key, "row:") && !switches[key] {
+			return nil, badRequest("there's no row " + strings.TrimPrefix(key, "row:"))
+		}
+	}
+	// a row that isn't there now, such as one of an extension that's turned off, is still off when it's back
+	for _, id := range st.Off {
+		if !switches["row:"+id] {
+			next.Off = append(next.Off, id)
+		}
+	}
+	if v, ok := in["rows"]; ok {
+		text, ok := v.(string)
+		if !ok {
+			return nil, badRequest("rows is text, one row per line")
+		}
+		if was, ok := in["rowsWas"]; ok && was != marshalRows(st.Rows) {
+			return nil, errChanged
+		}
+		if next.Rows, err = parseRows(text, st.Rows); err != nil {
 			return nil, badRequest(err.Error())
 		}
-		next.Rows = append(next.Rows, r)
 	}
 	if err := s.p.Save(next); err != nil {
 		var e *extkit.Error

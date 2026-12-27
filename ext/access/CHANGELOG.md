@@ -8,7 +8,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Settings > Access > Permissions in [Superdash](../superdash/README.md): one table of who can use what. Switch off the rows extensions and `pocketone.yaml` bring, and add your own with a form or as text. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Settings > Access > Permissions in [Superdash](../superdash/README.md): one table of who can use what. Switch off the rows extensions and `pocketone.yaml` bring, and add your own with a form or as text.
+
+### Changed
+
+- **Settings → Extensions → Access** in PocketBase's dashboard has one table of who can use what, and **New permission** adds a row with a form. **Edit as text** still shows yours as lines.
 
 ## 0.0.1 (2026-12-20)
 

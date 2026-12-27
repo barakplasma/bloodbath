@@ -12,7 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Database > Size in [Superdash](../superdash/README.md): each database's size and the free space in it, the last and next run, the schedule, and **Compact now**, which runs it at once. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Database > Size in [Superdash](../superdash/README.md): each database's size and the free space in it, the last and next run, the schedule, and **Compact now**, which runs it at once.
 - The Size page is built from Superdash's components.
 - **Compact now** is at the top of the Size page, and the sizes, the last and next run and the schedule are below it.
 

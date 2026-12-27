@@ -12,7 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Mail > Campaigns, Templates, Topics and Suppressions, and Settings > Mail > Bulk mail, in [Superdash](../superdash/README.md). They replace what the extension showed in PocketBase's dashboard, which is gone.
+- Mail > Campaigns, Templates, Topics and Suppressions, and Settings > Mail > Bulk mail, in [Superdash](../superdash/README.md).
 - In Superdash, a draft campaign has three steps, Message, Audience and Send, and Send lists what's still missing. A campaign that was started opens on Results, with its numbers and recipients.
 - In Superdash, a campaign's or template's preview opens beside the message you're writing, with **Send test** under it.
 - **A page asks before a campaign starts or is canceled**, with how many people it reaches or who won't get it.
@@ -23,6 +23,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Changed
 
 - `$bulkmail.suppress`, `unsuppress`, `isSuppressed` and `unsubscribe` are part of the transaction they're called in. Before, a write there waited forever.
+- **Mail** in PocketBase's dashboard has the same campaigns, templates and topics, each opened in a panel over its list.
 
 ### Fixed
 

@@ -50,8 +50,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings > Access > Permissions**, in the app's dashboard (`/_/`): every row of the policy, with a switch that turns
-   it on or off, and **Add permission** for your own.
+3. **Settings > Extensions > Access**, in the app's dashboard (`/_/`): every row of the policy. The ones from extensions
+   and `pocketone.yaml` have a switch that turns them on or off. **New permission** adds your own.
 
 ```yaml
 access:
@@ -71,10 +71,13 @@ access:
 | `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
 | `description` | Shown in the dashboard. |
 
-In the dashboard, **Add permission** asks who gets it (**Who**, and a filter in **Only those that match**), what they
-**May use**, and whose data it reaches: **The account's own**, or **Everyone's** (`@all`). To edit your own rows as
-text, choose **Edit yours as text** in the **…** menu. A row is a line, `who [where filter] => grant, grant`, such as
-`users where role = 'support' => billing:read`.
+In the dashboard, **New permission** asks who gets it (**Who**, and a filter in **Only those that match**) and what they
+**Can use**. Each thing they can use has a switch for **Everyone's data** (`@all`); off, it reaches the account's own.
+Click one of your permissions to change or remove it. **Edit as text** shows all of yours, one per line: `who [where
+filter] => grant, grant`, such as `users where role = 'support' => billing:read`.
+
+A row that's switched off stays off while its extension is turned off, and when it's back. When two people edit the
+permissions at once, the second save is refused instead of undoing the first.
 
 A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
@@ -108,7 +111,6 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 - [KV](../kv/README.md): what the page saves is stored at `_access/settings`.
 - [API tokens](../api-tokens/README.md): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](../mcp/README.md): `tools/list` shows each caller only the contract tools its grants allow.
-- [Superdash](../superdash/README.md): **Settings > Access > Permissions** lists the policy, switches rows off and adds your own.
 
 ## Example
 

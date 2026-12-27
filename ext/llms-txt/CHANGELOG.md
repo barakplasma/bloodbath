@@ -8,11 +8,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Settings > Search engines > llms.txt in [Superdash](../superdash/README.md): the preamble, and the file as it's served. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Settings > Search engines > llms.txt in [Superdash](../superdash/README.md): the preamble, and the file as it's served.
 
 ### Changed
 
 - Settings > Search engines > llms.txt in Superdash shows the file folded below the settings, with a button that copies it.
+- **Settings → Extensions → llms.txt** in PocketBase's dashboard shows the file as it's served, too.
 
 ## 0.0.2 (2026-12-24)
 
