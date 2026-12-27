@@ -202,17 +202,18 @@ type reqCtx struct {
 	fs    fsv1.FS
 	store *Store
 	dir   string
+	data  fsv1.DataFolder
 }
 
 // lock takes the instance's writers' lock (instance.fs/v1's): commits and file writes never interleave.
 func (c *reqCtx) lock(ctx context.Context) (func(), error) { return c.fs.Lock(ctx) }
 
-func (a *API) storeFor(id, dir, stateDir string) *Store {
+func (a *API) storeFor(id, dir, dataDir, stateDir string) *Store {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s, ok := a.stores[id]
-	if !ok || s.instanceDir != dir {
-		s = newStore(stateDir, dir, a.opts.PlatformPaths)
+	if !ok || s.instanceDir != dir || s.dataDir != dataDir {
+		s = newStore(stateDir, dir, dataDir, a.opts.PlatformPaths)
 		s.space, s.limits = a.space, a.limits
 		a.stores[id] = s
 	}
@@ -274,11 +275,21 @@ func (a *API) authorize(r *http.Request, needWrite bool) (*reqCtx, error) {
 	if err != nil {
 		return nil, errf(503, "The server is starting; try again.")
 	}
+	dataDir, err := f.DataDir(r.Context())
+	if err != nil {
+		return nil, err
+	}
 	cacheDir, err := f.CacheDir(r.Context(), Name)
 	if err != nil {
 		return nil, err
 	}
-	return &reqCtx{inst: inst, auth: auth, fs: f, store: a.storeFor(inst.ID, dir, cacheDir), dir: dir}, nil
+	data := fsv1.NewDataFolder(dataDir)
+	if data.Err() != nil {
+		a.log.Error("deploy: the data folder can't be read", "instance", inst.ID, "error", data.Err())
+		return nil, errf(503, "The app's data folder can't be read. Try again, and check its permissions.")
+	}
+	return &reqCtx{inst: inst, auth: auth, fs: f, store: a.storeFor(inst.ID, dir, dataDir, cacheDir), dir: dir,
+		data: data}, nil
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request) (map[string]any, error) {
@@ -628,11 +639,15 @@ func (a *API) Sweep(ctx context.Context, instanceID string) error {
 	if err != nil {
 		return err
 	}
+	dataDir, err := f.DataDir(ctx)
+	if err != nil {
+		return err
+	}
 	cacheDir, err := f.CacheDir(ctx, Name)
 	if err != nil {
 		return err
 	}
-	return a.sweep(ctx, &reqCtx{fs: f, store: a.storeFor(instanceID, dir, cacheDir)})
+	return a.sweep(ctx, &reqCtx{fs: f, store: a.storeFor(instanceID, dir, dataDir, cacheDir)})
 }
 
 func (a *API) sweep(ctx context.Context, c *reqCtx) error {

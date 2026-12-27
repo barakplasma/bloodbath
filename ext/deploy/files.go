@@ -26,16 +26,19 @@ const (
 	uploadSuffix      = ".ph-upload"
 )
 
-// resolveFilePath maps a client path to a filesystem path through instance.fs/v1's rules: never pb_data or .git*,
+// resolveFilePath maps a client path to a filesystem path through instance.fs/v1's rules: never the data folder or .git*,
 // never across a symlink or out of the instance folder.
 func resolveFilePath(c *reqCtx, raw string) (rel, fsPath string, err error) {
-	rel, fsPath, err = fsv1.Resolve(c.dir, raw)
+	rel, fsPath, err = fsv1.Resolve(c.dir, c.data, raw)
 	var pe *fsv1.PathError
 	if errors.As(err, &pe) {
 		return "", "", errf(400, "%s is %s", pe.Path, pe.Reason)
 	}
 	return rel, fsPath, err
 }
+
+// root opens the instance folder, so a link made there after the path was checked can't lead out of it.
+func (c *reqCtx) root() (*os.Root, error) { return os.OpenRoot(c.dir) }
 
 type fileEntry struct {
 	Path        string `json:"path"`
@@ -97,7 +100,7 @@ func (a *API) listFiles(w http.ResponseWriter, r *http.Request) error {
 					continue
 				}
 				fi, err := os.Lstat(child)
-				if err != nil || fi.Mode()&fs.ModeSymlink != 0 {
+				if err != nil || fi.Mode()&fs.ModeSymlink != 0 || fi.IsDir() && c.data.Holds(dir, name) {
 					continue
 				}
 				size := fi.Size()
@@ -126,11 +129,16 @@ func (a *API) readFile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rel, fsPath, err := resolveFilePath(c, r.URL.Query().Get("path"))
+	rel, _, err := resolveFilePath(c, r.URL.Query().Get("path"))
 	if err != nil {
 		return err
 	}
-	f, err := os.Open(fsPath)
+	root, err := c.root()
+	if err != nil {
+		return errf(404, "%s not found", rel)
+	}
+	defer root.Close()
+	f, err := root.Open(filepath.FromSlash(orStr(rel, ".")))
 	if err != nil {
 		return errf(404, "%s not found", rel)
 	}
@@ -161,7 +169,7 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rel, fsPath, err := resolveFilePath(c, r.URL.Query().Get("path"))
+	rel, _, err := resolveFilePath(c, r.URL.Query().Get("path"))
 	if err != nil {
 		return err
 	}
@@ -183,24 +191,41 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	tmp := fsPath + uploadSuffix
+	file := filepath.FromSlash(rel)
+	tmp := file + uploadSuffix
 
 	unlock, err := c.lock(r.Context())
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if st, err := os.Stat(fsPath); err == nil && st.IsDir() {
+	if err := os.MkdirAll(c.dir, 0o755); err != nil {
+		return err
+	}
+	root, err := c.root()
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if st, err := root.Lstat(file); err == nil && st.IsDir() {
 		return errf(400, "%s is a folder", rel)
 	}
-	if err := os.MkdirAll(filepath.Dir(fsPath), 0o755); err != nil {
+	if err := root.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	// the upload so far: a file this API made, never a link to another one
+	soFar, err := root.Lstat(tmp)
+	if err == nil && !soFar.Mode().IsRegular() {
+		return errf(409, "%s is in the way of the upload", rel+uploadSuffix)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	have := int64(0)
 	if off != 0 {
 		have = -1
-		if st, err := os.Stat(tmp); err == nil {
-			have = st.Size()
+		if soFar != nil {
+			have = soFar.Size()
 		}
 	}
 	if have != off {
@@ -212,13 +237,23 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer done(size)
-	flags := os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+	flags := os.O_CREATE | os.O_EXCL | os.O_WRONLY
 	if off != 0 {
 		flags = os.O_WRONLY | os.O_APPEND
+	} else if soFar != nil {
+		if err := root.Remove(tmp); err != nil {
+			return err
+		}
 	}
-	f, err := os.OpenFile(tmp, flags, 0o644)
+	f, err := root.OpenFile(tmp, flags, 0o644)
 	if err != nil {
 		return err
+	}
+	if off != 0 {
+		if st, err := f.Stat(); err != nil || !os.SameFile(st, soFar) {
+			f.Close()
+			return errf(409, "%s changed during the upload; start it again", rel)
+		}
 	}
 	if _, err := f.Write(body); err != nil {
 		f.Close()
@@ -228,7 +263,7 @@ func (a *API) writeFile(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if final {
-		if err := os.Rename(tmp, fsPath); err != nil {
+		if err := root.Rename(tmp, file); err != nil {
 			return err
 		}
 	}
@@ -258,7 +293,18 @@ func (a *API) deleteFile(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer unlock()
-	st, err := os.Lstat(fsPath)
+	if c.data.IsUnder(fsPath) {
+		return errf(400, "%s holds the app's data folder", rel)
+	}
+	root, err := c.root()
+	if errors.Is(err, fs.ErrNotExist) {
+		return errf(404, "%s not found", rel)
+	} else if err != nil {
+		return err
+	}
+	defer root.Close()
+	file := filepath.FromSlash(rel)
+	st, err := root.Lstat(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return errf(404, "%s not found", rel)
 	} else if err != nil {
@@ -266,7 +312,7 @@ func (a *API) deleteFile(w http.ResponseWriter, r *http.Request) error {
 	}
 	if st.IsDir() {
 		if !recursive {
-			entries, err := os.ReadDir(fsPath)
+			entries, err := fs.ReadDir(root.FS(), rel)
 			if err != nil {
 				return err
 			}
@@ -274,9 +320,9 @@ func (a *API) deleteFile(w http.ResponseWriter, r *http.Request) error {
 				return errf(409, "%s is a folder with files in it; pass recursive to delete it", rel)
 			}
 		}
-		err = os.RemoveAll(fsPath)
+		err = root.RemoveAll(file)
 	} else {
-		err = os.Remove(fsPath)
+		err = root.Remove(file)
 	}
 	if err != nil {
 		return err
@@ -302,23 +348,30 @@ func (a *API) readBundle(w http.ResponseWriter, r *http.Request) error {
 	if len(raw) > maxListEntries {
 		return errf(400, "Too many paths: ask for at most %d", maxListEntries)
 	}
-	type want struct{ fsPath string }
-	var files []want
+	root, err := c.root()
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if root != nil {
+		defer root.Close()
+	}
+	var files []string
 	var total int64
 	for _, v := range raw {
 		p, _ := v.(string)
-		_, fsPath, err := resolveFilePath(c, p)
-		if err != nil {
+		rel, _, err := resolveFilePath(c, p)
+		if err != nil || rel == "" || root == nil {
 			continue
 		}
-		st, err := os.Stat(fsPath)
+		file := filepath.FromSlash(rel)
+		st, err := root.Lstat(file)
 		if err != nil || !st.Mode().IsRegular() {
 			continue
 		}
 		if total += st.Size(); total > maxBundleRawBytes {
 			return errf(400, "The files are more than %d MB together: ask for fewer at a time", maxBundleRawBytes>>20)
 		}
-		files = append(files, want{fsPath})
+		files = append(files, file)
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
@@ -329,7 +382,7 @@ func (a *API) readBundle(w http.ResponseWriter, r *http.Request) error {
 		return errHeadersSent
 	}
 	for _, f := range files {
-		data, err := os.ReadFile(f.fsPath)
+		data, err := root.ReadFile(f)
 		if err != nil {
 			continue // gone since the stat: the caller sees it missing
 		}

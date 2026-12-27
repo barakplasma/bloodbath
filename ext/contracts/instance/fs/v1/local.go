@@ -12,6 +12,8 @@ import (
 type Local struct {
 	// Folder returns the instance folder ("" while there is none yet). Required.
 	Folder func() string
+	// Data returns the instance's data folder. Default: <instance folder>/pb_data.
+	Data func() string
 	// Cache returns an extension's cache folder. Default: <instance folder>/pb_cache/<name>.
 	Cache func(name string) string
 	// IsRunning reports whether the instance runs. Default: always.
@@ -37,6 +39,17 @@ func (l *Local) Dir(context.Context) (string, error) {
 		return "", ErrNoFolder
 	}
 	return d, nil
+}
+
+func (l *Local) DataDir(ctx context.Context) (string, error) {
+	if l.Data != nil {
+		return l.Data(), nil
+	}
+	dir, err := l.Dir(ctx)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, DataDir), nil
 }
 
 func (l *Local) CacheDir(ctx context.Context, name string) (string, error) {

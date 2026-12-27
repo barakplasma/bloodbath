@@ -194,6 +194,7 @@ func AppFiles(app core.App, cfg *Config) fsv1.Files { return appFiles{appLocal(a
 func appLocal(app core.App, cfg *Config) *fsv1.Local {
 	return &fsv1.Local{
 		Folder: func() string { return cfg.Dir },
+		Data:   app.DataDir,
 		Cache: func(name string) string {
 			if name == Name && cfg.StoreDir != "" {
 				return cfg.StoreDir

@@ -33,8 +33,10 @@ The package also holds the code-path rules every user shares:
 - `IsCodePath(p)`: what a deploy may write or delete (never `pb_data` or `pb_cache`).
 - `IsReachable(p)`: what a file API may read or write (the code, `node_modules`, `patches/`; never `pb_data`,
   `pb_cache` or `.git*`).
-- `Resolve(dir, p)`: a client path to a file inside `dir`, refusing unreachable paths, symlink crossings and anything
-  that lands outside the folder (`*PathError`).
+- `NewDataFolder(path)`: the instance's data folder (`DataDir(ctx)`), which `--dir` can name anything. `Holds(dir, p)`
+  says whether a path is in it, and `Err()` that the folder can't be read, so stop. The two functions above know names only, so check both before touching a file.
+- `Resolve(dir, data, p)`: a client path to a file inside `dir`, refusing unreachable paths, the data folder, symlink
+  crossings and anything that lands outside the folder (`*PathError`).
 
 `CacheDir(ctx, name)` is the extension's folder for files it can rebuild, following PocketOne's `pb_cache` convention
 (`pb_cache/<name>` in the app's folder on a single app; Pocker and Docker hosts keep it outside the instance folder, in

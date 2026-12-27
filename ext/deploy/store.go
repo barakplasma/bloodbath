@@ -30,6 +30,7 @@ import (
 // node_modules/ paths; a managed node_modules ends up exactly as the manifest describes. Other deploys leave it alone.
 type Store struct {
 	root, instanceDir string
+	dataDir           string // the instance's data folder: never code, whatever its name
 	platform          map[string]bool
 
 	limits cacheLimits
@@ -61,12 +62,12 @@ func (e *ConflictError) Error() string { return e.msg }
 
 // newStore creates the store for one instance. platform paths are code-set paths that aren't the customer's (never
 // compared or deleted).
-func newStore(root, instanceDir string, platform []string) *Store {
+func newStore(root, instanceDir, dataDir string, platform []string) *Store {
 	p := map[string]bool{}
 	for _, x := range platform {
 		p[x] = true
 	}
-	return &Store{root: root, instanceDir: instanceDir, platform: p, limits: defaultLimits, space: newDiskSpace(),
+	return &Store{root: root, instanceDir: instanceDir, dataDir: dataDir, platform: p, limits: defaultLimits, space: newDiskSpace(),
 		hashCache: map[string]hashEntry{}}
 }
 
@@ -160,6 +161,10 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 	if _, err := os.Stat(s.instanceDir); err != nil {
 		return files, false, nil
 	}
+	data := fsv1.NewDataFolder(s.dataDir)
+	if err := data.Err(); err != nil {
+		return nil, false, err
+	}
 	var walk func(dir string) error
 	walk = func(dir string) error {
 		entries, err := os.ReadDir(dir)
@@ -178,6 +183,9 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 			st, err := os.Lstat(fsPath)
 			if err != nil {
 				return err
+			}
+			if !st.Mode().IsRegular() && data.Holds(dir, name) {
+				continue
 			}
 			mode := st.Mode()
 			add := func() error {
@@ -231,6 +239,30 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 	}
 	err = walk(s.instanceDir)
 	return files, replaceNodeModules, err
+}
+
+// checkManifest refuses a manifest that writes into the data folder.
+func (s *Store) checkManifest(m Manifest) error {
+	data := fsv1.NewDataFolder(s.dataDir)
+	if err := data.Err(); err != nil {
+		return err
+	}
+	held := map[string]bool{}
+	for p := range m {
+		folder := p
+		if i := strings.LastIndexByte(p, '/'); i >= 0 {
+			folder = p[:i]
+		}
+		h, ok := held[folder]
+		if !ok {
+			h = data.Holds(s.instanceDir, folder)
+			held[folder] = h
+		}
+		if h {
+			return &ManifestError{p + " is " + fsv1.ErrData.Error()}
+		}
+	}
+	return nil
 }
 
 // managesNodeModules: the client says so, or the manifest ships files in node_modules.
@@ -321,6 +353,9 @@ func planPartial(m Manifest, current map[string]currentFile, del []string, manag
 
 // findMissing: hashes the client must upload (not in the blob store and not anywhere in the current code set).
 func (s *Store) findMissing(m Manifest, nodeModules bool) ([]string, error) {
+	if err := s.checkManifest(m); err != nil {
+		return nil, err
+	}
 	current, _, err := s.scan(managesNodeModules(m, nodeModules))
 	if err != nil {
 		return nil, err
@@ -369,6 +404,9 @@ type staged struct {
 // With partial set, only the manifest's files and partial.Delete are touched: files on the server that the manifest
 // doesn't list stay (except in node_modules when the deploy manages it, which is always replaced as a whole tree).
 func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, error) {
+	if err := s.checkManifest(m); err != nil {
+		return nil, err
+	}
 	onDisk, replaceNM, err := s.scan(managesNodeModules(m, nodeModules))
 	if err != nil {
 		return nil, err
@@ -384,6 +422,9 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 			sort.Strings(changed)
 			return nil, &StaleBaseError{Changed: changed}
 		}
+	}
+	if replaceNM && fsv1.NewDataFolder(s.dataDir).IsUnder(filepath.Join(s.instanceDir, fsv1.NodeModulesDir)) {
+		return nil, &ConflictError{"node_modules holds the app's data folder and can't be replaced"}
 	}
 	// when node_modules is replaced wholesale, every file in it is written fresh and nothing in it is deleted one by one
 	current := onDisk

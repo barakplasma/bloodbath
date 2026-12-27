@@ -133,6 +133,10 @@ func Collect(opts CollectOptions) (*DeploySet, error) {
 		}
 		if d.IsDir() {
 			name := d.Name()
+			if !glob.Any(exclude, rel) && fsv1.LooksLikeData(abs) { // the project's data folder, whatever --dir calls it
+				set.Skipped = append(set.Skipped, rel+"/")
+				return filepath.SkipDir
+			}
 			if name == "node_modules" || strings.HasPrefix(name, ".git") || glob.Any(exclude, rel) || !glob.AnyUnder(include, rel) {
 				return filepath.SkipDir
 			}

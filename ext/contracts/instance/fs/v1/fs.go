@@ -40,6 +40,10 @@ type FS interface {
 	// never reaches). An error when there's no folder yet (a single app before it bootstraps).
 	Dir(ctx context.Context) (string, error)
 
+	// DataDir is the instance's data folder (pb_data in Dir, unless the app was started with another --dir), for
+	// [DataFolder]: this contract never reaches into it.
+	DataDir(ctx context.Context) (string, error)
+
 	// CacheDir is a folder for files an extension can rebuild about the instance (name: the extension's, e.g.
 	// "deploy"), made if missing, following PocketOne's pb_cache convention: pb_cache/<name> in Dir on a single app; a
 	// host keeps it outside Dir (Pocker and Docker: the host's pb_cache/instances/<id>/<name>). Anything in it may be

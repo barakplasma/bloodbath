@@ -15,7 +15,7 @@ func TestIsReachable(t *testing.T) {
 			t.Errorf("%s should be reachable", p)
 		}
 	}
-	for _, p := range []string{"pb_data", "pb_data/data.db", "pb_cache", "pb_cache/deploy/blobs/ab/abc", "pb_hooks/.git/config", ".gitignore", "README.md",
+	for _, p := range []string{"pb_data", "pb_data/data.db", "pb_Data/data.db", "pb_DATA", "pb_data./data.db", "pb_data /x", "pb_data::$INDEX_ALLOCATION/data.db", "pb_Cache/x", "pb_hooks/.GIT/config", "pb_cache", "pb_cache/deploy/blobs/ab/abc", "pb_hooks/.git/config", ".gitignore", "README.md",
 		"../etc/passwd", "pb_hooks/../pb_data/data.db", "/pb_hooks/x.js", ""} {
 		if IsReachable(p) {
 			t.Errorf("%s shouldn't be reachable", p)
@@ -26,18 +26,18 @@ func TestIsReachable(t *testing.T) {
 func TestResolve(t *testing.T) {
 	dir := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(dir, "pb_public"), 0o755)
-	if rel, p, err := Resolve(dir, "/pb_hooks/main.pb.js"); err != nil || rel != "pb_hooks/main.pb.js" || p != filepath.Join(dir, "pb_hooks", "main.pb.js") {
+	if rel, p, err := Resolve(dir, NewDataFolder(filepath.Join(dir, "pb_data")), "/pb_hooks/main.pb.js"); err != nil || rel != "pb_hooks/main.pb.js" || p != filepath.Join(dir, "pb_hooks", "main.pb.js") {
 		t.Fatalf("%q %q %v", rel, p, err)
 	}
-	if _, p, err := Resolve(dir, ""); err != nil || p != dir {
+	if _, p, err := Resolve(dir, NewDataFolder(filepath.Join(dir, "pb_data")), ""); err != nil || p != dir {
 		t.Fatalf("root: %q %v", p, err)
 	}
 	var pe *PathError
-	if _, _, err := Resolve(dir, "pb_data/data.db"); !errors.As(err, &pe) {
+	if _, _, err := Resolve(dir, NewDataFolder(filepath.Join(dir, "pb_data")), "pb_data/data.db"); !errors.As(err, &pe) {
 		t.Fatalf("pb_data: %v", err)
 	}
 	_ = os.Symlink(t.TempDir(), filepath.Join(dir, "pb_public", "out"))
-	if _, _, err := Resolve(dir, "pb_public/out/x"); !errors.As(err, &pe) || pe.Reason != "crosses a symbolic link" {
+	if _, _, err := Resolve(dir, NewDataFolder(filepath.Join(dir, "pb_data")), "pb_public/out/x"); !errors.As(err, &pe) || pe.Reason != "crosses a symbolic link" {
 		t.Fatalf("symlink: %v", err)
 	}
 }
@@ -112,5 +112,38 @@ func TestCodePathSkipsCache(t *testing.T) {
 	}
 	if IsCodeRoot("pb_cache") || IsCodeRoot("pb_data") || !IsCodeRoot("pb_hooks") {
 		t.Error("code roots")
+	}
+}
+
+func TestDataFolder(t *testing.T) {
+	dir := t.TempDir()
+	data := filepath.Join(dir, "pb_prod")
+	for _, f := range []string{"pb_prod/storage/x", "pb_old/data.db", "pb_old/auxiliary.db", "pb_custom/data.db", "pb_hooks/a.js"} {
+		_ = os.MkdirAll(filepath.Join(dir, filepath.Dir(f)), 0o755)
+		_ = os.WriteFile(filepath.Join(dir, f), nil, 0o644)
+	}
+	if err := os.Symlink(data, filepath.Join(dir, "pb_link")); err != nil {
+		t.Skip(err)
+	}
+	d := NewDataFolder(data)
+	for _, p := range []string{"pb_prod", "pb_PROD", "pb_prod/storage/x", "pb_prod/new/x", "pb_link/storage/x", "pb_old/data.db"} {
+		if !d.Holds(dir, p) {
+			t.Errorf("%s is data", p)
+		}
+	}
+	for _, p := range []string{"pb_hooks/a.js", "pb_hooks/new/a.js", "pb_hooks/a.js/x", "pb_custom/data.db", "pb_new/x", "package.json"} {
+		if d.Holds(dir, p) {
+			t.Errorf("%s isn't data", p)
+		}
+	}
+	if !d.IsUnder(data) || !d.IsUnder(dir) || d.IsUnder(filepath.Join(dir, "pb_hooks")) || d.IsUnder(filepath.Join(dir, "none")) {
+		t.Error("IsUnder")
+	}
+	if _, _, err := Resolve(dir, d, "pb_prod/storage/x"); err == nil {
+		t.Error("resolved a path in the data folder")
+	}
+	// a data folder that isn't there yet is still known by its name
+	if d := NewDataFolder(filepath.Join(dir, "pb_next")); !d.Holds(dir, "pb_next/x") || d.Holds(dir, "pb_hooks/a.js") {
+		t.Error("a missing data folder")
 	}
 }

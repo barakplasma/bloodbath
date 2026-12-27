@@ -25,6 +25,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- Deploy leaves the app's data folder alone when `--dir` gives it another name that starts with `pb_`, and on disks that ignore upper and lower case. Before, a deploy to an app started with `--dir=pb_prod` handled that folder as code and could delete the database.
+- `deploy`, `dev` and `pull` leave a data folder in your project alone, whatever its name: a folder with `data.db` and `auxiliary.db` in it is never sent, overwritten or deleted.
+- An upload to the files API stops when a symbolic link is in the place of its temporary file.
+- When the app's data folder can't be read, the deploy API answers 503.
 - `pocketone pull pb_hooks` pulls that path from the default remote. Before, it failed looking for a remote named `pb_hooks`.
 - Uploads of a deploy that failed or was never finished are deleted 30 minutes after the app's last upload. Before, they stayed until a later deploy succeeded, or for good when the app's first deploy failed.
 - An uploaded file damaged on the server's disk is uploaded again, instead of failing every deploy that needs it.
