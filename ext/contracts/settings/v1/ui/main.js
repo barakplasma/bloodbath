@@ -221,9 +221,10 @@
         const { System, [EXTENSIONS]: _, ...rest } = app.store.settingsNavGroups;
         app.store.settingsNavGroups = { System, ...(links.length ? { [EXTENSIONS]: links } : {}), ...rest };
     }
-    if (app.pb.authStore.isValid) extensionLinks().catch((err) => app.checkApiError(err));
+    const isSuperuser = (record) => record?.collectionName === "_superusers"; // an app's users can be signed in here too
+    if (app.pb.authStore.isValid && isSuperuser(app.pb.authStore.record)) extensionLinks().catch((err) => app.checkApiError(err));
     app.pb.authStore.onChange((_, record) => {
-        if (record?.id) extensionLinks().catch((err) => app.checkApiError(err));
+        if (isSuperuser(record)) extensionLinks().catch((err) => app.checkApiError(err));
     });
 
     // extensionPage shows the page of the extension in the address: the one it draws, or its section's form. Without an

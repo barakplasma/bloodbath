@@ -199,7 +199,7 @@ var errRealtimeBehind = fmt.Errorf("ctx.realtime.subscribe(): the page fell more
 // record message for this visitor. Page code reads it through Next (as an async Go call, off the VM's loop).
 type realtimeSub struct {
 	broker *subscriptions.Broker
-	client *subscriptions.DefaultClient
+	client subscriptions.Client
 	queue  chan subscriptions.Message
 	done   chan struct{}
 	ctx    context.Context // the request's
@@ -230,7 +230,7 @@ func (r *request) realtimeSubscribe(topic string, opts map[string]any) (js.Objec
 		sub += "?options=" + url.QueryEscape(string(raw))
 	}
 
-	client := subscriptions.NewDefaultClient()
+	client := extkit.LimitRealtime(subscriptions.NewDefaultClient(), r.auth)
 	if r.auth != nil {
 		client.Set(apis.RealtimeClientAuthKey, r.auth) // PocketBase keeps it current when the record changes
 	}

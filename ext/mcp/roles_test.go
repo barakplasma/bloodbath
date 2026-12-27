@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	apitokens "pocketone.dev/ext/api-tokens"
 	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 )
@@ -103,8 +103,8 @@ func TestRolesFromJS(t *testing.T) {
 func TestRolesWithScopes(t *testing.T) {
 	o := newOAuthEnv(t)
 	recs := "/api/collections/notes/records"
-	o.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{recs}, Methods: []string{"GET"}})
-	o.tk.MustRegisterScope(apitokens.Scope{Name: "notes:write", Description: "Add notes", Paths: []string{recs}, Methods: []string{"POST"}})
+	declare(t, o.app, scopesv1.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{recs}, Methods: []string{"GET"}})
+	declare(t, o.app, scopesv1.Scope{Name: "notes:write", Description: "Add notes", Paths: []string{recs}, Methods: []string{"POST"}})
 	s := For(o.app)
 	s.MustAddEndpoint(Endpoint{Name: "admin_notes_list", Description: "x", Method: "GET", Path: recs, Roles: []string{"_superusers"}})
 	s.MustAddEndpoint(Endpoint{Name: "admin_notes_add", Description: "x", Method: "POST", Path: recs, Roles: []string{"_superusers"}})

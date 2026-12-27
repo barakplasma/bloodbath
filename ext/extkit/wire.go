@@ -948,6 +948,9 @@ func authOf(e *core.RequestEvent) Auth {
 			a.Scopes = nil // an unscoped token has the owner's full rights
 		}
 	}
+	if limit, limited := AuthLimit(e.Auth); limited {
+		a.Scopes = append([]string{}, limit...) // never nil: a limit to nothing isn't full rights
+	}
 	return a
 }
 

@@ -122,7 +122,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 
 | Extension | What it does |
 |---|---|
-| [Access](https://pocketone.dev/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds permissions in the dashboard. |
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [API URL](https://pocketone.dev/docs/extensions/api-url) | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
@@ -148,6 +147,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | One API for the settings an app's admins change for its extensions. On by default. |
 | [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) | A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks. |
 | [Templates](https://pocketone.dev/docs/extensions/templates) | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. |

@@ -21,10 +21,12 @@ import (
 
 	apitokens "pocketone.dev/ext/api-tokens"
 	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
-	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	filesv1 "pocketone.dev/ext/contracts/files/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/files"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
 )
 
 const (
@@ -57,7 +59,7 @@ func serve(t *testing.T) *site {
 		write(t, filepath.Join(dir, name), text)
 	}
 	app := core.NewBaseApp(core.BaseAppConfig{DataDir: filepath.Join(dir, "pb_data")})
-	if _, err := extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{}), files.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), apitokens.New(apitokens.Config{}), files.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := app.Bootstrap(); err != nil {
@@ -189,7 +191,7 @@ func TestOnlySuperusers(t *testing.T) {
 		t.Fatal(err)
 	}
 	// a scope that lets a token in everywhere under /api/ still isn't the scope for files
-	if err := apitokensv1.Contract.Must(s.app).RegisterScope(apitokensv1.Scope{Name: "notes", Description: "Notes", Paths: []string{"/api/"}}); err != nil {
+	if err := scopesv1.DeclareApp(s.app, "test", scopesv1.Scope{Name: "notes", Label: "Notes", Paths: []string{"/api/"}}); err != nil {
 		t.Fatal(err)
 	}
 	token := func(owner *core.Record, scopes ...string) string {

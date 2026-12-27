@@ -25,7 +25,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/remotes"
+	"pocketone.dev/ext/scopes"
 )
 
 func serveApp(t *testing.T, app *tests.TestApp) string {
@@ -76,6 +78,7 @@ func newEnvTokens(t *testing.T, cfg Config, tcfg apitokens.Config) *env {
 	t.Cleanup(app.Cleanup)
 	fastPasswords(t, app)
 	extkit.MustRegister(app, kv.New())
+	extkit.MustRegister(app, scopes.New())
 	tk := apitokens.MustRegister(app, tcfg)
 	srv := MustRegister(app, cfg)
 	remotes.MustRegister(app, remotes.Config{})
@@ -85,7 +88,7 @@ func newEnvTokens(t *testing.T, cfg Config, tcfg apitokens.Config) *env {
 	if err := apitokens.EnsureSchema(app); err != nil {
 		t.Fatal(err)
 	}
-	tk.RegisterScope(apitokens.Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/_c/deploy/v1/"}})
+	declare(t, app, scopesv1.Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/_c/deploy/v1/"}})
 	return &env{app: app, url: serveApp(t, app), srv: srv, tk: tk}
 }
 
@@ -479,8 +482,8 @@ func TestEnsureSchemaAddsNewFields(t *testing.T) {
 // The consent page lets the user narrow or pick scopes; the token gets exactly what was ticked.
 func TestConsentScopeChoices(t *testing.T) {
 	e := newEnv(t, Config{})
-	e.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
-	e.tk.MustRegisterScope(apitokens.Scope{Name: "notes:write", Description: "Change notes", Paths: []string{"/api/collections/notes/records"}})
+	declare(t, e.app, scopesv1.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
+	declare(t, e.app, scopesv1.Scope{Name: "notes:write", Description: "Change notes", Paths: []string{"/api/collections/notes/records"}})
 	verifier, challenge := pkce()
 	redirect := "http://127.0.0.1:43123/callback"
 	q := url.Values{"response_type": {"code"}, "client_id": {CLIClientId}, "redirect_uri": {redirect},
@@ -535,7 +538,7 @@ func TestConsentScopeChoices(t *testing.T) {
 // would repeat on every try while the sign-in cookie lasts.
 func TestConsentDropsScopesTheAccountCantHold(t *testing.T) {
 	e := newEnv(t, Config{})
-	e.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Collections: []string{"users"},
+	declare(t, e.app, scopesv1.Scope{Name: "notes:read", Description: "Read notes", Collections: []string{"users"},
 		Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
 	verifier, challenge := pkce()
 	redirect := "http://127.0.0.1:43123/callback"
@@ -578,13 +581,27 @@ func TestConsentDropsScopesTheAccountCantHold(t *testing.T) {
 // A scope request may name values ("instances=own1") for a scope registered with values, and only for one.
 func TestScopeValuesOAuthRequest(t *testing.T) {
 	e := newEnv(t, Config{})
-	e.tk.MustRegisterScope(apitokens.Scope{Name: "instances", Description: "Your instances", Paths: []string{"/api/inst/"},
-		Values: &apitokens.ScopeValues{Description: "an instance id"}})
+	declare(t, e.app, scopesv1.Scope{Name: "instances", Description: "Your instances", Paths: []string{"/api/inst/"},
+		Values: &scopesv1.Values{Description: "an instance id"}})
 	got, err := e.srv.resolveScopes("instances=own1 deploy", nil)
 	if err != nil || len(got) != 2 || got[0].Name != "instances=own1" || !strings.Contains(got[0].Description, "only own1") {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if _, err := e.srv.resolveScopes("deploy=x", nil); err == nil {
 		t.Fatal("value on a scope without values")
+	}
+}
+
+// declare is the app declaring scopes, which every account holds unless it says who.
+func declare(t testing.TB, app core.App, list ...scopesv1.Scope) {
+	t.Helper()
+	for _, s := range list {
+		s.Label = s.Name
+		if s.For == nil && s.Collections == nil {
+			s.For = []string{scopesv1.EveryCollection}
+		}
+		if err := scopesv1.DeclareApp(app, s.Name, s); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

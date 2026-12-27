@@ -125,7 +125,6 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](/docs/extensions/settings) | provides (default) |
-| [access](/docs/extensions/access) | works with |
 | [api-url](/docs/extensions/api-url) | works with |
 | [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
@@ -136,6 +135,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [mailrelay](/docs/extensions/mailrelay) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
 | [robots-txt](/docs/extensions/robots-txt) | works with |
+| [scopes](/docs/extensions/scopes) | works with |
 | [ses](/docs/extensions/ses) | works with |
 | [sitemap-xml](/docs/extensions/sitemap-xml) | works with |
 | [stripe](/docs/extensions/stripe) | works with |

@@ -40,7 +40,7 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
 
 Every PocketOne app runs on it: a standalone app or an instance on a multisite host, whatever the runtime. PocketBase's
 own `plugins/jsvm` (goja) is for pure PocketBase compatibility only: `jsvm: goja` under `app:` in `pocketone.yaml` (or
-`--jsvm goja`) runs a standalone app on it, with pages, `$mcp`, `$apiTokens`, `$bulkmail` and JS contracts off.
+`--jsvm goja`) runs a standalone app on it, with pages, `$mcp`, `$scopes`, `$bulkmail` and JS contracts off.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
@@ -332,7 +332,7 @@ When the app starts, `types.d.ts` in the project root (the folder holding `pb_ho
   (`await $app.findRecordById.async(...)` is a `Promise<core.Record>`, and a `context.Context` first parameter is
   optional), `CancelContext`, `require`, `console`, `import.meta`, the web standard globals and Node's modules. You
   don't need `@types/node`; with it installed, both work together.
-- Each extension's own API, for the extensions on in that app (`$mcp`, `$apiTokens`, `$bulkmail`, `onContracts` and
+- Each extension's own API, for the extensions on in that app (`$mcp`, `$scopes`, `$bulkmail`, `onContracts` and
   the contracts' action hooks).
 
 Beside it, the app writes a `tsconfig.json` when the folder has none, so your editor and `tsc --noEmit` work right

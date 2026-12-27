@@ -754,7 +754,7 @@ func staleUnder(root, dir string, want map[string]string, out *[]string) error {
 		}
 		rel, _ := filepath.Rel(root, full)
 		rel = filepath.ToSlash(rel)
-		if ownedElsewhere(rel) {
+		if ownedElsewhere(rel) || strings.HasSuffix(rel, ".ts") { // sync makes no .ts: one is a redirect from an old URL
 			return nil
 		}
 		if _, ok := want[rel]; !ok {

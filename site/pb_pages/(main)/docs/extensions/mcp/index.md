@@ -92,7 +92,7 @@ A connection limited to scopes is held to them exactly like an API token with th
 
 - Each tool call is checked against the scopes' paths and methods (or `Match` guards). A request they don't cover is
   refused with `403`, and the tool returns that as an error.
-- Collection rules see only those scopes in `@request.headers.x_token_scope_<name>`.
+- API rules see only those scopes in `@request.auth.scopes`, and `$scopes.can` only those too.
 - `tools/list` hides tools none of the scopes reaches, and the instructions name the scopes.
 - [Skills](#skills) need no scope: the connection gets every skill its account gets.
 
@@ -279,7 +279,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](/docs/reference/j
 |---|---|
 | [OAuth Server](/docs/extensions/oauth-server) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings > Access > API tokens. |
-| Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
+| [Scopes](/docs/extensions/scopes) | On a full-access connection a tool call holds every scope its account holds. On a connection limited to scopes it holds only those of them, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](/docs/extensions/robots-txt) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |
 | [Pages](/docs/extensions/pages) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |

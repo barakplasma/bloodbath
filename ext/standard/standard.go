@@ -14,8 +14,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"pocketone.dev/ext/access"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
+	"pocketone.dev/ext/scopes"
 	"strings"
 	"time"
 
@@ -56,7 +56,7 @@ import (
 // Set is the standard members, then the host's extras, registered on every app in that order (contracts reorder them
 // so providers come first).
 type Set struct {
-	Access      *access.Extension
+	Scopes      *scopes.Extension
 	Settings    *settings.Extension
 	Templates   *templates.Extension
 	Cache       *cache.Extension
@@ -99,7 +99,7 @@ var _ extkit.AppSet = (*Set)(nil)
 // New returns every standard member with its defaults.
 func New() *Set {
 	return &Set{
-		Access:      access.New(),
+		Scopes:      scopes.New(),
 		Settings:    settings.New(),
 		Templates:   templates.New(templates.Config{}),
 		Cache:       cache.New(cache.Config{}),
@@ -153,7 +153,7 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
+		{"Scopes", s.Scopes}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
 		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"Superdash", s.Superdash}, {"KV", s.KV}, {"Files", s.Files}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
@@ -166,7 +166,7 @@ func (s *Set) members() []member {
 
 func isNil(e extkit.Extension) bool {
 	switch v := e.(type) {
-	case *access.Extension:
+	case *scopes.Extension:
 		return v == nil
 	case *settings.Extension:
 		return v == nil
@@ -347,7 +347,7 @@ func (s *Set) Register(app core.App, jsCfg jsvm.Config) error {
 
 // RegisterWith is Register with another JS engine: loadJS registers it on app between the extensions and the seal.
 // The pocketone binary passes PocketBase's own plugins/jsvm here in its goja compatibility mode; then the set's JS
-// APIs ($mcp, $apiTokens, pages, JS contracts) aren't bound.
+// APIs ($mcp, $scopes, pages, JS contracts) aren't bound.
 func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error {
 	switches := s.Switches
 	if switches == nil {

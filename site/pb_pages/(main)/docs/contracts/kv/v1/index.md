@@ -74,7 +74,6 @@ the old store aren't copied.
 | Extension | |
 |---|---|
 | [kv](/docs/extensions/kv) | provides (default) |
-| [access](/docs/extensions/access) | requires |
 | [api-url](/docs/extensions/api-url) | requires |
 | [billing](/docs/extensions/billing) | requires |
 | [bulkmail](/docs/extensions/bulkmail) | requires |
@@ -85,6 +84,7 @@ the old store aren't copied.
 | [oauth-server](/docs/extensions/oauth-server) | requires |
 | [paddle](/docs/extensions/paddle) | requires |
 | [robots-txt](/docs/extensions/robots-txt) | requires |
+| [scopes](/docs/extensions/scopes) | requires |
 | [ses](/docs/extensions/ses) | requires |
 | [sitemap-xml](/docs/extensions/sitemap-xml) | requires |
 | [stripe](/docs/extensions/stripe) | requires |

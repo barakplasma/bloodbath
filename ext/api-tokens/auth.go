@@ -5,8 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
-	"pocketone.dev/ext/contracts/types/grant/v1"
-	"slices"
+	"pocketone.dev/ext/extkit"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -25,9 +24,9 @@ const (
 // MiddlewareId is the id of the bearer middleware bound on every route.
 const MiddlewareId = "pbTokensAuth"
 
-// ScopeHeadersMiddlewareId is the id of the middleware that sets the X-Token-Scope-* headers, right after
+// LimitMiddlewareId is the id of the middleware that limits the request's account to its token's scopes, right after
 // PocketBase loads a JWT.
-const ScopeHeadersMiddlewareId = "pbTokensScopeHeaders"
+const LimitMiddlewareId = "pbTokensLimit"
 
 // middleware resolves `Authorization: Bearer pbt_...` to the token's owner before PocketBase's own JWT middleware
 // runs (which then sees e.Auth set and does nothing).
@@ -36,11 +35,16 @@ func (t *Tokens) middleware() *hook.Handler[*core.RequestEvent] {
 		Id:       MiddlewareId,
 		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
 		Func: func(e *core.RequestEvent) error {
-			// only this extension sets scope headers: drop any the client sent, on every request
-			stripScopeHeaders(e.Request.Header)
+			dropScopeHeaders(e.Request.Header)
 			// an in-process request made for a scoped connection (ext/mcp): checked like a scoped token's request
-			if limit, ok := ScopesFromContext(e.Request.Context()); ok && !t.registry.allowsLimit(limit, e) {
+			if limit, ok := ScopesFromContext(e.Request.Context()); ok && (!t.allowsLimit(limit, e) || isTokenMintingPath(e.Request.URL.Path)) {
 				return e.ForbiddenError("This connection's scopes ("+strings.Join(limit, ", ")+") don't allow this request.", nil)
+			}
+			if _, limited := extkit.AuthLimitFrom(e.Request.Context()); limited && isTokenMintingPath(e.Request.URL.Path) {
+				return e.ForbiddenError("A request limited to some scopes can't be exchanged for a session.", nil)
+			}
+			if scopes, limited := fileTokenLimit(e.Request.URL.Query().Get("token")); limited && strings.HasPrefix(e.Request.URL.Path, "/api/backups/") && !t.allowsPath(scopes, e) {
+				return e.ForbiddenError("This file token's scopes ("+strings.Join(scopes, ", ")+") don't allow this request.", nil)
 			}
 			secret := bearer(e)
 			if t.prefixOf(secret) == "" {
@@ -61,10 +65,11 @@ func (t *Tokens) middleware() *hook.Handler[*core.RequestEvent] {
 			}
 			// a token bound to a resource authenticates there whatever its scopes: they limit what the resource does
 			// on its behalf (ext/mcp passes them on with WithScopes), not the resource's own endpoint
-			if !boundHere(info.Audience, path) && !t.registry.allows(info.Scopes, e) {
+			if !boundHere(info.Audience, path) && !t.allows(info.Scopes, e) {
 				return e.ForbiddenError("This API token's scopes ("+strings.Join(info.Scopes, ", ")+") don't allow this request.", nil)
 			}
 			e.Auth = info.Owner
+			extkit.MarkAuthToken(e.Auth, info.Token.Id, info.Token.GetDateTime("expires").Time())
 			e.Set(RequestKeyInfo, info)
 			g := info.grant()
 			e.Set(apitokensv1.RequestKey, &g)
@@ -76,25 +81,16 @@ func (t *Tokens) middleware() *hook.Handler[*core.RequestEvent] {
 	}
 }
 
-// scopeHeadersMiddleware sets `X-Token-Scope-<Name>: 1` for each scope a signed-in request holds, so collection
-// rules can read them (`@request.headers.x_token_scope_notes_write = "1"`) and hooks can see them. A JWT or an
-// unscoped token holds every registered scope; a scoped token only its own; an anonymous request none. A scope held
-// for some values only ("notes=a", "notes=b") gets those values instead of "1" ("a,b"), so `= "1"` stays "every
-// value". It runs after PocketBase's JWT middleware and before anything builds the request info that rules read.
-func (t *Tokens) scopeHeadersMiddleware() *hook.Handler[*core.RequestEvent] {
+// limitMiddleware marks the request's account as limited to its token's or its connection's scopes. What scopes/v1, API
+// rules and contracts check goes by it. It runs after PocketBase's JWT middleware and before anything asks.
+func (t *Tokens) limitMiddleware() *hook.Handler[*core.RequestEvent] {
 	return &hook.Handler[*core.RequestEvent]{
-		Id:       ScopeHeadersMiddlewareId,
+		Id:       LimitMiddlewareId,
 		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority + 1,
 		Func: func(e *core.RequestEvent) error {
 			if e.Auth != nil {
-				held := t.heldScopes(e)
-				for _, s := range held {
-					name, _ := granttypesv1.SplitScope(s)
-					v := "1"
-					if vals, all := granttypesv1.ValuesOf(held, name); !all {
-						v = strings.Join(vals, ",")
-					}
-					e.Request.Header.Set(ScopeHeader(name), v)
+				if limit, limited := limitOf(e); limited {
+					extkit.LimitAuth(e.Auth, limit)
 				}
 			}
 			return e.Next()
@@ -102,34 +98,12 @@ func (t *Tokens) scopeHeadersMiddleware() *hook.Handler[*core.RequestEvent] {
 	}
 }
 
-// heldScopes: the scopes a signed-in request holds (see scopeHeadersMiddleware), narrowed to the context's scopes
-// when the request was made for a scoped connection.
-func (t *Tokens) heldScopes(e *core.RequestEvent) []string {
-	held := t.ownScopes(e)
-	if limit, ok := requestLimit(e); ok {
-		held = granttypesv1.IntersectScopes(held, limit)
-	}
-	return held
-}
-
-func (t *Tokens) ownScopes(e *core.RequestEvent) []string {
-	if i := FromRequest(e); i != nil && len(i.Scopes) > 0 {
-		return slices.Clone(i.Scopes)
-	}
-	all := t.registry.list()
-	out := make([]string, 0, len(all))
-	for _, s := range all {
-		if len(s.Collections) > 0 && !slices.Contains(s.Collections, e.Auth.Collection().Name) {
-			continue // this account could never hold the scope
-		}
-		out = append(out, s.Name)
-	}
-	return out
-}
-
-func stripScopeHeaders(h http.Header) {
+// dropScopeHeaders takes X-Token-Scope-* headers off a request. API rules read them before @request.auth.scopes, when
+// this extension set them, so a rule that still does must not believe the client.
+func dropScopeHeaders(h http.Header) {
+	const prefix = "X-Token-Scope-"
 	for k := range h {
-		if len(k) >= len(HeaderPrefix) && strings.EqualFold(k[:len(HeaderPrefix)], HeaderPrefix) {
+		if len(k) >= len(prefix) && strings.EqualFold(k[:len(prefix)], prefix) {
 			delete(h, k)
 		}
 	}
@@ -187,68 +161,6 @@ func isTokenMintingPath(path string) bool {
 func FromRequest(e *core.RequestEvent) *Info {
 	i, _ := e.Get(RequestKeyInfo).(*Info)
 	return i
-}
-
-// HasScope reports whether an authenticated request may act with scope: JWT auth and unscoped tokens have every
-// scope; a scoped token only its own; a request made for a scoped connection (WithScopes) only the connection's. A
-// bare name is held by a token holding it for some values only; to check one value use [HasScopeFor].
-func HasScope(e *core.RequestEvent, scope string) bool {
-	if e.Auth == nil {
-		return false
-	}
-	if limit, ok := requestLimit(e); ok && (len(limit) == 0 || !granttypesv1.HoldsScope(limit, scope)) {
-		return false
-	}
-	if i := FromRequest(e); i != nil {
-		return i.HasScope(scope)
-	}
-	return true
-}
-
-// HasScopeFor reports whether an authenticated request may act with scope on value: as [HasScope], where a token
-// holding the scope for some values only must hold this one ("instances=abc123").
-func HasScopeFor(e *core.RequestEvent, scope, value string) bool {
-	return HasScope(e, granttypesv1.JoinScope(scope, value))
-}
-
-// ValuesFor lists the values an authenticated request holds scope for; all is true when it may use every value
-// (JWT auth, an unscoped token, or the bare scope). Not signed in: none.
-func ValuesFor(e *core.RequestEvent, scope string) (values []string, all bool) {
-	if e.Auth == nil {
-		return nil, false
-	}
-	var held []string // nil: full rights
-	if i := FromRequest(e); i != nil && len(i.Scopes) > 0 {
-		held = i.Scopes
-	}
-	if limit, ok := requestLimit(e); ok {
-		if held == nil {
-			held = limit
-		} else {
-			held = granttypesv1.IntersectScopes(held, limit)
-		}
-		if len(held) == 0 {
-			return nil, false
-		}
-	}
-	return granttypesv1.ValuesOf(held, scope)
-}
-
-// RequireScope requires an authenticated request (JWT or API token) whose token, if any, has scope. Combine with
-// apis.RequireSuperuserAuth() and friends for who may call the route.
-func RequireScope(scope string) *hook.Handler[*core.RequestEvent] {
-	return &hook.Handler[*core.RequestEvent]{
-		Id: "pbTokensRequireScope_" + scope,
-		Func: func(e *core.RequestEvent) error {
-			if e.Auth == nil {
-				return e.UnauthorizedError("The request requires valid authorization.", nil)
-			}
-			if !HasScope(e, scope) {
-				return e.ForbiddenError("This API token lacks the "+scope+" scope.", nil)
-			}
-			return e.Next()
-		},
-	}
 }
 
 // WithScopes is api-tokens/v1's [apitokensv1.WithScopes]: it limits in-process requests made with ctx to these scopes, the

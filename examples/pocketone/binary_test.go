@@ -38,14 +38,14 @@ func serveOne(t *testing.T, in modetest.Inst, body func(t *testing.T, s *modetes
 // asked for over remote/v1.
 func TestSingleSite(t *testing.T) {
 	serveOne(t, modetest.Inst{Files: map[string]string{
-		"pb_hooks/probe.pb.js":    `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, tokens: typeof $apiTokens, bulkmail: typeof $bulkmail}))`,
+		"pb_hooks/probe.pb.js":    `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, scopes: typeof $scopes, bulkmail: typeof $bulkmail}))`,
 		"pb_pages/hello-page.ejs": `<p>pages <%= 1 + 1 %></p>`,
 		"pb_public/static.txt":    "static file",
 	}}, func(t *testing.T, s *modetest.Site) {
 		t.Run("startup lines", func(t *testing.T) {
 			log := s.Proc.Log.String()
 			for _, want := range []string{
-				"standard: on: settings, templates, cache, api-tokens, remotes, storage, s3redirect, litestream, deploy, uicache, kv, access, api-url, oauth-server, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, files, llm, llm-search, llm-chat",
+				"standard: on: settings, templates, cache, storage, s3redirect, litestream, uicache, kv, scopes, api-tokens, api-url, oauth-server, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, deploy, files, llm, llm-search, llm-chat",
 				"dev mail trap is active", s.TrapURL(),
 				"litestream/v1 ← litestream", "oauth/v1 ← oauth-server", "deploy/v1 ← deploy",
 			} {
@@ -69,7 +69,7 @@ func TestSingleSite(t *testing.T) {
 		t.Run("hooks see the standard JS APIs", func(t *testing.T) {
 			var got map[string]string
 			s.MustJSON(http.MethodGet, "/probe", "", nil, 200, &got)
-			if got["mcp"] != "object" || got["tokens"] != "object" || got["bulkmail"] != "object" {
+			if got["mcp"] != "object" || got["scopes"] != "object" || got["bulkmail"] != "object" {
 				t.Fatalf("/probe: %v", got)
 			}
 		})

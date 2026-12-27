@@ -12,13 +12,13 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
-	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/billing"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/superdash/superdashtest"
 )
@@ -90,7 +90,7 @@ type dash struct {
 func newDash(t *testing.T) *dash {
 	t.Helper()
 	p := &listed{fakeProc: newFake("fake")}
-	s := superdashtest.New(t, nil, kv.New(), access.New(), settings.New(), p, billing.New(billing.Config{}))
+	s := superdashtest.New(t, nil, kv.New(), scopes.New(), settings.New(), p, billing.New(billing.Config{}))
 	start(t, s, p)
 	s.Add(billing.SKUsCollection, map[string]any{"key": "pro", "name": "Pro <1>", "kind": "subscription", "grants": map[string]int{"instances": 1}, "active": true})
 	s.Add(billing.SKUsCollection, map[string]any{"key": "lifetime", "kind": "order", "grants": map[string]int{"instances": 2}})
@@ -168,7 +168,7 @@ func TestSuperdashOverview(t *testing.T) {
 // an app with nothing sold, no processor and no settings extension
 func TestSuperdashEmpty(t *testing.T) {
 	t.Parallel()
-	s := superdashtest.New(t, nil, kv.New(), access.New(), billing.New(billing.Config{}))
+	s := superdashtest.New(t, nil, kv.New(), scopes.New(), billing.New(billing.Config{}))
 	super := s.SignedIn(devusers.SuperuserEmail)
 	s.Page("/_/billing/", super, 200, []string{"Connect a payment processor", "Add a processor extension", "Add something to sell"}, []string{"Choose which one", "Latest changes", "Needs attention"})
 	s.Page("/_/billing/customers", super, 200, []string{"Nobody has bought anything yet."}, []string{`role="search"`, "Grant a SKU"})
@@ -186,7 +186,7 @@ func TestSuperdashEmpty(t *testing.T) {
 func TestSuperdashSetup(t *testing.T) {
 	t.Parallel()
 	a, b := &listed{fakeProc: newFake("fake"), off: true}, &listed{fakeProc: newFake("new"), off: true}
-	s := superdashtest.New(t, nil, kv.New(), access.New(), settings.New(), named{a, "one"}, named{b, "two"}, billing.New(billing.Config{}))
+	s := superdashtest.New(t, nil, kv.New(), scopes.New(), settings.New(), named{a, "one"}, named{b, "two"}, billing.New(billing.Config{}))
 	start(t, s, a, b)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at, conf = "/_/billing/", "/_/billing/settings"
@@ -503,7 +503,7 @@ func TestSuperdashSettings(t *testing.T) {
 // The home page counts subscriptions, and says when a processor's webhooks fail, until one works again.
 func TestSuperdashHome(t *testing.T) {
 	t.Parallel()
-	s := superdashtest.New(t, nil, kv.New(), access.New(), billing.New(billing.Config{}))
+	s := superdashtest.New(t, nil, kv.New(), scopes.New(), billing.New(billing.Config{}))
 	super := s.SignedIn(devusers.SuperuserEmail)
 	s.Page("/_/", super, 200, nil, []string{"Subscriptions", "webhooks"})
 

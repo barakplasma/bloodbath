@@ -134,7 +134,7 @@ lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names
 ## Access and scopes
 
 A contract speaks only **scopes** and **owners**. It never names a role, a collection or "superuser": who holds a
-scope is the app's policy ([access/v1](/docs/contracts/access/v1), provided by [Access](/docs/extensions/access)). Every
+scope is the app's policy ([scopes/v1](/docs/contracts/scopes/v1), provided by [Scopes](/docs/extensions/scopes)). Every
 operation's `//op:` line is one of:
 
 ```
@@ -183,7 +183,7 @@ narrowed to the scopes the token was given.
 Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
 MCP names the tools (`<namespace>_<op>`) and lists a caller only the ones its grants allow. Neither is declared in
 the contract. An extension that wants its users to hold a scope out of the box ships a default row
-(`accessv1.AddDefault`); a superuser may switch it off.
+(`scopesv1.AddDefault`); a superuser may switch it off.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.

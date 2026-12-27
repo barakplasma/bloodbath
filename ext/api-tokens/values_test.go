@@ -13,15 +13,16 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 )
 
 // newInstancesApp: "instances" takes values (owned ids are "own1"/"own2"); GET /api/inst/{id} answers only when the
-// request holds the scope for that id; /api/inst/echo shows the scope header.
+// request holds the scope for that id; /api/inst/echo says which it holds.
 func newInstancesApp(t *testing.T) (*tests.TestApp, *Tokens) {
 	t.Helper()
 	app, tk := newApp(t, Config{})
-	tk.MustRegisterScope(Scope{Name: "instances", Description: "Your instances", Paths: []string{"/api/inst/"},
-		Values: &ScopeValues{Description: "an instance id", Check: func(owner *core.Record, v string) error {
+	declare(t, app, scopesv1.Scope{Name: "instances", Description: "Your instances", Paths: []string{"/api/inst/"},
+		Values: &scopesv1.Values{Description: "an instance id", Check: func(owner *core.Record, v string) error {
 			if v != "own1" && v != "own2" && v != "Own3" {
 				return errors.New("not your instance")
 			}
@@ -29,11 +30,20 @@ func newInstancesApp(t *testing.T) (*tests.TestApp, *Tokens) {
 		}}})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/inst/echo", func(e *core.RequestEvent) error {
-			vals, all := ValuesFor(e, "instances")
-			return e.JSON(http.StatusOK, map[string]any{"header": e.Request.Header.Get("X-Token-Scope-Instances"), "values": vals, "all": all})
+			all, err := scopesv1.Contract.Must(e.App).Can(e.App, e.Auth, "instances")
+			if err != nil {
+				return err
+			}
+			held := []string{}
+			for _, v := range []string{"own1", "own2", "Own3"} {
+				if can, _ := scopesv1.Can(e.App, e.Auth, "instances="+v); can {
+					held = append(held, v)
+				}
+			}
+			return e.JSON(http.StatusOK, map[string]any{"values": held, "all": all})
 		})
 		se.Router.GET("/api/inst/{id}", func(e *core.RequestEvent) error {
-			if !HasScopeFor(e, "instances", e.Request.PathValue("id")) {
+			if can, err := scopesv1.Can(e.App, e.Auth, "instances="+e.Request.PathValue("id")); err != nil || !can {
 				return e.ForbiddenError("not this instance", nil)
 			}
 			return e.String(http.StatusOK, "ok "+e.Request.PathValue("id"))
@@ -75,7 +85,7 @@ func TestScopeValuesCreate(t *testing.T) {
 
 func TestScopeValuesRequests(t *testing.T) {
 	app, tk := newInstancesApp(t)
-	tk.MustRegisterScope(Scope{Name: "tokens", Paths: []string{"/api/_c/api-tokens/v1"}}) // lets scoped tokens mint
+	declare(t, app, scopesv1.Scope{Name: "tokens", Paths: []string{"/api/_c/api-tokens/v1"}}) // lets scoped tokens mint
 	su := superuser(t, app)
 	one, _, _ := tk.Create(su, CreateOptions{Scopes: []string{"instances=own1", "tokens"}})
 	two, _, _ := tk.Create(su, CreateOptions{Scopes: []string{"instances=own1", "instances=own2", "tokens"}})
@@ -92,15 +102,15 @@ func TestScopeValuesRequests(t *testing.T) {
 			ExpectedStatus: 403, ExpectedContent: []string{"scopes"}},
 		{Name: "the bare scope: any value", Method: http.MethodGet, URL: "/api/inst/own2", Headers: authHeader(all),
 			ExpectedStatus: 200, ExpectedContent: []string{"ok own2"}},
-		{Name: "header lists the values", Method: http.MethodGet, URL: "/api/inst/echo", Headers: authHeader(two),
-			ExpectedStatus: 200, ExpectedContent: []string{`"header":"own1,own2"`, `"all":false`, `"values":["own1","own2"]`}},
-		{Name: "header is 1 for every value", Method: http.MethodGet, URL: "/api/inst/echo", Headers: authHeader(all),
-			ExpectedStatus: 200, ExpectedContent: []string{`"header":"1"`, `"all":true`}},
+		{Name: "some values", Method: http.MethodGet, URL: "/api/inst/echo", Headers: authHeader(two),
+			ExpectedStatus: 200, ExpectedContent: []string{`"all":false`, `"values":["own1","own2"]`}},
+		{Name: "every value", Method: http.MethodGet, URL: "/api/inst/echo", Headers: authHeader(all),
+			ExpectedStatus: 200, ExpectedContent: []string{`"all":true`}},
 		{Name: "unscoped token: every value", Method: http.MethodGet, URL: "/api/inst/echo", Headers: authHeader(full),
-			ExpectedStatus: 200, ExpectedContent: []string{`"header":"1"`, `"all":true`}},
-		{Name: "a client can't fake the header", Method: http.MethodGet, URL: "/api/inst/echo",
+			ExpectedStatus: 200, ExpectedContent: []string{`"all":true`}},
+		{Name: "an old scope header does nothing", Method: http.MethodGet, URL: "/api/inst/echo",
 			Headers:        map[string]string{"Authorization": "Bearer " + one, "X-Token-Scope-Instances": "1"},
-			ExpectedStatus: 200, ExpectedContent: []string{`"header":"own1"`}},
+			ExpectedStatus: 200, ExpectedContent: []string{`"values":["own1"]`}},
 		// a scoped token mints only within its own values
 		{Name: "mint a narrower token", Method: http.MethodPost, URL: "/api/_c/api-tokens/v1", Headers: authHeader(two),
 			Body: strings.NewReader(`{"name":"n","scopes":["instances=own2"]}`), ExpectedStatus: 200, ExpectedContent: []string{`"instances=own2"`}},
@@ -152,28 +162,12 @@ func TestScopeValuesWithScopes(t *testing.T) {
 		{Name: "JWT limited: another value", Method: http.MethodGet, URL: replay("instances=own1", "/api/inst/own2"),
 			Headers: authHeader(jwt), ExpectedStatus: 200, ExpectedContent: []string{"403 "}},
 		{Name: "bare token narrowed to a value", Method: http.MethodGet, URL: replay("instances=own2", "/api/inst/echo"),
-			Headers: authHeader(all), ExpectedStatus: 200, ExpectedContent: []string{"200 ", `"header":"own2"`, `"values":["own2"]`}},
+			Headers: authHeader(all), ExpectedStatus: 200, ExpectedContent: []string{"200 ", `"values":["own2"]`}},
 		{Name: "bare token narrowed: another value", Method: http.MethodGet, URL: replay("instances=own2", "/api/inst/own1"),
 			Headers: authHeader(all), ExpectedStatus: 200, ExpectedContent: []string{"403 "}},
 	} {
 		s.TestAppFactory = factory
 		s.DisableTestAppCleanup = true
 		s.Test(t)
-	}
-}
-
-func TestScopeValuesJS(t *testing.T) {
-	app, tk := newApp(t, Config{})
-	vm := jsVM(t, app)
-	if _, err := vm.RunString(`$apiTokens.registerScope({ name: "notes", paths: ["/api/notes/"], values: { description: "a note id" } })`); err != nil {
-		t.Fatal(err)
-	}
-	s, _ := tk.registry.get("notes")
-	if s.Values == nil || s.Values.Description != "a note id" {
-		t.Fatalf("%+v", s)
-	}
-	v, err := vm.RunString(`$apiTokens.scopes().filter((s) => s.name == "notes")[0].values.description`)
-	if err != nil || v.Export() != "a note id" {
-		t.Fatal(v, err)
 	}
 }

@@ -6,13 +6,13 @@
 package billing
 
 import (
-	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -46,7 +46,7 @@ func (*Extension) Contracts() extkit.Contracts {
 		Implements: extkit.IDs("billing/v1", "superdash.pages/v1"),
 		Defaults:   extkit.IDs("billing/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
-		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "api-url/v1"),
+		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "api-url/v1", "scopes/v1"),
 	}
 }
 
@@ -61,8 +61,8 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	billingv1.Contract.ProvideDefault(app, api{b})
 	provideSuperdash(app)
 	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Webhook and checkout-page URLs start with"})
-	// owners manage their own billing; a superuser may switch it off in Settings → Access → Permissions
-	accessv1.AddDefault(app, Name, accessv1.Default{Name: "owners", Grant: []string{"billing"},
+	// owners manage their own billing; a superuser may switch it off in Settings > Extensions > Scopes
+	scopesv1.AddDefault(app, Name, scopesv1.Default{Name: "owners", Grant: []string{"billing"},
 		WhoOf: func() string {
 			if s, err := b.Settings(); err == nil && s.OwnerCollection != "" {
 				return s.OwnerCollection
@@ -70,6 +70,11 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 			return "users"
 		},
 		Description: "The accounts that buy (billing's owner collection) manage their own subscriptions and see their own items."})
+	// what a superuser can give to people who aren't
+	scopesv1.Declare(app, Name,
+		scopesv1.Scope{Name: "billing@all", Group: "Billing", Label: "Manage anyone's subscriptions", Description: "See what each account bought, change or cancel it, and open its customer portal."},
+		scopesv1.Scope{Name: "billing:refunds", Group: "Billing", Label: "Refund payments"},
+		scopesv1.Scope{Name: "billing:admin", Group: "Billing", Label: "Give and take away purchases", Description: "Without a payment. Also checks purchases against the payment processor."})
 	// its settings section lists the installed processors, which can be looked up only once the contracts are sealed. An
 	// app that registers extensions one by one seals in a bootstrap hook, so this one is outermost (it runs its part
 	// after every other hook's).

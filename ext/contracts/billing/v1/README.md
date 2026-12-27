@@ -28,7 +28,7 @@ collections, edited with PocketBase's records API or the dashboard's Billing pag
 | Grant, Revoke, Sync, Reconcile, Processors | `POST /api/_c/billing/v1/grant` (`revoke`, `sync`, `reconcile`), `GET processors` | `billing:admin` |
 | Check | `POST /api/_c/billing/v1/check` | `billing:admin:read` |
 
-Who holds those scopes is the app's policy ([Access](../../../access/README.md)): out of the box the owners
+Who holds those scopes is the app's policy ([Scopes](../../../scopes/README.md)): out of the box the owners
 collection holds `billing` (each owner on their own items) and superusers hold everything. Acting on another owner's
 items needs a grant reaching every owner, such as `billing@all` or `billing:read@all`.
 

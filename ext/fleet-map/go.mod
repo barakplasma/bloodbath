@@ -73,7 +73,7 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 
 replace pocketone.dev/ext/kv => ../kv
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/api-tokens => ../api-tokens
 

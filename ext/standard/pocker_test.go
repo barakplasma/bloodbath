@@ -31,7 +31,7 @@ func TestPockerInstancesGetTheStandardSet(t *testing.T) {
 	if err := os.MkdirAll(hooks, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	probe := `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, tokens: typeof $apiTokens}))` + limitsHook
+	probe := `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, tokens: typeof $scopes}))` + limitsHook
 	if err := os.WriteFile(filepath.Join(hooks, "probe.pb.js"), []byte(probe), 0o644); err != nil {
 		t.Fatal(err)
 	}

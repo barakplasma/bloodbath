@@ -1853,22 +1853,24 @@ For CI that runs `pocketone` against your app, put the token in `P1_TOKEN` inste
 
 ## From pb_hooks
 
-Add your own scopes, and they show up in the dashboard and on the consent page:
+Declare your own scopes, and they show up in the dashboard and on the consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
-$apiTokens.registerScope({ name: 'notes:read', title: 'Notes', description: 'Read notes',
-  paths: ['/api/collections/notes/records'], methods: ['GET'] })
+$scopes.declare({
+  'notes:read': { label: 'Read notes', for: ['users'], paths: ['/api/notes/'], methods: ['GET'] },
+}, { group: 'Notes' })
 
-routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ },
-  $apis.requireAuth(), $apiTokens.requireScope('notes:read'))
+routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ }, $scopes.require('notes:read'))
 ```
 
-A collection rule can check a scope too: `@request.headers.x_token_scope_notes_read = "1"`.
+`for` says whose accounts hold it. Leave it out for a scope that a superuser gives to people.
 
-A scope can also limit a token to some records. Register it with `values: { description: 'a note id' }`, and a token can
+A collection's API rule can check a scope too: `@request.auth.scopes ?= "notes:read"`. Then the token works on that collection without `paths`.
+
+A scope can also limit a token to some records. Declare it with `values: 'a note id'`, and a token can
 hold `notes=abc123` instead of all of `notes`. Your route checks the record with
-`$apiTokens.hasScope(e, 'notes', id)`. In the dashboard, a scope that takes values has a box for them once you choose it; leave it
+`$scopes.can(e.auth, 'notes', id)`. In the dashboard, a scope that takes values has a box for them once you choose it; leave it
 empty for every value.
 
 ## What a token can do
@@ -1876,7 +1878,7 @@ empty for every value.
 - **No scopes:** everything its owner can do.
 - **With scopes:** only the requests its scopes cover. Anything else gets `403`.
 - **Which scopes:** the ones features add (`deploy`, and one for each admin feature, often with a `:read`
-  version, such as `litestream` and `litestream:read`), plus your own. Some, like `deploy`, only superusers can hold. The
+  version, such as `litestream` and `litestream:read`), and [your own](https://pocketone.dev/docs/extensions/scopes). A token can have only scopes that its owner holds. Some, like `deploy`, are for superusers alone. The
   [CLI reference](https://pocketone.dev/docs/reference/cli) and [MCP reference](https://pocketone.dev/docs/reference/mcp) name the scope each operation needs.
 - **Expiry:** never, unless you set one. Tokens from a [sign-in](https://pocketone.dev/docs/oauth) last 30 days, and the client renews
   them; AI agents' tokens never expire. Expired tokens are deleted once a day.
@@ -1921,7 +1923,7 @@ When a client sends you to your app's sign-in page:
 1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
    other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
 2. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and
-   tick the scopes it may use.
+   tick the scopes it may use, from the ones you hold.
 3. Click **Allow**.
 
 On a machine with no browser (over SSH, say), the client shows a code instead. Open
@@ -6107,12 +6109,12 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 
 | Extension | Adds |
 |---|---|
-| [API Tokens](https://pocketone.dev/docs/reference/javascript/api-tokens) | `tokens`, `$apiTokens` |
 | [Bulk Mail](https://pocketone.dev/docs/reference/javascript/bulkmail) | `bulkmail`, `$bulkmail` |
 | [Key-Value Store](https://pocketone.dev/docs/reference/javascript/kv) | `$kv` |
 | [LLM](https://pocketone.dev/docs/reference/javascript/llm) | `$llm` |
 | [MCP](https://pocketone.dev/docs/reference/javascript/mcp) | `mcp`, `$mcp` |
 | [Pages](https://pocketone.dev/docs/reference/javascript/pages) | `pages`, `JSX` |
+| [Scopes](https://pocketone.dev/docs/reference/javascript/scopes) | `scopes`, `$scopes` |
 | [Superdash](https://pocketone.dev/docs/reference/javascript/superdash) | `superdash` |
 | [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
 | [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt) | `$robotsTxt` |
@@ -8984,7 +8986,7 @@ From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
 
 ### pocketone token scopes
 
-Lists the scopes extensions registered
+Lists the scopes a token can be limited to
 
 ```
 pocketone token scopes
@@ -9330,17 +9332,6 @@ Source: https://pocketone.dev/docs/config-reference
 
 Every section the `pocketone` binary understands, from `pocketone config --json`. Each extension owns its own section. `pocketone config check` checks a file. How the file works (where it's found, `.env` secrets) is on the [Config](https://pocketone.dev/docs/extensions/config) page.
 
-#### `access:`
-
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
-
-Owned by [Access](https://pocketone.dev/docs/extensions/access).
-
 #### `api-tokens:`
 
 Turns the api-tokens extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-tokens`.
@@ -9372,7 +9363,7 @@ The single app, for every command that opens it: data dir, dev mode, encryption,
 | `encryption_env` | string |  | Name of the environment variable holding a 32-character key that encrypts the app settings. The --encryptionEnv flag wins. |
 | `query_timeout` | duration |  | Default timeout for SELECT queries, such as 30s. The --queryTimeout flag wins. |
 | `hooks_dir` | string |  | The JS hooks folder. Default: pb_hooks next to pb_data. The --hooksDir flag wins. |
-| `jsvm` | string |  | The JS engine for pb_hooks and pb_migrations: quickjs (PocketOne's, the default) or goja (PocketBase's own, for pure PocketBase compatibility: pages, $mcp, $apiTokens and JS contracts are off). The --jsvm flag wins. |
+| `jsvm` | string |  | The JS engine for pb_hooks and pb_migrations: quickjs (PocketOne's, the default) or goja (PocketBase's own, for pure PocketBase compatibility: pages, $mcp, $scopes and JS contracts are off). The --jsvm flag wins. |
 | `hooks_pool` | int |  | Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins. |
 | `migrations_dir` | string |  | The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins. |
 | `env_allow` | list of string |  | Names from the .env the app and its JS hooks may read. Default none. |
@@ -9761,6 +9752,17 @@ Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect 
 
 Owned by [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect).
 
+#### `scopes:`
+
+Who holds which scopes: auth collections, and which of their records, by a filter. Superusers always hold everything. Settings → Extensions → Scopes adds rows and switches these off.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Scopes. |
+
+Owned by [Scopes](https://pocketone.dev/docs/extensions/scopes).
+
 #### `server:`
 
 The serve command: http, https and CORS origins, and for a single app its static files, pages, hooks watching and automigrate.
@@ -10099,7 +10101,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 
 | Extension | What it does |
 |---|---|
-| [Access](https://pocketone.dev/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds permissions in the dashboard. |
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [API URL](https://pocketone.dev/docs/extensions/api-url) | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
@@ -10125,6 +10126,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | One API for the settings an app's admins change for its extensions. On by default. |
 | [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) | A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks. |
 | [Templates](https://pocketone.dev/docs/extensions/templates) | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. |
@@ -10377,10 +10379,9 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 
 | Contract | Kind | What it promises | Provided by | Required by | Works with | Owners |
 |---|---|---|---|---|---|---|
-| [`access/v1`](https://pocketone.dev/docs/contracts/access/v1) | internal | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
 | [`api-tokens.issue/v1`](https://pocketone.dev/docs/contracts/api-tokens.issue/v1) | internal | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | wire | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
-| [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | wire | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
+| [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | wire | An app's API tokens: check one, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
 | [`api-url/v1`](https://pocketone.dev/docs/contracts/api-url/v1) | internal | The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site. | api-url (default) |  | billing, bulkmail, ses | @benallfree |
 | [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | wire | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
 | [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | wire | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
@@ -10399,7 +10400,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | internal | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | internal | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | wire | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | internal | An app's key-value store: named strings (settings, small state) with no collection or migration. | kv (default) | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe, superdash |  | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | internal | An app's key-value store: named strings (settings, small state) with no collection or migration. | kv (default) | api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, scopes, ses, sitemap-xml, stripe, superdash |  | @benallfree |
 | [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | wire | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | wire | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | wire | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
@@ -10424,9 +10425,10 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | wire | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | internal | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | internal | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-url, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`scopes/v1`](https://pocketone.dev/docs/contracts/scopes/v1) | internal | What an app's accounts may do, by name: declare a scope, check whether an account holds it, and say who holds which. The gate in extkit.Run asks it on every call. | scopes (default) |  | api-tokens, billing, deploy, mcp, oauth-server | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | api-url, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, scopes, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | internal | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | access, api-tokens, api-url, billing, bulkmail, creem, files, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
+| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | api-tokens, api-url, billing, bulkmail, creem, files, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, scopes, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | internal | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server, superdash | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | internal | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | wire | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -10578,7 +10580,7 @@ Each types package is named for what its data is, with its major version: `types
 | Package | Go name | What it holds | Used by contracts | Owners |
 |---|---|---|---|---|
 | [`types/edge/v1`](https://pocketone.dev/docs/types/edge/v1) | `edgetypesv1` | One edge server of a fleet, as a control plane lists it: its id, name, internal address, region and status. | edge.traffic/v1, instance.resolve/v1, instance.watch/v1 | @benallfree |
-| [`types/grant/v1`](https://pocketone.dev/docs/types/grant/v1) | `granttypesv1` | What an API token grants (owner, scopes, audience), the rules for reading scope lists, and the verdict of a token check. | api-tokens.issue/v1, api-tokens.verify/v1, api-tokens/v1, instance.tokens/v1 | @benallfree |
+| [`types/grant/v1`](https://pocketone.dev/docs/types/grant/v1) | `granttypesv1` | What an API token grants (owner, scopes, audience), the rules for reading scope lists, and the verdict of a token check. | api-tokens.issue/v1, api-tokens.verify/v1, api-tokens/v1, instance.tokens/v1, scopes/v1 | @benallfree |
 | [`types/instance/v1`](https://pocketone.dev/docs/types/instance/v1) | `instancetypesv1` | An instance record: one app a multisite host serves (id, hosts, version, secrets, limits, extension settings), and a change to one. | gate/v1, instance.lookup/v1, instance.resolve/v1, instance.source/v1, instance.watch/v1, runtime/v1 | @benallfree |
 | [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1) | `llmcalltypesv1` | What every llm.* contract takes and returns: model references, files, usage and prices, model info, jobs, results and errors. | llm.align/v1, llm.chat/v1, llm.embed/v1, llm.image/v1, llm.music/v1, llm.search/v1, llm.speech/v1, llm.text/v1, llm.transcribe/v1, llm.video/v1 | @benallfree |
 | [`types/search/v1`](https://pocketone.dev/docs/types/search/v1) | `searchtypesv1` | What every search shares, whatever does the searching: who a search is for, and what it found (a hit: the item, where to read it, the matched text). | llm.search/v1 | @benallfree |
@@ -11490,7 +11492,7 @@ lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names
 ## Access and scopes
 
 A contract speaks only **scopes** and **owners**. It never names a role, a collection or "superuser": who holds a
-scope is the app's policy ([access/v1](https://pocketone.dev/docs/contracts/access/v1), provided by [Access](https://pocketone.dev/docs/extensions/access)). Every
+scope is the app's policy ([scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1), provided by [Scopes](https://pocketone.dev/docs/extensions/scopes)). Every
 operation's `//op:` line is one of:
 
 ```
@@ -11539,7 +11541,7 @@ narrowed to the scopes the token was given.
 Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
 MCP names the tools (`<namespace>_<op>`) and lists a caller only the ones its grants allow. Neither is declared in
 the contract. An extension that wants its users to hold a scope out of the box ships a default row
-(`accessv1.AddDefault`); a superuser may switch it off.
+(`scopesv1.AddDefault`); a superuser may switch it off.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.
@@ -11548,198 +11550,6 @@ After changing a contract interface, run `go generate ./...` in `ext/contracts`,
 
 - [Adding an extension](https://pocketone.dev/docs/writing-an-extension#working-together-contracts): declare, provide and use your contract.
 - [`internal/example/v1`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/internal/example/v1/example.go): a test-only contract with operations that exercises the generated code.
-
-
----
-
-Source: https://pocketone.dev/docs/contracts/access/v1
-
-# access/v1
-
-Contracts speak only scopes and owners. This contract is the one place auth collections and roles turn into grants:
-an ordered list of rows, each an auth collection (or `*`), an optional PocketBase filter on the caller's own record,
-and the grants it gives (`billing`, `billing:read@all`). A caller holds the union of every enabled row it matches.
-
-Three layers: extension defaults ([`AddDefault`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), `pocketone.yaml`, and Settings. A superuser may switch
-off any default or yaml row. The superusers row ([`SuperuserRow`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go), `*@all`) is fixed.
-
-An internal contract ([access.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), one provider per app: [Access](https://pocketone.dev/docs/extensions/access).
-
-## Use
-
-```go
-accessv1.AddDefault(app, "billing", accessv1.Default{Name: "owners", Who: "users", Grant: []string{"billing"}})
-
-p, _ := accessv1.Contract.Of(app)
-rows, _ := p.Rows(ctx)              // every row, in layer order, switched-off ones with Enabled false
-gs, _ := extkit.GrantsOf(ctx, app, a) // what a caller holds, narrowed to its token's scopes
-```
-
-## Provide
-
-Implement `Policy`: `Grants(ctx, auth)` (what the policy gives a non-superuser principal, before a token narrows it)
-and `Rows(ctx)`. Providing the contract makes the provider the gate's grant source.
-
-## Extensions
-
-<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
-
-| Extension | |
-|---|---|
-| [access](https://pocketone.dev/docs/extensions/access) | provides (default) |
-
-<!-- /contracts:index -->
-
-## Go API
-
-```go
-import accessv1 "pocketone.dev/ext/contracts/access/v1"
-```
-
-Every exported name in [`ext/contracts/access/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/access/v1), with its doc comment.
-
-### Constants
-
-<a id="go-sourcefixed"></a><a id="go-sourcedefault"></a><a id="go-sourceyaml"></a><a id="go-sourcesettings"></a>
-
-```go
-const (
-	SourceFixed    = "fixed"    // the superusers row
-	SourceDefault  = "default"  // an extension's default (Extension names it)
-	SourceYAML     = "yaml"     // pocketone.yaml's app `access:`
-	SourceSettings = "settings" // Settings → Access → Permissions
-)
-```
-
-Sources of a row.
-
-<a id="go-everycollection"></a>
-
-```go
-const (
-	EveryCollection = "*" // every auth collection
-)
-```
-
-Who values.
-
-### Variables
-
-<a id="go-contract"></a>
-
-```go
-var Contract = extkit.NewContract[Policy]("access/v1", extkit.One)
-```
-
-Contract is access/v1.
-
-<a id="go-superuserrow"></a>
-
-```go
-var SuperuserRow = Row{ID: "superusers", Who: core.CollectionNameSuperusers, Grant: []string{"*" + extkit.AllSuffix},
-	Description: "Superusers can do everything. Fixed.", Source: SourceFixed, Enabled: true}
-```
-
-SuperuserRow is fixed: superusers hold every scope, reaching every owner. Nothing can change it.
-
-### Functions
-
-<a id="go-adddefault"></a>
-
-#### AddDefault
-
-```go
-func AddDefault(app core.App, extension string, d Default)
-```
-
-AddDefault registers extension's default row on app. A superuser may switch it off in Settings → Access → Permissions.
-
-### Types
-
-<a id="go-default"></a>
-
-#### Default
-
-```go
-type Default struct {
-	Name        string        // unique within the extension; the row's ID is "<extension>.<name>"
-	Who         string        // an auth collection's name, or "*"
-	WhoOf       func() string // read at each call instead of Who, for a collection that's a setting (billing's owners)
-	Where       string
-	Grant       []string
-	Description string
-}
-```
-
-Default is a row an extension ships. Register it with [AddDefault](#go-adddefault) in Register.
-
-<a id="go-policy"></a>
-
-#### Policy
-
-```go
-type Policy interface {
-	extkit.GrantSource
-
-	// Rows is every row, in layer order: the superusers row, extension defaults, pocketone.yaml's, Settings'. Rows a
-	// superuser switched off are listed with Enabled false.
-	Rows(ctx context.Context) ([]Row, error)
-}
-```
-
-Policy is the app's policy. Its provider is the gate's [extkit.GrantSource](/pocketone.dev/ext/extkit#GrantSource).
-
-<a id="go-row"></a>
-
-#### Row
-
-```go
-type Row struct {
-	// ID names the row, stably: "<extension>.<name>" for defaults, "yaml.<n>" and "settings.<n>" for the others. A
-	// superuser switches a default or yaml row off by its ID.
-	ID string `json:"id"`
-	// Who is an auth collection's name, or "*" for every auth collection.
-	Who string `json:"who"`
-	// Where, when set, is a PocketBase filter run against the caller's own record (the syntax of API rules):
-	// "role = 'admin'", "roles.name ?= 'billing_admin'", "verified = true".
-	Where string `json:"where,omitempty"`
-	// Grant is what the row gives: scopes, each optionally reaching every owner ("billing", "billing:read@all").
-	Grant []string `json:"grant"`
-	// Description says why the row is there, for Settings.
-	Description string `json:"description,omitempty"`
-	// Source and Extension say where it came from.
-	Source    string `json:"source"`
-	Extension string `json:"extension,omitempty"`
-	// Enabled is false for a default or yaml row a superuser switched off.
-	Enabled bool `json:"enabled"`
-}
-```
-
-Row is one line of the policy.
-
-<a id="go-defaults"></a>
-
-#### Defaults
-
-```go
-func Defaults(app core.App) []Row
-```
-
-Defaults are app's extension defaults as rows (enabled; the provider applies what a superuser switched off).
-
-<a id="go-rowcheck"></a>
-
-#### Row.Check
-
-```go
-func (r Row) Check() error
-```
-
-Check reports what's wrong with r, if anything (the provider also checks Where against the collection).
-
-## License
-
-MIT
 
 
 ---
@@ -12070,8 +11880,8 @@ Source: https://pocketone.dev/docs/contracts/api-tokens/v1
 # api-tokens/v1
 
 An app's API tokens, as other extensions use them. Tokens are scoped: a token limited to scopes works only on the
-requests those scopes reach. Extensions register their own scopes, read the token a request came with, and limit
-requests they make on someone's behalf, all through this package.
+requests those scopes reach. Extensions read the token a request came with and limit requests they make on someone's
+behalf through this package. The scopes themselves are declared with [scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1).
 
 A wire contract, routed ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/v1/tokens.go)), served at `/api/_c/api-tokens/v1`.
 
@@ -12088,15 +11898,11 @@ A wire contract, routed ([tokens.go](https://github.com/pocketonehq/pocketone/bl
 In Go:
 
 ```go
-if tk, ok := tokensv1.Contract.Of(app); ok {
-	tk.RegisterScope(tokensv1.Scope{Name: "notes:write", Description: "Change notes",
-		Paths: []string{"/api/collections/notes/records"}, Methods: []string{"POST", "PATCH", "DELETE"}})
-}
 g := tokensv1.FromRequest(e)                       // the request's token, or nil (a JWT, or none)
 ctx = tokensv1.WithScopes(ctx, []string{"notes:read"}) // requests made with ctx count as limited to these scopes
 ```
 
-A scope registered with `Values` can be held for some values only: `name=value` in the token's scopes
+A scope declared with `Values` can be held for some values only: `name=value` in the token's scopes
 (`instances=abc123`), the bare name meaning every value. Paths don't see values, so the route checks them:
 
 ```go
@@ -12105,12 +11911,12 @@ if g != nil && !g.HasScopeFor("instances", id) { return e.ForbiddenError("Not th
 vals, all := g.ScopeValues("instances")           // all: every value
 ```
 
-`HoldsScope`, `CoversScope`, `ValuesOf` and `IntersectScopes` do the same on a plain scope list.
+`HoldsScope`, `CoversScope`, `ValuesOf` and `IntersectScopes` in [types/grant](https://pocketone.dev/docs/types/grant/v1) do the same on a plain scope list.
 
 ## Provide
 
-Implement `tokensv1.Issuer` (`Verify`, `RegisterScope`, `Scopes`, `Reaches`), authenticate requests that carry a
-token (setting `tokensv1.RequestKey` to the `*Grant`), honour `WithScopes` limits, and serve the token API (the
+Implement `tokensv1.Issuer` (`Verify`, `Reaches`), authenticate requests that carry a
+token (setting `tokensv1.RequestKey` to the `*granttypesv1.Grant`), honour `WithScopes` limits, and serve the token API (the
 provider binds its own routes, `extkit.RouteBinder`).
 
 ## Commands and APIs
@@ -12228,72 +12034,12 @@ WithScopes limits in-process requests made with ctx to these scopes, the way a t
 type Issuer interface {
 	// Verify resolves a token secret to who it acts as and what it may do.
 	Verify(ctx context.Context, secret string) (granttypesv1.Grant, error)
-	// RegisterScope adds a scope a token can be limited to (an extension's own, e.g. deploy's).
-	RegisterScope(s Scope) error
-	// Scopes lists the registered scopes.
-	Scopes() []Scope
 	// Reaches reports whether a token limited to scopes may call method on path.
 	Reaches(scopes []string, method, path string) bool
 }
 ```
 
 Issuer is an app's API tokens. Its provider also serves the token API (extkit.RouteBinder) and authenticates requests that carry a token (setting [RequestKey](#go-requestkey)).
-
-<a id="go-scope"></a>
-
-#### Scope
-
-```go
-type Scope struct {
-	// Name, e.g. "deploy" or "notes:write": lower-case letters, digits, ":" and "_", starting with a letter or digit.
-	Name string `json:"name"`
-	// Title is the scope's name for people ("Notes"), shown in the API tokens screen. Empty: the name is shown.
-	Title string `json:"title,omitempty"`
-	// Description is shown on the consent page and in the token screens.
-	Description string `json:"description"`
-	// Paths are URL path prefixes where a token with this scope authenticates as its owner.
-	Paths []string `json:"paths,omitempty"`
-	// Methods, when not empty, limits Paths to these HTTP methods (GET also covers HEAD). Empty: every method.
-	Methods []string `json:"methods,omitempty"`
-	// Match is an optional guard: a token with this scope also authenticates on any request it returns true for.
-	// It runs before the owner is loaded, so it may look only at the request, not at e.Auth.
-	Match func(e *core.RequestEvent) bool `json:"-"`
-	// Collections, when not empty, limits which auth collections may hold a token with this scope.
-	Collections []string `json:"collections,omitempty"`
-	// Values, when set, lets a token hold the scope for some values only ("instances=abc123"), e.g. record ids. The
-	// bare name still means every value. Paths and Match don't see values: whoever serves the scope's requests
-	// checks them ([granttypesv1.Grant.HasScopeFor], [granttypesv1.Grant.ScopeValues]).
-	Values *ScopeValues `json:"values,omitempty"`
-}
-```
-
-Scope is a named slice of an owner's rights that a token can be limited to. A token whose scopes are set authenticates only on requests its scopes match (Paths + Methods, or Match).
-
-<a id="go-scopeinfrastructure"></a>
-
-#### Scope.Infrastructure
-
-```go
-func (s Scope) Infrastructure() bool
-```
-
-Infrastructure reports whether the scope only reaches PocketOne's own routes (contract APIs under /api/\_c/): a client that needs one asks for it; consent pages and MCP don't offer it otherwise.
-
-<a id="go-scopevalues"></a>
-
-#### ScopeValues
-
-```go
-type ScopeValues struct {
-	// Description says what a value is (e.g. "an instance id"); token screens show it.
-	Description string `json:"description"`
-	// Check, if set, vets a value when a token is created for owner (e.g. that owner owns that record); an error
-	// refuses the token.
-	Check func(owner *core.Record, value string) error `json:"-"`
-}
-```
-
-ScopeValues describes what a scope's values are.
 
 ## License
 
@@ -12488,7 +12234,7 @@ collections, edited with PocketBase's records API or the dashboard's Billing pag
 | Grant, Revoke, Sync, Reconcile, Processors | `POST /api/_c/billing/v1/grant` (`revoke`, `sync`, `reconcile`), `GET processors` | `billing:admin` |
 | Check | `POST /api/_c/billing/v1/check` | `billing:admin:read` |
 
-Who holds those scopes is the app's policy ([Access](https://pocketone.dev/docs/extensions/access)): out of the box the owners
+Who holds those scopes is the app's policy ([Scopes](https://pocketone.dev/docs/extensions/scopes)): out of the box the owners
 collection holds `billing` (each owner on their own items) and superusers hold everything. Acting on another owner's
 items needs a grant reaching every owner, such as `billing@all` or `billing:read@all`.
 
@@ -17988,7 +17734,6 @@ the old store aren't copied.
 | Extension | |
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | requires |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | requires |
 | [billing](https://pocketone.dev/docs/extensions/billing) | requires |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | requires |
@@ -17999,6 +17744,7 @@ the old store aren't copied.
 | [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | requires |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | requires |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | requires |
 | [ses](https://pocketone.dev/docs/extensions/ses) | requires |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | requires |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | requires |
@@ -21619,6 +21365,16 @@ func OnUpload(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
 ```
 
 OnUpload binds fn to upload calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-viewerof"></a>
+
+#### ViewerOf
+
+```go
+func ViewerOf(auth *core.Record) *searchtypesv1.Viewer
+```
+
+ViewerOf is a request's signed-in account (nil for a guest) as a search's viewer, with what the request is limited to.
 
 ### Types
 
@@ -27144,6 +26900,497 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/scopes/v1
+
+# scopes/v1
+
+A scope is one thing code can do for someone, such as `posts:publish` or `billing:refunds`. Extensions and the app declare
+scopes and check them. The provider knows who holds which.
+
+An internal contract ([scopes.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/scopes/v1/scopes.go)), one provider per app: [Scopes](https://pocketone.dev/docs/extensions/scopes). It has no operations: no HTTP
+API, MCP tools or CLI commands.
+
+## Use
+
+Declare `WorksWith: extkit.IDs("scopes/v1")` and ask with the helper, which also works when nothing provides the contract:
+
+```go
+can, err := scopesv1.Can(app, e.Auth, "bulkmail:send") // any of the names given is enough
+```
+
+Pass the request's own auth record. When a token limited to some scopes made the request, `Can` is true only for those, for a
+superuser as well. A superuser holds everything. Without a provider, nobody else holds anything, and nil never does.
+
+In API rules: `@request.auth.scopes ?= "posts"` ([more](https://pocketone.dev/docs/extensions/scopes#check-scopes)).
+
+```go
+all := scopesv1.List(app)               // every scope: the app's, extensions' and contracts'
+s, ok := scopesv1.Find(app, "posts")
+p, _ := scopesv1.Contract.Of(app)
+rows, _ := p.Rows(ctx)                  // the policy, in layer order, switched-off rows with Enabled false
+gs, _ := extkit.GrantsOf(ctx, app, a)   // what a caller holds of contracts' scopes, within its token's
+```
+
+### Declare an extension's scopes
+
+In `Register`:
+
+```go
+scopesv1.Declare(app, "bulkmail",
+	scopesv1.Scope{Name: "bulkmail", Label: "Use bulk mail", Group: "Mail"},
+	scopesv1.Scope{Name: "bulkmail:send", Label: "Send campaigns", Group: "Mail"})
+```
+
+- **A name is the extension's own, or starts with it and a `:`**, with `_` between words: the extension `api-tokens` has
+  `api_tokens`. `Label` is required, and `Group` is the extension's name when it's left out.
+- **Your contracts' scopes exist without declaring them.** Declare one to let a superuser give it to accounts: the rest stay out of
+  that list. `bulkmail@all` reaches every account's things. For what isn't the contract's, choose another name.
+- **A name that's declared twice is an error**, and the app doesn't start. It says where both are.
+- **`For`** gives the scope to every account of some collections, and **`Paths`**, **`Methods`** and **`Match`** say where a token limited to it works.
+
+An app declares its own with `scopesv1.DeclareApp(app, "main", ...)`. In JS that's
+[`$scopes.declare`](https://pocketone.dev/docs/extensions/scopes#declare-scopes), and Superdash does it for the app's pages. Calling it again with the
+same second argument replaces what that one declared.
+
+### Say who holds a scope
+
+Accounts that should hold a contract's scope out of the box get a row, which a superuser can switch off:
+
+```go
+scopesv1.AddDefault(app, "billing", scopesv1.Default{Name: "owners", Who: "users", Grant: []string{"billing"}})
+```
+
+`scopesv1.AddSource(app, ...)` adds scopes per account, from your own data.
+
+## Provide
+
+Implement `scopesv1.Scopes` and provide it in `Register`. ext/scopes provides it by default and steps aside for yours.
+
+- `Grants(ctx, auth)` is what the policy gives an account, before a token narrows it. The provider is the gate's grant source.
+- `Can` is true for a superuser, and false, with no error, for nil. It applies the limit of the request's token
+  (`extkit.AuthLimit`, with `scopesv1.Within`).
+- `List` is every scope, sorted by name.
+- Fill `@request.auth.scopes` in API rules with what the account that asks holds.
+- Call `Seal` when the app serves, and fail the start when it returns an error.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | provides (default) |
+| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [deploy](https://pocketone.dev/docs/extensions/deploy) | works with |
+| [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
+
+<!-- /contracts:index -->
+
+## Go API
+
+```go
+import scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
+```
+
+Every exported name in [`ext/contracts/scopes/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/scopes/v1), with its doc comment.
+
+### Constants
+
+<a id="go-sourcefixed"></a><a id="go-sourcedefault"></a><a id="go-sourceapp"></a><a id="go-sourceyaml"></a><a id="go-sourcesettings"></a>
+
+```go
+const (
+	SourceFixed    = "fixed"    // the superusers row
+	SourceDefault  = "default"  // an extension's default (Extension names it)
+	SourceApp      = "app"      // the app's own code, by a scope's For
+	SourceYAML     = "yaml"     // pocketone.yaml's `scopes:`
+	SourceSettings = "settings" // Settings > Extensions > Scopes
+)
+```
+
+Sources of a row.
+
+<a id="go-everycollection"></a>
+
+```go
+const (
+	EveryCollection = "*" // every auth collection
+)
+```
+
+Who values.
+
+<a id="go-field"></a>
+
+```go
+const Field = "scopes"
+```
+
+Field is how an API rule reads what the signed-in account holds: @request.auth.scopes ?= "posts:publish".
+
+<a id="go-namemax"></a>
+
+```go
+const NameMax = 64
+```
+
+NameMax is how long a scope's name can be.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Scopes]("scopes/v1", extkit.One)
+```
+
+Contract is scopes/v1.
+
+<a id="go-superuserrow"></a>
+
+```go
+var SuperuserRow = Row{ID: "superusers", Who: core.CollectionNameSuperusers, Grant: []string{"*" + extkit.AllSuffix},
+	Description: "Superusers can do everything. Fixed.", Source: SourceFixed, Enabled: true}
+```
+
+SuperuserRow is fixed: superusers hold every scope, reaching every owner. Nothing can change it.
+
+### Functions
+
+<a id="go-adddefault"></a>
+
+#### AddDefault
+
+```go
+func AddDefault(app core.App, extension string, d Default)
+```
+
+AddDefault registers extension's default row on app. A superuser may switch it off in Settings > Extensions > Scopes.
+
+<a id="go-addsource"></a>
+
+#### AddSource
+
+```go
+func AddSource(app core.App, source Source)
+```
+
+AddSource has source give accounts scopes. Call it in Register.
+
+<a id="go-can"></a>
+
+#### Can
+
+```go
+func Can(app core.App, auth *core.Record, anyOf ...string) (bool, error)
+```
+
+Can is [Scopes.Can](#go-scopes) for any of several scopes. Without a provider of scopes/v1, only a superuser holds any.
+
+<a id="go-canlimit"></a>
+
+#### CanLimit
+
+```go
+func CanLimit(app core.App, account *core.Record, s Scope) (bool, error)
+```
+
+CanLimit reports whether a token of account's can be limited to s: the account holds it, or it's a contract's, whose operations check that themselves. A superuser's can't be limited to one that only API rules check, since those don't count for superusers.
+
+<a id="go-checkname"></a>
+
+#### CheckName
+
+```go
+func CheckName(name string) error
+```
+
+CheckName reports what's wrong with a scope's name, if anything.
+
+<a id="go-declare"></a>
+
+#### Declare
+
+```go
+func Declare(app core.App, extension string, scopes ...Scope)
+```
+
+Declare says which scopes an extension's code checks, so they can be given to accounts and tokens can be limited to them. Call it in Register. Their names start with the extension's own ("bulkmail", "bulkmail:send"). One named like a scope of the extension's contracts ("billing:refunds") is that scope: declaring it lets a superuser give it to accounts, whose calls of the operations that need it then pass. Where those are about someone's own things, "@all" after the name ("billing@all") is the same for everyone's. Leave out a scope that would let its holder become a superuser.
+
+A bad declaration, or a second one of a name, stops the app when it starts.
+
+<a id="go-declareapp"></a>
+
+#### DeclareApp
+
+```go
+func DeclareApp(app core.App, by string, scopes ...Scope) error
+```
+
+DeclareApp says which scopes the app's own code checks, in place of what the same caller (by) said before: call it with all of them, each time the app starts. $scopes.declare does it for JS, and an app written in Go does it before it starts. A name that is already declared, or that a contract the app offers uses, is an error, and then nothing changes. The app's names can't end in "@all".
+
+<a id="go-seal"></a>
+
+#### Seal
+
+```go
+func Seal(app core.App, offered []extkit.WireScope) error
+```
+
+Seal takes the scopes of the contracts the app offers, which are known once it serves, for a provider. The error is the first declaration that can't be kept.
+
+<a id="go-within"></a>
+
+#### Within
+
+```go
+func Within(auth *core.Record, scope string) bool
+```
+
+Within reports whether auth's limit, if it has one ([extkit.AuthLimit](/pocketone.dev/ext/extkit#AuthLimit)), leaves it the scope: "name=value" for one value, the bare name for every one.
+
+### Types
+
+<a id="go-default"></a>
+
+#### Default
+
+```go
+type Default struct {
+	Name        string        // unique within the extension; the row's ID is "<extension>.<name>"
+	Who         string        // an auth collection's name, or "*"
+	WhoOf       func() string // read at each call instead of Who, for a collection that's a setting (billing's owners)
+	Where       string
+	Grant       []string
+	Description string
+}
+```
+
+Default is a row an extension ships. Register it with [AddDefault](#go-adddefault) in Register.
+
+<a id="go-row"></a>
+
+#### Row
+
+```go
+type Row struct {
+	// ID names the row, stably: "<extension>.<name>" for defaults, "for.<scope>.<collection>" for a scope's
+	// [Scope.For], "yaml.<n>" and "settings.<n>" for the others. A superuser switches any but those last off by its ID.
+	ID string `json:"id"`
+	// Who is an auth collection's name, or "*" for every auth collection.
+	Who string `json:"who"`
+	// Where, when set, is a PocketBase filter run against the caller's own record (the syntax of API rules):
+	// "role = 'admin'", "roles.name ?= 'billing_admin'", "verified = true".
+	Where string `json:"where,omitempty"`
+	// Grant is what the row gives: scopes, each optionally reaching every owner ("billing", "billing:read@all").
+	Grant []string `json:"grant"`
+	// Description says why the row is there, for Settings.
+	Description string `json:"description,omitempty"`
+	// Source and Extension say where it came from.
+	Source    string `json:"source"`
+	Extension string `json:"extension,omitempty"`
+	// Enabled is false for a default or yaml row a superuser switched off.
+	Enabled bool `json:"enabled"`
+}
+```
+
+Row is one line of the policy.
+
+<a id="go-defaults"></a>
+
+#### Defaults
+
+```go
+func Defaults(app core.App) []Row
+```
+
+Defaults are the rows that the app's code brings: extensions' defaults, and one for each collection a scope is declared for (enabled; the provider applies what a superuser switched off).
+
+<a id="go-rowcheck"></a>
+
+#### Row.Check
+
+```go
+func (r Row) Check() error
+```
+
+Check reports what's wrong with r, if anything (the provider also checks Where against the collection).
+
+<a id="go-scope"></a>
+
+#### Scope
+
+```go
+type Scope struct {
+	// Name is what code checks: lower-case letters, digits, ":" and "_" ("posts", "posts:publish"). Holding a scope is
+	// also holding the same name with ":read" after it.
+	Name string `json:"name"`
+	// Label and Description are for people: "Publish posts", and what that lets someone do.
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
+	// Group is the heading it's listed under ("Blog").
+	Group string `json:"group,omitempty"`
+	// For is the auth collections whose accounts all hold it by default, "*" for every one. Each is a row of the policy,
+	// which a superuser can switch off.
+	For []string `json:"for,omitempty"`
+
+	// Paths are URL path prefixes where a token limited to the scope works. It also works on a records API request whose
+	// API rule asks for the scope, so a scope that only rules check needs none.
+	Paths []string `json:"paths,omitempty"`
+	// Methods, when not empty, limits Paths to these HTTP methods (GET also covers HEAD). Empty: every method.
+	Methods []string `json:"methods,omitempty"`
+	// Match is an optional guard: a token limited to the scope also works on any request it returns true for. It runs
+	// before the owner is loaded, so it may look only at the request, not at e.Auth.
+	Match func(e *core.RequestEvent) bool `json:"-"`
+	// Collections, when not empty, are the only auth collections whose accounts can hold it.
+	Collections []string `json:"collections,omitempty"`
+	// Values, when set, lets a token hold the scope for some values only ("instances=abc123"), e.g. record ids. The bare
+	// name means every value. Paths and Match don't see values: whoever serves the scope's requests checks them.
+	Values *Values `json:"values,omitempty"`
+
+	// Extension is the extension that declared it, "" for the app's own. Set by [Declare].
+	Extension string `json:"extension,omitempty"`
+	// From is the file that declared one of the app's own, for messages.
+	From string `json:"from,omitempty"`
+	// Contract: operations of a contract the app offers need it. Set by the provider.
+	Contract bool `json:"contract,omitempty"`
+}
+```
+
+Scope is one thing an account may do, and that a token can be limited to.
+
+<a id="go-declared"></a>
+
+#### Declared
+
+```go
+func Declared(app core.App) (list []Scope, version int)
+```
+
+Declared is every scope that's known, by name, for a provider: the extensions', the app's own and the contracts'. The version is another number after each change.
+
+<a id="go-find"></a>
+
+#### Find
+
+```go
+func Find(app core.App, name string) (Scope, bool)
+```
+
+Find is the scope called name.
+
+<a id="go-list"></a>
+
+#### List
+
+```go
+func List(app core.App) []Scope
+```
+
+List is [Scopes.List](#go-scopes), none without a provider.
+
+<a id="go-scopeassignable"></a>
+
+#### Scope.Assignable
+
+```go
+func (s Scope) Assignable() bool
+```
+
+Assignable reports whether a superuser can give the scope to accounts: something declares it, and it isn't for superusers alone. A contract's scope that no extension declares can still be granted by a row of the policy.
+
+<a id="go-scopeinfrastructure"></a>
+
+#### Scope.Infrastructure
+
+```go
+func (s Scope) Infrastructure() bool
+```
+
+Infrastructure reports whether the scope only reaches PocketOne's own routes (contract APIs under /api/\_c/): a client that needs one asks for it; consent pages and MCP don't offer it otherwise.
+
+<a id="go-scopeonpaths"></a>
+
+#### Scope.OnPaths
+
+```go
+func (s Scope) OnPaths() bool
+```
+
+OnPaths reports whether the scope has requests of its own, besides what API rules ask for.
+
+<a id="go-scopes"></a>
+
+#### Scopes
+
+```go
+type Scopes interface {
+	extkit.GrantSource
+
+	// Rows is every row of the policy, in layer order: the superusers row, the code's defaults, pocketone.yaml's, Settings'.
+	// Rows a superuser switched off are listed with Enabled false.
+	Rows(ctx context.Context) ([]Row, error)
+
+	// List is every scope, by name: the declared ones and those of the contracts the app offers, which are known once
+	// it serves.
+	List(app core.App) []Scope
+
+	// Can reports whether the account may do what the scope names: false for nil, true for a superuser, else whether
+	// something gives the account the scope. When the account is limited to some scopes ([extkit.LimitAuth]), it has to be
+	// one of them too, for a superuser as well. "name=value" asks about one value, and the bare name about every one.
+	Can(app core.App, auth *core.Record, scope string) (bool, error)
+}
+```
+
+Scopes is the app's scopes and who holds them. Its provider is the gate's [extkit.GrantSource](/pocketone.dev/ext/extkit#GrantSource).
+
+Each method that takes an app reads with it: inside a transaction, pass the transaction's.
+
+<a id="go-source"></a>
+
+#### Source
+
+```go
+type Source func(app core.App, account *core.Record) ([]string, error)
+```
+
+Source gives accounts scopes, beside the policy: it answers with what it gives this one, as grants ("posts", "billing@all"). It's never asked about a superuser. A contract's scope counts only if an extension declared it ([Scope.Assignable](#go-scopeassignable)).
+
+<a id="go-sources"></a>
+
+#### Sources
+
+```go
+func Sources(app core.App) []Source
+```
+
+Sources is what [AddSource](#go-addsource) was given, for a provider.
+
+<a id="go-values"></a>
+
+#### Values
+
+```go
+type Values struct {
+	// Description says what a value is ("an instance id"); token screens show it.
+	Description string `json:"description"`
+	// Check, if set, vets a value when a token is created for owner (e.g. that owner owns that record); an error refuses
+	// the token.
+	Check func(owner *core.Record, value string) error `json:"-"`
+}
+```
+
+Values describes what a scope's values are.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/settings/v1
 
 # settings/v1
@@ -27266,7 +27513,6 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
@@ -27277,6 +27523,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
@@ -27956,7 +28203,6 @@ export default {
 
 | Extension | |
 |---|---|
-| [access](https://pocketone.dev/docs/extensions/access) | provides |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | provides |
 | [billing](https://pocketone.dev/docs/extensions/billing) | provides |
@@ -27971,6 +28217,7 @@ export default {
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | provides |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | provides |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | provides |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | provides |
 | [ses](https://pocketone.dev/docs/extensions/ses) | provides |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | provides |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | provides |
@@ -29016,7 +29263,7 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
   one with your own, or to add one (`rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has
-  `RegisterScope`, `FromRequest` and `WithScopes`; remote/v1 has its CLI client (`remoteclient`), which deploy's
+  `FromRequest` and `WithScopes`; remote/v1 has its CLI client (`remoteclient`), which deploy's
   commands use.
 
 ## Compiled in, not loaded at run time
@@ -29756,173 +30003,6 @@ Our own extensions live in this repo under [`ext/`](https://github.com/pocketone
 
 ---
 
-Source: https://pocketone.dev/docs/extensions/access
-
-# Access
-
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
-
-Contracts say what each operation needs: a scope (`billing`, `billing:refunds`), and for an operation on someone's
-data, whose data it is. They never say who holds a scope. This extension does: it's the app's policy, a list of rows,
-each naming an auth collection, optionally a filter on the caller's own record, and the grants the row gives.
-
-```
-_superusers                         => *@all             (fixed)
-users                               => billing           (Billing's default: owners manage their own)
-*                                   => llm:usage         (LLM's default: every account reads its own usage)
-users where role = 'billing_admin'  => billing:refunds, billing:read@all
-```
-
-A caller holds the union of the grants of every row it matches; matching none, nothing.
-
-- **A grant is a scope and a reach.** `billing` lets an owner act on their own items; `billing@all` on anyone's. A
-  scope covers its `:read` half, and `*` covers every scope.
-- **Superusers hold `*@all`.** That row is fixed: no layer can change or remove it, so a superuser can't lock
-  themselves out.
-- **Tokens narrow, never widen.** An API token or an MCP connection does what its scopes allow, within what its
-  account holds; the reach comes from the account.
-- **Changes apply on the next call.** Grants are cached per account for ten seconds and dropped when that account's
-  record changes or the policy is saved, so a role taken away stops working at once.
-
-It provides the [access/v1](https://pocketone.dev/docs/contracts/access/v1) contract.
-
-[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
-
-## Install
-
-It's built into `pocketone` and on in every app: a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so a Go build
-made with `standard.New()` has it too. On its own:
-
-```go
-extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil)
-```
-
-The module is `pocketone.dev/ext/access`. Without it (or with `access: {enabled: false}`), only superusers hold
-anything.
-
-## Configure
-
-Three layers, each on top of the one before:
-
-1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
-2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings > Extensions > Access**, in the app's dashboard (`/_/`): every row of the policy. The ones from extensions
-   and `pocketone.yaml` have a switch that turns them on or off. **New permission** adds your own.
-
-```yaml
-access:
-  rows:
-    - id: refunds
-      who: users
-      where: "role = 'billing_admin'"
-      grant: [billing:refunds, billing:read@all]
-      description: Billing admins refund and see every customer's items.
-```
-
-| Key | What it does |
-|---|---|
-| `who` | An auth collection's name, or `*` for every auth collection. Not `_superusers`: they hold everything already. |
-| `where` | Optional. A PocketBase filter run against the caller's own record, the syntax of API rules: `role = 'admin'`, `roles.name ?= 'billing_admin'`, `verified = true`. Needs one collection, not `*`. |
-| `grant` | Scopes, each optionally ending in `@all`. |
-| `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
-| `description` | Shown in the dashboard. |
-
-In the dashboard, **New permission** asks who gets it (**Who**, and a filter in **Only those that match**) and what they
-**Can use**. Each thing they can use has a switch for **Everyone's data** (`@all`); off, it reaches the account's own.
-Click one of your permissions to change or remove it. **Edit as text** shows all of yours, one per line: `who [where
-filter] => grant, grant`, such as `users where role = 'support' => billing:read`.
-
-A row that's switched off stays off while its extension is turned off, and when it's back. When two people edit the
-permissions at once, the second save is refused instead of undoing the first.
-
-A row whose collection isn't an auth collection, whose filter doesn't run
-or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
-
-### pocketone.yaml reference
-
-#### `access:`
-
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
-
-## Use
-
-Ask what a caller holds:
-
-```go
-gs, err := extkit.GrantsOf(ctx, app, auth) // nil for anonymous; "*@all" for superusers
-ok, all := gs.Allows("billing:refunds", false)
-```
-
-Contract operations don't need this: the gate in `extkit.Run` checks every call before its provider sees it. List
-the policy with `accessv1.Contract.Of(app)` and `Rows(ctx)`.
-
-An extension whose users should hold one of its scopes out of the box ships a default:
-
-```go
-accessv1.AddDefault(app, "billing", accessv1.Default{
-	Name:        "owners",
-	Who:         "users",
-	Grant:       []string{"billing"},
-	Description: "Owners manage their own billing.",
-})
-```
-
-## Integrations
-
-- [Settings](https://pocketone.dev/docs/extensions/settings): the policy is also a settings/v1 section, so the CLI and agents can change it too.
-- [KV](https://pocketone.dev/docs/extensions/kv): what the page saves is stored at `_access/settings`.
-- [API tokens](https://pocketone.dev/docs/extensions/api-tokens): an OAuth consent screen offers only the contract scopes the account holds.
-- [MCP](https://pocketone.dev/docs/extensions/mcp): `tools/list` shows each caller only the contract tools its grants allow.
-
-## Example
-
-The example app gives users with `role = 'billing_admin'` refunds, on top of the defaults.
-
-```go
-// Command example is a PocketBase app whose policy gives billing admins refunds. Run it with `go run . serve`.
-package main
-
-import (
-	"log"
-
-	"ganigeorgiev.com/pocketbase/pocketbase"
-
-	"pocketone.dev/ext/access"
-	accessv1 "pocketone.dev/ext/contracts/access/v1"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
-)
-
-func main() {
-	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil); err != nil {
-		log.Fatal(err)
-	}
-	accessv1.AddDefault(app, "example", accessv1.Default{
-		Name:        "refunds",
-		Who:         "users",
-		Where:       "role = 'billing_admin'",
-		Grant:       []string{"billing:refunds"},
-		Description: "Billing admins may refund.",
-	})
-	if err := app.Start(); err != nil {
-		log.Fatal(err)
-	}
-}
-```
-
-## License
-
-MIT
-
-
----
-
 Source: https://pocketone.dev/docs/extensions/ses
 
 # Amazon SES
@@ -30102,19 +30182,13 @@ In your own Go build, register it before the app starts:
 
 ```go
 app := pocketbase.New()
-extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), apitokens.New(apitokens.Config{})}, nil, nil)
 clicmdv1.Mount(app, app.RootCmd) // the token command
 app.Start()
 ```
 
 The page in the dashboard needs [Settings](https://pocketone.dev/docs/extensions/settings). Without it, use the token API and the `token`
 command.
-
-To use `$apiTokens` in `pb_hooks`, bind it in jsvm's `OnInit` (the stock binary does):
-
-```go
-jsvm.MustRegister(app, jsvm.Config{OnInit: func(rt js.Runtime) { tokens.BindJS(app, rt) }})
-```
 
 The module is `pocketone.dev/ext/api-tokens`.
 
@@ -30130,7 +30204,7 @@ A Go build can narrow both (see [Go config](#go-config)).
 
 A token without scopes has its owner's full rights. A token with scopes works only on the requests its scopes cover,
 plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Extensions, contracts and your own
-`pb_hooks` register the scopes. In `pocketone` they are:
+code [declare the scopes](https://pocketone.dev/docs/extensions/scopes). A token can have only those its owner holds. In `pocketone` they are:
 
 | Scope | From | Allows | Who can hold it |
 |---|---|---|---|
@@ -30145,61 +30219,50 @@ contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 
 ### Your own scopes
 
-Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings > Extensions > API tokens** and on
-[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server)'s consent page:
+Declare a scope with [`$scopes.declare`](https://pocketone.dev/docs/extensions/scopes#declare-scopes), at the top level of a `pb_hooks` file. It then shows up in **Settings >
+Extensions > API tokens** and on [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server)'s consent page, for the accounts that hold it:
 
 ```js
 // pb_hooks/scopes.pb.js
-$apiTokens.registerScope({
-  name: 'notes:read',                        // lower-case letters, digits, ":" and "_"
-  title: 'Notes',                            // its name in the token screen (default: the scope's name)
-  description: 'Read notes',                 // shown in the token screen and on the consent page
-  paths: ['/api/collections/notes/records'], // URL prefixes where a token holding it works
-  methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
-})
-$apiTokens.registerScope({ name: 'notes:write', description: 'Change notes', paths: ['/api/collections/notes/records'] })
+$scopes.declare({
+  'notes:read': {                              // lower-case letters, digits, ":" and "_"
+    label: 'Read notes',                       // shown in the token screen and on the consent page
+    for: ['users'],                            // who holds it; without this, whoever a superuser gives it to
+    paths: ['/api/collections/notes/records'], // URL prefixes where a token limited to it works
+    methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
+  },
+}, { group: 'Notes' })
 ```
 
-- `collections: ['users']` limits which accounts may hold the scope. When another account signs in through OAuth, the consent page leaves the scope out.
-- Registering a name again merges its paths, methods and collections, so reloading hooks is safe.
-- Two names whose headers would be the same (`notes:write` and `notes_write`) can't both be registered.
+An account can make a token only with scopes it holds. If it loses one later, the token loses it too.
 
-Check a scope on your own route:
+**On the records API**, a scope needs no `paths` when the collection's API rules ask for it: `@request.auth.scopes ?= "notes:write"`. A token limited to it
+works on the requests whose rule names it, and the rule still decides, with the token's scopes and no others. `expand` follows each other collection's view
+rule: one that asks for no scope, such as `owner = @request.auth.id`, lets it in.
+
+**On a route of your own**, give the scope the route's path, and check it:
 
 ```js
-routerAdd('POST', '/api/notes/archive', (e) => { /* ... */ }, $apis.requireAuth(), $apiTokens.requireScope('notes:write'))
+routerAdd('POST', '/api/notes/archive', (e) => { /* ... */ }, $scopes.require('notes:write'))
 ```
 
-`$apiTokens.requireScope` refuses a signed-out request, and a token that doesn't hold the scope. Inside a handler,
-`$apiTokens.hasScope(e, 'notes:write')` tells you the same.
+`$scopes.can(e.auth, 'notes:write')` tells you the same inside a handler. Both are true only when the account holds the scope and the
+token has it.
 
-Check a scope in a collection API rule. Every signed-in request carries `X-Token-Scope-<Name>: 1` for each scope it
-holds, and rules read it as `@request.headers.x_token_scope_<name>` (`:` becomes `_`):
-
-```
-@request.auth.id = owner && @request.headers.x_token_scope_notes_write = "1"
-```
-
-- A PocketBase auth token or an unscoped API token holds every registered scope (except ones its collection can't
-  hold).
-- A scoped token holds only its own scopes. A signed-out request holds none.
-- Headers a client sends with that prefix are always dropped, so they can't be forged.
-
-`$apiTokens.ruleField('notes:write')` returns the rule field for a name, and `$apiTokens.scopes()` lists every registered
-scope with its header and rule field.
+- **`/api/batch` and realtime** take a token only when one of its scopes has their path.
+- **In a page**, `ctx.pb()` is as limited as the request, and `authStore.token` works only there.
+- **An extension's scope such as `billing@all`** is the token scope without the ending, `billing`. Whose data it reaches comes from the
+  account.
 
 ### Scopes with values
 
-A scope can let a token hold it for some values only, such as some record ids. The token's scope list then says
-`name=value`, once per value (`notes=abc123`, `notes=def456`). The bare name still means every value. Declare the
-values when you register the scope:
+A token can hold a scope for some values only, such as some record ids. The token's scope list then says
+`name=value`, once per value (`notes=abc123`, `notes=def456`). The bare name still means every value. Say what a value is when you
+declare the scope:
 
 ```js
-$apiTokens.registerScope({
-  name: 'notes',
-  description: 'Your notes',
-  paths: ['/api/notes/'],
-  values: { description: 'a note id' }, // shown in the token screen
+$scopes.declare({
+  notes: { label: 'Your notes', for: ['users'], paths: ['/api/notes/'], values: 'a note id' }, // values is shown in the token screen
 })
 ```
 
@@ -30208,18 +30271,17 @@ route checks the value:
 
 ```js
 routerAdd('GET', '/api/notes/{id}', (e) => {
-  if (!$apiTokens.hasScope(e, 'notes', e.request.pathValue('id'))) throw new ForbiddenError('Not this note.')
+  if (!$scopes.can(e.auth, 'notes', e.request.pathValue('id'))) throw new ForbiddenError('Not this note.')
   // ...
-}, $apis.requireAuth())
+}, $scopes.require('notes'))
 ```
 
-- `$apiTokens.hasScope(e, name, value)` is true for the bare scope, for `name=value`, and for a PocketBase auth token or
-  an unscoped token. Without a value it's true when the request holds the scope for any value.
-- `$apiTokens.scopeValues(e, name)` returns `{ all: true }` for every value, or `{ all: false, values: [...] }`.
-- The scope's header carries the values instead of `1` (`X-Token-Scope-Notes: abc123,def456`), so a rule's `= "1"` still
-  means every value.
-- A value is 1–200 letters, digits and `. _ : @ / + -`. A scope registered without `values` refuses `name=value`.
-- In Go, `Values: &apitokens.ScopeValues{Description: "...", Check: func(owner, value) error}` adds a check when a token
+- `$scopes.can(auth, name, value)` is true when the request is for every value of the scope, or for this one. Without a value, it's true only
+  for every value, and `@request.auth.scopes` has the scope only then too.
+- `$scopes.values(auth, name)` returns `{ all: true }` for every value, or `{ all: false, values: [...] }`.
+- `$scopes.require(name)` lets a token with any value through.
+- A value is 1–200 letters, digits and `. _ : @ / + -`. A scope without `values` refuses `name=value`.
+- In Go, `Values: &scopesv1.Values{Description: "...", Check: func(owner, value) error}` adds a check when a token
   is created (for example, that the owner owns that record).
 
 ## Use
@@ -30292,7 +30354,7 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 | [`pocketone token create`](https://pocketone.dev/docs/reference/cli#pocketone-token-create) | Creates an API token and prints its secret (shown once) |
 | [`pocketone token list`](https://pocketone.dev/docs/reference/cli#pocketone-token-list) | Lists API tokens (all, or one owner's) |
 | [`pocketone token revoke [id...]`](https://pocketone.dev/docs/reference/cli#pocketone-token-revoke) | Revokes API tokens by id, or all of one owner's (--all) |
-| [`pocketone token scopes`](https://pocketone.dev/docs/reference/cli#pocketone-token-scopes) | Lists the scopes extensions registered |
+| [`pocketone token scopes`](https://pocketone.dev/docs/reference/cli#pocketone-token-scopes) | Lists the scopes a token can be limited to |
 
 ### [api-tokens.verify/v1](https://pocketone.dev/docs/contracts/api-tokens.verify/v1)
 
@@ -30304,10 +30366,6 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 Its HTTP API under `/api/_c/api-tokens/v1/`, as the contract describes.
 
-### JavaScript API
-
-What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](https://pocketone.dev/docs/reference/javascript/api-tokens).
-
 ## Integrations
 
 ### Works with
@@ -30318,61 +30376,51 @@ What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](https://po
 | [Settings](https://pocketone.dev/docs/extensions/settings) | **Settings > Extensions > API tokens** lists, makes and revokes tokens. |
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Extensions > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
-| [Deploy](https://pocketone.dev/docs/extensions/deploy) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | Has the scopes a token can be limited to, and says which ones its owner holds. |
+| [Deploy](https://pocketone.dev/docs/extensions/deploy) | Declares `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | It's a standard member, so every instance gets its own tokens, routes and screen; reconfigure it on the host's set with `set.APITokens = apitokens.New(apitokens.Config{...})`. With Pocker, per instance, `extensions: {api-tokens: {enabled: false}}` turns it off and `collections: [...]` picks who may own tokens. |
 
 ### Building on Tokens
 
-**Register a scope from Go.** Extensions register their scopes on the app, usually on bootstrap, and guard their routes:
+**Declare a scope from Go.** An extension calls `scopesv1.Declare` in `Register`, and an app `scopesv1.DeclareApp`
+([scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1#declare-an-extensions-scopes)):
 
 ```go
-tk := tokens.For(app)
-tk.MustRegisterScope(tokens.Scope{
-    Name:        "notes:write",
-    Description: "Change notes",
-    Paths:       []string{"/api/collections/notes/records"},
-    Methods:     []string{"POST", "PATCH", "DELETE"}, // optional
-    Collections: []string{"users"},                   // optional: who may hold it
+scopesv1.DeclareApp(app, "main", scopesv1.Scope{
+    Name:    "notes:write",
+    Label:   "Change notes",
+    For:     []string{"users"},                           // optional: who holds it from the start
+    Paths:   []string{"/api/collections/notes/records"},
+    Methods: []string{"POST", "PATCH", "DELETE"},         // optional
 })
-se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireScope("notes:write"))
+se.Router.POST("/api/notes/archive", h).Bind(scopes.Require("notes:write"))
 ```
 
-- **Guards.** A Go scope can add `Match func(*core.RequestEvent) bool`: a token with the scope also works on any
+- **Guards.** `Match func(*core.RequestEvent) bool`: a token with the scope also works on any
   request it returns true for. It runs before the owner is loaded, so it may look only at the request.
-- **Shared scopes.** Registering a name again merges its paths, methods, guards and collections, so several extensions
-  can share one scope.
-- **Scope values.** `Values: &tokens.ScopeValues{Description, Check}` lets a token hold a scope for some values only
-  (`notes=abc123`). `Check(owner, value)` runs when a token is created; an error refuses it. Routes check the value
-  with `tokens.HasScopeFor(e, "notes", id)`, or list them with `tokens.ValuesFor(e, "notes")` (`all` is true for every
-  value). Through the contract: `grant.HasScopeFor`, `grant.ScopeValues`, and `granttypesv1.SplitScope` /
-  `JoinScope` for the `name=value` form.
 - **Read the token on a request.** `tokens.FromRequest(e)` returns the token a request used (nil for a PocketBase
-  auth token), with its `Owner`, `Scopes` and `Audience`. `tokens.HasScope(e, "x")` is true for PocketBase auth
-  tokens and unscoped API tokens.
+  auth token), with its `Owner`, `Scopes` and `Audience`. Whether the request may use a scope is for
+  `scopesv1.Can(app, e.Auth, "x")`.
 - **Without importing this package.** Other extensions use the [api-tokens/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/v1/tokens.go)
-  contract instead: `tokensv1.Contract.Of(app)` registers scopes (`RegisterScope`), lists them and checks `Reaches`;
+  contract instead: `tokensv1.Contract.Of(app)` verifies tokens and checks `Reaches`;
   `tokensv1.FromRequest(e)` is the request's token (its `Grant`: owner, scopes, audience, client id);
-  `tokensv1.WithScopes` limits in-process requests. Deploy and MCP work this way. The `X-Token-Scope-*` headers work
-  for rules and JS.
+  `tokensv1.WithScopes` limits in-process requests. Deploy and MCP work this way.
 - **Audience.** A token created with `CreateOptions.Audience` (the OAuth server sets it, through api-tokens.issue/v1, from the RFC 8707 `resource`
   parameter) only works under that URL's path, plus remote/v1's whoami (`/api/_c/remote/v1`); elsewhere it gets `403`. When the audience has
   a path (like `https://host/mcp`), the token works there whatever its scopes: the scopes limit what that endpoint
   does on the token's behalf (MCP passes them on with `WithScopes`), not the endpoint itself.
 - **Limit in-process requests.** `tokens.WithScopes(ctx, scopes)` returns a context whose requests are checked like a
   token limited to `scopes`, whatever credential they carry: `403` where the scopes don't reach, and only those
-  scopes in the `X-Token-Scope-*` headers and `HasScope`. Requests made inside them with the same context inherit
+  scopes in `@request.auth.scopes` and `scopesv1.Can`. Requests made inside them with the same context inherit
   the limit, and a nested `WithScopes` only narrows it. No client value can set it. `tokens.ScopesFromContext(ctx)`
   reads it. `Reaches(scopes, method, pattern)` says whether scopes could cover a route pattern (`{name}` segments
   match anything; a `Match` guard is asked about the method on the pattern, with no query, body or headers), and `Scope.Infrastructure()` whether a scope only reaches contract APIs (`/api/_c/`).
 
 **Go API.** `tokens.For(app)` returns the service: `Create(owner, CreateOptions{Name, Scopes, Expires, ClientId,
 Audience})` returns the secret and record; also `Verify(secret)`, `List(owner)`, `Get(id)`, `Revoke(id)`,
-`RevokeAll(owner)`, `DeleteExpired()`, `RegisterScope`, `MustRegisterScope`, `Scopes()`, `Collections()` and
-`AllowedCollection(c)`. `tokens.BindJS(vm, app)` adds `$apiTokens`; the extkit extension (`tokens.New`) also binds it.
-
-**JS.** `$apiTokens.registerScope({name, description, paths, methods, collections})`, `$apiTokens.requireScope(name)`,
-`$apiTokens.hasScope(e, name)`, `$apiTokens.ruleField(name)` and `$apiTokens.scopes()`.
+`RevokeAll(owner)`, `DeleteExpired()`, `Collections()` and
+`AllowedCollection(c)`.
 
 ### REST API (api-tokens/v1)
 
@@ -30421,8 +30469,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/api-tokens"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/settings"
 )
 
@@ -30430,14 +30481,16 @@ func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
-	tk := apitokens.MustRegister(app, apitokens.Config{
+	apitokens.MustRegister(app, apitokens.Config{
 		Collections: []string{"_superusers", "users"}, // who may own tokens
 	})
-	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
-	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
-	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	// a scope of the app's own, which every account in users holds: a token limited to it only works under /api/hello
+	err := scopesv1.DeclareApp(app, "main", scopesv1.Scope{Name: "hello", Label: "Say hello", For: []string{"users"}, Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	if err != nil {
+		log.Fatal(err)
+	}
 	// Setup closes registration, so it comes last.
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), scopes.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	clicmdv1.Mount(app, app.RootCmd) // the token command; the standard set does this for pocketone
@@ -30445,7 +30498,7 @@ func main() {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/hello", func(e *core.RequestEvent) error {
 			return e.JSON(http.StatusOK, map[string]any{"hello": e.Auth.Email()})
-		}).Bind(apis.RequireAuth(), apitokens.RequireScope("hello"))
+		}).Bind(apis.RequireAuth(), scopes.Require("hello"))
 		return se.Next()
 	})
 
@@ -31836,7 +31889,7 @@ The single app, for every command that opens it: data dir, dev mode, encryption,
 | `encryption_env` | string |  | Name of the environment variable holding a 32-character key that encrypts the app settings. The --encryptionEnv flag wins. |
 | `query_timeout` | duration |  | Default timeout for SELECT queries, such as 30s. The --queryTimeout flag wins. |
 | `hooks_dir` | string |  | The JS hooks folder. Default: pb_hooks next to pb_data. The --hooksDir flag wins. |
-| `jsvm` | string |  | The JS engine for pb_hooks and pb_migrations: quickjs (PocketOne's, the default) or goja (PocketBase's own, for pure PocketBase compatibility: pages, $mcp, $apiTokens and JS contracts are off). The --jsvm flag wins. |
+| `jsvm` | string |  | The JS engine for pb_hooks and pb_migrations: quickjs (PocketOne's, the default) or goja (PocketBase's own, for pure PocketBase compatibility: pages, $mcp, $scopes and JS contracts are off). The --jsvm flag wins. |
 | `hooks_pool` | int |  | Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins. |
 | `migrations_dir` | string |  | The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins. |
 | `env_allow` | list of string |  | Names from the .env the app and its JS hooks may read. Default none. |
@@ -32701,7 +32754,7 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
 
 Every PocketOne app runs on it: a standalone app or an instance on a multisite host, whatever the runtime. PocketBase's
 own `plugins/jsvm` (goja) is for pure PocketBase compatibility only: `jsvm: goja` under `app:` in `pocketone.yaml` (or
-`--jsvm goja`) runs a standalone app on it, with pages, `$mcp`, `$apiTokens`, `$bulkmail` and JS contracts off.
+`--jsvm goja`) runs a standalone app on it, with pages, `$mcp`, `$scopes`, `$bulkmail` and JS contracts off.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
@@ -32993,7 +33046,7 @@ When the app starts, `types.d.ts` in the project root (the folder holding `pb_ho
   (`await $app.findRecordById.async(...)` is a `Promise<core.Record>`, and a `context.Context` first parameter is
   optional), `CancelContext`, `require`, `console`, `import.meta`, the web standard globals and Node's modules. You
   don't need `@types/node`; with it installed, both work together.
-- Each extension's own API, for the extensions on in that app (`$mcp`, `$apiTokens`, `$bulkmail`, `onContracts` and
+- Each extension's own API, for the extensions on in that app (`$mcp`, `$scopes`, `$bulkmail`, `onContracts` and
   the contracts' action hooks).
 
 Beside it, the app writes a `tsconfig.json` when the folder has none, so your editor and `tsc --noEmit` work right
@@ -33622,7 +33675,7 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 
 | Extension | How they fit |
 |---|---|
-| [Access](https://pocketone.dev/docs/extensions/access), [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe) | Keep their settings and keys here, and need a provider of kv/v1. |
+| [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe) | Keep their settings and keys here, and need a provider of kv/v1. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$kv`. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance that runs PocketOne has its own store, in its own `_params`. |
@@ -34965,7 +35018,7 @@ A connection limited to scopes is held to them exactly like an API token with th
 
 - Each tool call is checked against the scopes' paths and methods (or `Match` guards). A request they don't cover is
   refused with `403`, and the tool returns that as an error.
-- Collection rules see only those scopes in `@request.headers.x_token_scope_<name>`.
+- API rules see only those scopes in `@request.auth.scopes`, and `$scopes.can` only those too.
 - `tools/list` hides tools none of the scopes reaches, and the instructions name the scopes.
 - [Skills](#skills) need no scope: the connection gets every skill its account gets.
 
@@ -35152,7 +35205,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](https://pocketone
 |---|---|
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings > Access > API tokens. |
-| Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | On a full-access connection a tool call holds every scope its account holds. On a connection limited to scopes it holds only those of them, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |
@@ -35480,13 +35533,14 @@ provider callback URL stay stable.
 
 ### Scopes
 
-A client may ask for any scope registered with [API tokens](https://pocketone.dev/docs/extensions/api-tokens#scopes), including your own from
-`$apiTokens.registerScope`. `offline_access` is accepted (refresh tokens are always issued).
+A client may ask for any of the app's [scopes](https://pocketone.dev/docs/extensions/scopes), including your own from
+`$scopes.declare`. `offline_access` is accepted (refresh tokens are always issued).
 
 The consent page lets the user decide: **Full access** (no scopes: the account's full rights) or **Only these**, with a
 box for each scope. The scopes the client asked for start ticked; the others the account may hold are there to tick,
 except ones that only reach contract APIs under `/api/_c/` (like `deploy`), which appear only when asked for. With no scopes
-asked, **Full access** starts selected. The token gets exactly what was ticked, and the token response's `scope` says
+asked, **Full access** starts selected. Scopes the account doesn't hold aren't shown. When a client asks for nothing but
+those, neither choice starts selected, and with no other scopes to choose from, the page asks for another account. The token gets exactly what was ticked, and the token response's `scope` says
 which.
 
 ### Your own sign-in pages
@@ -35595,6 +35649,7 @@ Its HTTP API under `/api/_c/oauth/v1/`, as the contract describes.
 | Extension | How they fit |
 |---|---|
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | Has the scopes. People can limit a client to some of the ones they hold. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | `pocketone login` gives the deploy commands a token for the account that signed in. |
@@ -35623,7 +35678,7 @@ deploy token can't drive MCP. Refreshed tokens keep it.
   `EnableDynamicRegistration()` turns on `POST /api/_c/oauth/v1/register`; `SetAccessTTL("/mcp", 0)` sets the lifetime of
   tokens bound to a resource (0: never expire). `FindClient`, `ListClients`, `AddClient` and `RemoveClient` manage
   clients.
-- **Scopes.** Register a scope with API tokens (Go or `$apiTokens.registerScope`) and clients can ask for it; nothing else
+- **Scopes.** Declare a scope (Go or `$scopes.declare`) and clients can ask for it; nothing else
   is needed.
 - **Render the pages yourself.** `Config.Render(e, page, data)` renders any page (return `handled=false` to fall
   back), with `PageData`. It wins over ejected templates.
@@ -37593,6 +37648,237 @@ func main() {
 - The redirect is an `OnFileDownloadRequest` handler; the hook already exists upstream, so there's no core change.
 - Signing is SigV4 query-string auth in [`sigv4`](https://github.com/pocketonehq/pocketone/blob/main/ext/s3redirect/sigv4/sigv4.go), checked against AWS's documented example. It needs
   no change to PocketBase's S3 client. The TTL is clamped to between 1 second and 7 days.
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/scopes
+
+# Scopes
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+A scope is one thing an app's code can do for someone, by name: `posts:publish`, `billing:refunds`. Extensions and the app's
+code declare scopes and check them. A superuser decides who holds which, in this extension's
+settings. A token can be limited to some of its owner's scopes.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+Scopes is built into `pocketone` and on by default. In your own Go build:
+
+```go
+extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/scopes`. Without it, or with `scopes: {enabled: false}` in `pocketone.yaml`, only superusers hold
+anything, `$scopes` is gone, and API rules that check a scope let nobody in.
+
+## Configure
+
+### Who holds what
+
+An account holds the scopes of every row it matches in the app's policy:
+
+```
+_superusers                         => *@all             (fixed)
+users                               => billing           (Billing's default: owners manage their own)
+*                                   => llm:usage         (LLM's default: every account reads its own usage)
+users where role = 'billing_admin'  => billing:refunds, billing:read@all
+```
+
+A row names an auth collection, optionally a filter on the account's own record, and what it gives. The rows come from:
+
+1. **Extensions** (`scopesv1.AddDefault`), and `for` in a declaration.
+2. **`pocketone.yaml`**, under `scopes: rows:`.
+3. **Settings > Extensions > Scopes** in PocketBase's dashboard, and **Settings > Access > Scopes** in [Superdash](https://pocketone.dev/docs/extensions/superdash).
+
+The dashboard lists all of them. The rows from extensions, the app's code and `pocketone.yaml` have a switch that turns them on or off.
+**Add grant** makes your own: who gets it (**Who**, and a filter in **Only those that match**), and what. Click one of yours to change or
+remove it. **Edit as text** shows yours, one per line.
+
+```yaml
+scopes:
+  rows:
+    - id: refunds
+      who: users
+      where: "role = 'billing_admin'"
+      grant: [billing:refunds, billing:read@all]
+      description: Billing admins refund and see every customer's items.
+```
+
+| Key | What it does |
+|---|---|
+| `who` | An auth collection's name, or `*` for every auth collection. Not `_superusers`: they hold everything already. |
+| `where` | Optional. A PocketBase filter run against the account's own record, the syntax of API rules: `role = 'admin'`, `roles.name ?= 'billing_admin'`, `verified = true`. Needs one collection, not `*`. |
+| `grant` | Scopes. An extension's can end in `@all`. |
+| `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
+| `description` | Shown in the dashboard. |
+
+- **`@all` is for everyone's data.** A contract operation on someone's data, such as a subscription, checks whose it is: `billing` lets an
+  account act on its own, and `billing@all` on anyone's. Your own scopes don't have it.
+- **Superusers hold everything.** That row is fixed.
+- **A row that's switched off stays off** while its extension is turned off, and when it's back.
+- **When two people edit the rows at once**, the second save is refused.
+- **A row that can't work is refused** when it's saved: a collection that isn't an auth collection, a filter that doesn't run, a scope
+  that isn't one. In `pocketone.yaml` it stops the app at start.
+- **Changes count on the next request**, except what a filter reads from another record, such as a role's name. That counts within ten seconds.
+
+### pocketone.yaml reference
+
+#### `scopes:`
+
+Who holds which scopes: auth collections, and which of their records, by a filter. Superusers always hold everything. Settings → Extensions → Scopes adds rows and switches these off.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Scopes. |
+
+## Use
+
+### Declare scopes
+
+```js
+// pb_hooks/scopes.pb.js
+$scopes.declare({
+  'blog:create': 'Write new posts',
+  'blog:publish': { label: 'Publish posts', description: 'Their own and everyone else’s.' },
+  'blog:comment': { label: 'Comment on posts', for: ['users'] },
+}, { group: 'Blog' })
+```
+
+- **Call it each time the app starts**, at the top level of a hook file or a module it loads, or in Pages' `+config.ts`. A migration runs
+  only once.
+- **Nobody holds a new scope** until a row in the settings gives it. `for` is a row that comes with the declaration.
+- **Declaring a name that's already declared is an error**, which says where both are. In a hook file the app doesn't start.
+- **Names** are lowercase words with `_` inside and `:` between them, 64 characters at most. `blog` includes `blog:read`, and nothing else under it.
+
+| Option | What it does |
+|---|---|
+| `label` | Its name for people. A string instead of the options is the label. |
+| `description` | More about it, when the label doesn't say enough. |
+| `for` | The auth collections whose accounts all hold it, such as `['users']`, or `['*']` for every one. A superuser can switch it off. |
+| `paths`, `methods` | URL prefixes, and HTTP methods, where a [token limited to the scope](https://pocketone.dev/docs/extensions/api-tokens#scopes) works. |
+| `collections` | The only auth collections whose accounts can hold it. |
+| `values` | Lets a token hold it for [some values only](https://pocketone.dev/docs/extensions/api-tokens#scopes-with-values), and says what a value is. |
+| `group` (second argument) | The heading they're listed under. |
+
+An extension written in Go declares its scopes with `scopesv1.Declare` in `Register`, and an app with `scopesv1.DeclareApp`
+([scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1)). Every contract's scopes are there without declaring them.
+
+### Check scopes
+
+In an API rule:
+
+```
+@request.auth.scopes ?= "blog:publish"
+```
+
+It's true when the account that asks holds the scope, and false for everyone else, guests included. A change to an account counts
+from the next request. Superusers skip API rules.
+
+- **Use `?=`.** With `=`, every scope of the account would have to be that one.
+- **Join them with `&&` and `||`** as you need: `@request.auth.scopes ?= "blog:create" && @request.auth.scopes ?= "blog:publish"`.
+- **An auth collection with a field of its own called `scopes`** has that field in rules instead. Name yours something else.
+- **With more than one auth collection**, a rule that compares `@request.auth.id` with a relation should name the collection too:
+  `@request.auth.collectionName = "staff" && ...`.
+
+`$scopes` is in `pb_hooks`, `pb_migrations` and page code:
+
+| Call | What it does |
+|---|---|
+| `$scopes.can(auth, name, value?)` | Whether the account holds the scope. `true` for a superuser, `false` for `null`. With a value, whether it's for that one. |
+| `$scopes.values(auth, name)` | `{ all: true }` when it's for every value, or `{ all: false, values: [...] }`. |
+| `$scopes.require(name)` | A middleware for a route. It answers `401` when signed out and `403` without the scope. |
+| `$scopes.list()` | Every scope: `{ name, label, description, group, extension, for, paths, methods, collections, values, assignable }`. |
+| `$scopes.declare(scopes, { group })` | Declares scopes ([above](#declare-scopes)). |
+
+```js
+onRecordUpdateRequest((e) => {
+  if (e.record.get('published') && !$scopes.can(e.auth, 'blog:publish')) throw new ForbiddenError('You can’t publish.')
+  e.next()
+}, 'posts')
+
+routerAdd('POST', '/api/blog/import', (e) => { /* ... */ }, $scopes.require('blog:create'))
+```
+
+In Go: `scopesv1.Can(app, e.Auth, "blog:publish")`, and `scopes.Require("blog:create")` for a route.
+
+#### Requests made with a token
+
+When a request comes with a [token](https://pocketone.dev/docs/extensions/api-tokens) limited to some scopes, all of these count only the scopes that both the
+account and the token have. That includes a superuser's token.
+
+It holds for the record the request comes with (`e.auth`, `ctx.auth`). One your code loads again from the database isn't limited.
+
+### Contract operations
+
+Each operation of a [contract](https://pocketone.dev/docs/contracts#all-contracts) needs a scope, which `extkit.Run` checks before the operation runs. In Go, ask what an
+account holds with:
+
+```go
+gs, err := extkit.GrantsOf(ctx, app, auth) // nil for anonymous; "*@all" for superusers
+ok, all := gs.Allows("billing:refunds", false)
+```
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### JavaScript API
+
+What it adds to `pb_hooks` and page code: [Scopes JavaScript API](https://pocketone.dev/docs/reference/javascript/scopes).
+
+## Integrations
+
+- [API tokens](https://pocketone.dev/docs/extensions/api-tokens), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [MCP](https://pocketone.dev/docs/extensions/mcp): a token or a connected app can be limited to some of the scopes its
+  account holds, and `tools/list` shows only the tools they allow.
+- [Superdash](https://pocketone.dev/docs/extensions/superdash): a folder of pages can be for accounts with a scope.
+- [Settings](https://pocketone.dev/docs/extensions/settings): the rows are also a settings/v1 section, so the CLI and agents can change them.
+- [KV](https://pocketone.dev/docs/extensions/kv): what the page saves is stored at `_scopes/settings`.
+
+## Example
+
+The example app gives users with `role = 'billing_admin'` refunds, on top of the defaults.
+
+```go
+// Command example is a PocketBase app whose policy gives billing admins refunds. Run it with `go run . serve`.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
+)
+
+func main() {
+	app := pocketbase.New()
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	scopesv1.AddDefault(app, "example", scopesv1.Default{
+		Name:        "refunds",
+		Who:         "users",
+		Where:       "role = 'billing_admin'",
+		Grant:       []string{"billing:refunds"},
+		Description: "Billing admins may refund.",
+	})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
 
 ## License
 
@@ -41884,7 +42170,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 
 Version 0.1.5 · Owners: [@benallfree](https://github.com/benallfree)
 
-The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
+The extensions every PocketOne app has: scopes (what the app's accounts and tokens may do, `$scopes`), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), a key-value store ($kv), and a read-only view of the app's files. Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
@@ -41905,7 +42191,7 @@ app := set.NewApp(pocketbase.Config{}, jsvm.Config{HooksDir: "pb_hooks"})
 app.Start()
 ```
 
-`NewApp` registers the members, loads `pb_hooks` with their JS APIs (`$mcp`, `$llmsTxt`, `$apiTokens`, `$bulkmail`, `$llm`) and resolves
+`NewApp` registers the members, loads `pb_hooks` with their JS APIs (`$mcp`, `$llmsTxt`, `$scopes`, `$bulkmail`, `$llm`) and resolves
 their contracts. On an app you built yourself, call `set.Register(app, jsvmConfig)` instead.
 
 To build the app from `pocketone.yaml`'s `app` section (data folder, dev mode, hooks and migrations folders, JS engine
@@ -42088,7 +42374,7 @@ Turns the uicache extension off on a single app (`enabled: false`). On a multisi
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, files, superdash, llm, llm-chat
+standard: on: scopes, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, files, superdash, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -43525,129 +43811,6 @@ func (w *Whoami) Offers(id string) bool
 ```
 
 Offers reports whether the remote offers a contract ("deploy/v1"): its API is at /api/\_c/\<id>/.
-
-
----
-
-Source: https://pocketone.dev/docs/reference/javascript/api-tokens
-
-# API Tokens JavaScript API
-
-Everything the [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) extension adds to `pb_hooks` and page code, generated from the TypeScript declarations it ships (your app's `types.d.ts` has the same, so your editor knows them). For how to use it, see its docs; for Go, the [Go API](https://pocketone.dev/docs/reference/go).
-
-## $apiTokens
-
-API token scopes.
-
-```js
-$apiTokens.registerScope({ name: "notes:write", description: "Change notes", paths: ["/api/collections/notes/records"] })
-routerAdd("POST", "/api/notes/archive", (e) => { ... }, $apis.requireAuth(), $apiTokens.requireScope("notes:write"))
-```
-
-### $apiTokens.registerScope()
-
-```ts
-$apiTokens.registerScope(def: tokens.ScopeDef): void
-```
-
-Registers a scope (top level of a pb_hooks file); the same name again merges.
-
-| Parameter | Type | |
-|---|---|---|
-| `def` | `tokens.ScopeDef` |  |
-
-### $apiTokens.requireScope()
-
-```ts
-$apiTokens.requireScope(name: string): any
-```
-
-Route middleware: a token, if the request uses one, must hold the scope.
-
-| Parameter | Type | |
-|---|---|---|
-| `name` | `string` |  |
-
-Returns `any`.
-
-### $apiTokens.hasScope()
-
-```ts
-$apiTokens.hasScope(e: core.RequestEvent, name: string, value?: string): boolean
-```
-
-Whether the request may use the scope (always true without a token). With a value: whether it may use the scope
-on that value (it holds the bare scope, or "name=value").
-
-| Parameter | Type | |
-|---|---|---|
-| `e` | `core.RequestEvent` |  |
-| `name` | `string` |  |
-| `value` | `string` (optional) |  |
-
-Returns `boolean`.
-
-### $apiTokens.scopeValues()
-
-```ts
-$apiTokens.scopeValues(e: core.RequestEvent, name: string): { all: boolean; values: string[] }
-```
-
-The values the request holds the scope for: all is true for every value.
-
-| Parameter | Type | |
-|---|---|---|
-| `e` | `core.RequestEvent` |  |
-| `name` | `string` |  |
-
-Returns `{ all: boolean; values: string[] }`.
-
-### $apiTokens.ruleField()
-
-```ts
-$apiTokens.ruleField(name: string): string
-```
-
-The collection-rule field for the scope.
-
-| Parameter | Type | |
-|---|---|---|
-| `name` | `string` |  |
-
-Returns `string`.
-
-### $apiTokens.scopes()
-
-```ts
-$apiTokens.scopes(): tokens.Scope[]
-```
-
-Every registered scope.
-
-Returns `tokens.Scope[]`.
-
-## Types
-
-### tokens.ScopeDef
-
-A scope API tokens and OAuth clients can be granted.
-
-| Member | Type | |
-|---|---|---|
-| `name` | `string` | e.g. "notes:read". |
-| `title?` | `string` | Its name for people, e.g. "Notes": the API tokens screen shows it (default: the name). |
-| `description?` | `string` |  |
-| `paths?` | `string[]` | Path prefixes the scope covers. |
-| `methods?` | `string[]` | HTTP methods it covers (all when empty). |
-| `collections?` | `string[]` | Collections whose record APIs it covers. |
-| `values?` | `{ description: string }` | Lets a token hold the scope for some values only, written "name=value" (e.g. "notes=abc123"); the bare name still means every value. Routes check the value with hasScope(e, name, value). |
-
-### tokens.Scope
-
-| Member | Type | |
-|---|---|---|
-| `header` | `string` | The request header a token's scope shows up in. |
-| `ruleField` | `string` | The field to use in collection rules, e.g. "@request.headers.x_token_scope_notes_read". |
 
 
 ---
@@ -45496,6 +45659,148 @@ type JSX.Element = any;
 
 ---
 
+Source: https://pocketone.dev/docs/reference/javascript/scopes
+
+# Scopes JavaScript API
+
+Everything the [Scopes](https://pocketone.dev/docs/extensions/scopes) extension adds to `pb_hooks` and page code, generated from the TypeScript declarations it ships (your app's `types.d.ts` has the same, so your editor knows them). For how to use it, see its docs; for Go, the [Go API](https://pocketone.dev/docs/reference/go).
+
+## $scopes
+
+What the app's accounts may do (ext/scopes, the scopes/v1 contract). A scope is one thing your code can do, such as
+`posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what
+Settings > Extensions > Scopes gives them, and a token or a connected app can be limited to part of that.
+
+In an API rule: `@request.auth.scopes ?= "posts:publish"`.
+
+### $scopes.declare()
+
+```ts
+$scopes.declare(scopes: { [name: string]: string | scopes.Options }, options?: { /** The heading they're listed under. */ group?: string }): void
+```
+
+Says which scopes your code checks: a name, and what it lets someone do. Call it each time the app starts, at the top
+level of a `pb_hooks` file or in `+config.ts`. A migration runs only once. A name that is already declared is an error.
+
+Names have lower-case letters, digits, `:` and `_`. Whoever holds `posts` also holds `posts:read`.
+
+| Parameter | Type | |
+|---|---|---|
+| `scopes` | `{ [name: string]: string \| scopes.Options }` |  |
+| `options` | `{ /** The heading they're listed under. */ group?: string }` (optional) |  |
+
+```js
+$scopes.declare({
+  "posts:write": "Write posts",
+  "posts:publish": { label: "Publish posts", description: "Their own and everyone else's." },
+  "posts:comment": { label: "Comment on posts", for: ["users"] },
+}, { group: "Blog" })
+```
+
+### $scopes.can()
+
+```ts
+$scopes.can(auth: core.Record | null | undefined, scope: string, value?: string): boolean
+```
+
+Whether the account may do what the scope names, within what its token is limited to. True for a superuser, false for
+null. With a value, it's about that one. Without, it's about every value.
+
+| Parameter | Type | |
+|---|---|---|
+| `auth` | `core.Record \| null \| undefined` |  |
+| `scope` | `string` |  |
+| `value` | `string` (optional) |  |
+
+Returns `boolean`.
+
+```js
+if (!$scopes.can(e.auth, "posts:publish")) throw new ForbiddenError()
+```
+
+Go: [`scopesv1.Scopes`](https://pocketone.dev/docs/contracts/scopes/v1#go-scopes).
+
+### $scopes.values()
+
+```ts
+$scopes.values(auth: core.Record | null | undefined, scope: string): { all: boolean; values: string[] }
+```
+
+Which values of a scope the account may act on: every one, or those its token is limited to.
+
+| Parameter | Type | |
+|---|---|---|
+| `auth` | `core.Record \| null \| undefined` |  |
+| `scope` | `string` |  |
+
+Returns `{ all: boolean; values: string[] }`.
+
+### $scopes.require()
+
+```ts
+$scopes.require(scope: string): any
+```
+
+A middleware that lets only accounts with the scope through. For a scope with values, some of them are enough: check
+the one the request is about with `can`.
+
+| Parameter | Type | |
+|---|---|---|
+| `scope` | `string` |  |
+
+Returns `any`.
+
+```js
+routerAdd("POST", "/api/notes/archive", (e) => { ... }, $scopes.require("notes:write"))
+```
+
+### $scopes.list()
+
+```ts
+$scopes.list(): scopes.Scope[]
+```
+
+Every scope the app, its extensions and their contracts have, by name. The contracts' are known once the app serves.
+
+Returns `scopes.Scope[]`.
+
+## Types
+
+### scopes.Options
+
+What `$scopes.declare` takes for one scope.
+
+| Member | Type | |
+|---|---|---|
+| `label` | `string` | Its name for people, such as `Publish posts`. |
+| `description?` | `string` | What it lets someone do, when the label doesn't say enough. |
+| `for?` | `string[]` | The auth collections whose accounts all hold it: `['users']`, or `['*']` for every one. Without it, an account holds the scope when a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there. |
+| `paths?` | `string[]` | URL prefixes where a token limited to the scope works, such as `/api/notes/`. It also works on a records API request whose API rule asks for the scope, so a scope for collections needs none. |
+| `methods?` | `string[]` | Only these HTTP methods of `paths` (GET covers HEAD). |
+| `collections?` | `string[]` | The only auth collections whose accounts can hold it. |
+| `values?` | `string` | Lets a token hold it for some values only (`notes=abc123`): what a value is, such as `a note id`. |
+
+### scopes.Scope
+
+A scope, as `$scopes.list` gives it.
+
+| Member | Type | |
+|---|---|---|
+| `name` | `string` |  |
+| `label` | `string` |  |
+| `description` | `string` |  |
+| `group` | `string` | The heading it's listed under. |
+| `extension` | `string` | The extension that declared it, `''` for the app's own and for a contract's that no extension declared. |
+| `for` | `string[]` |  |
+| `paths` | `string[]` |  |
+| `methods` | `string[]` |  |
+| `collections` | `string[]` |  |
+| `values` | `string \| null` |  |
+| `assignable` | `boolean` | Whether a superuser can give it to accounts. |
+
+
+---
+
 Source: https://pocketone.dev/docs/reference/javascript/superdash
 
 # Superdash JavaScript API
@@ -47279,6 +47584,7 @@ ListInput filters and pages chats.
 |---|---|---|
 | `collection` | `string` |  |
 | `id` | `string` |  |
+| `scopes` | `Array<string>` |  |
 
 ### contracts.llm.embed.v1.EmbedInput
 
@@ -47602,6 +47908,7 @@ SampleInput is where to draw random chunks from.
 |---|---|---|
 | `collection` | `string` |  |
 | `id` | `string` |  |
+| `scopes` | `Array<string>` |  |
 
 ### contracts.llm.speech.v1.SpeakInput
 
@@ -47709,6 +48016,7 @@ Message is one turn of a conversation.
 |---|---|---|
 | `collection` | `string` |  |
 | `id` | `string` |  |
+| `scopes` | `Array<string>` |  |
 
 ### contracts.llm.transcribe.v1.TranscribeInput
 
@@ -51711,10 +52019,10 @@ ones that reached a provider.
 
 The same four operations are the `llm.ledger/v1` contract, at `/api/_c/llm.ledger/v1/remaining`, `spent`, `summary`
 and `calls`, with the options as query parameters (`?window=day`). `remaining` and `spent` need the `llm:usage` scope,
-which every account holds by default (Settings > Access > Permissions), and answer a caller about themselves, so a
+which every account holds by default (Settings > Access > Scopes), and answer a caller about themselves, so a
 frontend can show "4 left" with the user's own token; naming someone else's `subject` needs `llm:usage@all`, which
 superusers hold. `summary` and `calls` need the `llm` scope (or `llm:read`), which only superusers hold unless a row in
-Settings > Access > Permissions gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
+Settings > Access > Scopes gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
 
 ## The rows
 
@@ -57632,11 +57940,13 @@ import granttypesv1 "pocketone.dev/ext/contracts/types/grant/v1"
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | contract |
 | [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | contract |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | contract |
+| [`scopes/v1`](https://pocketone.dev/docs/contracts/scopes/v1) | contract |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | extension |
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | extension |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | extension |
 | [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | extension |
 | [pocker](https://pocketone.dev/docs/extensions/pocker) | extension |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | extension |
 
 <!-- /types:index -->
 
@@ -58632,6 +58942,10 @@ RecordRef names a PocketBase record.
 type Viewer struct {
 	Collection string `json:"collection,omitempty"`
 	ID         string `json:"id,omitempty"`
+
+	// Scopes is what the viewer's request is limited to, when it came with an API token or a connected app that is: then
+	// only the permissions among them count. Left out, there's no limit.
+	Scopes []string `json:"scopes,omitzero"`
 }
 ```
 
@@ -58659,7 +58973,7 @@ Tests skipped because PocketOne changes what they check on purpose. Everything e
 
 | Test | Package | Why |
 |---|---|---|
-| `TestHooksBindsCount` | `plugins/jsvm` | Counts JS hook binds: 84 with our `onFilesystemCreate`, 83 upstream |
+| `TestHooksBindsCount` | `plugins/jsvm` | Counts JS hook binds: 85 with our `onFilesystemCreate` and `onRequestAuthField`, 83 upstream |
 
 ## Hooks
 

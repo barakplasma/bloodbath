@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	deployv1 "pocketone.dev/ext/contracts/deploy/v1"
 	"pocketone.dev/ext/remotes"
+	"pocketone.dev/ext/scopes"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -74,6 +75,7 @@ func newP1RemoteWith(t *testing.T, adjust func(*Config)) *p1Remote {
 	// registered and sealed the way every app is (the standard set), so remote/v1 (restart, logs) mounts
 	exts := []extkit.Extension{
 		kv.New(),
+		scopes.New(),
 		apitokens.New(apitokens.Config{Collections: []string{"_superusers", "users"}}),
 		oauthserver.New(oauthserver.Config{}),
 		remotes.New(remotes.Config{Restart: count}),

@@ -33,6 +33,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 )
 
 // Prefix starts every token secret, so secret scanners can find leaked ones.
@@ -67,9 +68,8 @@ type Config struct {
 
 // Tokens is the token service of one app. Get it with [For].
 type Tokens struct {
-	app      core.App
-	cfg      Config
-	registry registry
+	app core.App
+	cfg Config
 
 	mu       sync.RWMutex
 	prefixes []string // token prefixes this app accepts: Prefix, then RegisterPrefix's
@@ -97,15 +97,9 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 		cfg.Now = time.Now
 	}
 	t := &Tokens{app: app, cfg: cfg, prefixes: []string{Prefix}}
-	if p, ok := app.Store().Get(pendingKey).(*registry); ok { // registered by pb_hooks before Register
-		for _, s := range p.list() {
-			if err := t.registry.add(s); err != nil {
-				return nil, err
-			}
-		}
-		app.Store().Remove(pendingKey)
-	}
 	app.Store().Set(storeKey, t)
+	t.limitRealtime()
+	limitFileTokens(app)
 	// api-tokens/v1: Verify in Go, and the token API under /api/_c/api-tokens/v1 (the contracts' seal mounts it)
 	provideSuperdash(app)
 	apitokensv1.Contract.Provide(app, issuer{t})
@@ -113,17 +107,6 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 	is := &issuing{t: t}
 	is.bind(app)
 	issuev1.Contract.Provide(app, is) // api-tokens.issue/v1: the OAuth server issues its access tokens here
-	// the scopes of the wire contracts this app offers (remote, remote:read, ...), on their exact paths, once its
-	// contracts are sealed
-	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		for _, ws := range extkit.ProvidedScopes(app) {
-			if err := t.registry.add(Scope{Name: ws.Name, Title: ws.Title, Description: ws.Description, Paths: ws.Paths}); err != nil {
-				return err
-			}
-		}
-		return se.Next()
-	})
-
 	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
 		if err := e.Next(); err != nil {
 			return err
@@ -132,7 +115,7 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 	})
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.Router.Bind(t.middleware(), t.scopeHeadersMiddleware())
+		se.Router.Bind(t.middleware(), t.limitMiddleware())
 		ui, err := fs.Sub(uiFiles, "ui")
 		if err != nil {
 			return err
@@ -172,20 +155,6 @@ func For(app core.App) *Tokens {
 // App returns the app this service belongs to.
 func (t *Tokens) App() core.App { return t.app }
 
-// RegisterScope adds a scope tokens can be limited to (see [Scope]). Registering a name again merges its paths,
-// methods and guards. It fails for an invalid name or one whose header collides with another scope's.
-func (t *Tokens) RegisterScope(s Scope) error { return t.registry.add(s) }
-
-// MustRegisterScope is [Tokens.RegisterScope] that panics on error.
-func (t *Tokens) MustRegisterScope(s Scope) {
-	if err := t.RegisterScope(s); err != nil {
-		panic(err)
-	}
-}
-
-// Scopes returns the registered scopes, sorted by name.
-func (t *Tokens) Scopes() []Scope { return t.registry.list() }
-
 // AllowedCollection reports whether records of this auth collection may own tokens.
 func (t *Tokens) AllowedCollection(c *core.Collection) bool {
 	return c != nil && c.IsAuth() && (len(t.cfg.Collections) == 0 || slices.Contains(t.cfg.Collections, c.Name))
@@ -194,7 +163,7 @@ func (t *Tokens) AllowedCollection(c *core.Collection) bool {
 // CreateOptions describe a new token.
 type CreateOptions struct {
 	Name string
-	// Scopes limit the token: registered names, or "name=value" for a scope with Values. Empty: the owner's full
+	// Scopes limit the token: names of the app's scopes (scopes/v1), or "name=value" for a scope with Values. Empty: the owner's full
 	// rights.
 	Scopes []string
 	// Expires is when the token stops working (zero: never, unless Config.MaxTTL caps it).
@@ -282,7 +251,7 @@ func (t *Tokens) save(owner *core.Record, scopes []string, opts CreateOptions, s
 	return rec, nil
 }
 
-// normalizeScopes checks a new token's scopes for owner: registered, allowed for its collection, values only on
+// normalizeScopes checks a new token's scopes for owner: declared, allowed for its collection, values only on
 // scopes with Values (and passing their Check). Names are lower-cased, values kept as given; a bare name drops the
 // same scope's values (it already holds every value).
 func (t *Tokens) normalizeScopes(owner *core.Record, in []string) ([]string, error) {
@@ -295,18 +264,23 @@ func (t *Tokens) normalizeScopes(owner *core.Record, in []string) ([]string, err
 		if name == "" || slices.Contains(out, s) {
 			continue
 		}
-		sc, ok := t.registry.get(name)
+		sc, ok := scopesv1.Find(t.app, name)
 		if !ok {
 			return nil, fmt.Errorf("api-tokens: unknown scope %q", name)
 		}
 		if len(sc.Collections) > 0 && !slices.Contains(sc.Collections, col.Name) {
 			return nil, fmt.Errorf("api-tokens: %s records can't hold the %q scope", col.Name, name)
 		}
+		if can, err := scopesv1.CanLimit(t.app, owner, sc); err != nil {
+			return nil, err
+		} else if !can {
+			return nil, fmt.Errorf("api-tokens: this %s account doesn't have the %q scope", col.Name, name)
+		}
 		if strings.Contains(raw, granttypesv1.ScopeValueSep) {
 			if sc.Values == nil {
 				return nil, fmt.Errorf("api-tokens: the %q scope takes no value", name)
 			}
-			if !ValidScopeValue(value) {
+			if !granttypesv1.ValidScopeValue(value) {
 				return nil, fmt.Errorf("api-tokens: invalid value %q for the %q scope", value, name)
 			}
 			if sc.Values.Check != nil {

@@ -3,20 +3,22 @@ module pocketone.dev/ext/api-tokens
 go 1.27
 
 require (
+	ganigeorgiev.com/fexpr v0.7.0
 	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
+	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/crypto v0.62.0
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )
 
 require (
-	ganigeorgiev.com/fexpr v0.7.0 // indirect
 	ganigeorgiev.com/pocketbase/ozzo-validation/v4 v4.4.1 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
@@ -28,7 +30,6 @@ require (
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
-	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
@@ -50,7 +51,7 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
-	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect
 	pocketone.dev/wazero v0.1.3 // indirect
@@ -84,7 +85,7 @@ replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/settings => ../settings
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/bulkmail => ../bulkmail
 

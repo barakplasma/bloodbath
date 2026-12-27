@@ -119,7 +119,6 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
@@ -130,6 +129,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |

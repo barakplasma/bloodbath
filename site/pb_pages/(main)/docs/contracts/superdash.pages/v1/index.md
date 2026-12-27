@@ -63,7 +63,6 @@ export default {
 
 | Extension | |
 |---|---|
-| [access](/docs/extensions/access) | provides |
 | [api-tokens](/docs/extensions/api-tokens) | provides |
 | [api-url](/docs/extensions/api-url) | provides |
 | [billing](/docs/extensions/billing) | provides |
@@ -78,6 +77,7 @@ export default {
 | [mailrelay](/docs/extensions/mailrelay) | provides |
 | [paddle](/docs/extensions/paddle) | provides |
 | [robots-txt](/docs/extensions/robots-txt) | provides |
+| [scopes](/docs/extensions/scopes) | provides |
 | [ses](/docs/extensions/ses) | provides |
 | [sitemap-xml](/docs/extensions/sitemap-xml) | provides |
 | [stripe](/docs/extensions/stripe) | provides |

@@ -9,6 +9,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Upgrading
 
 - `pocketone cache` is `pocketone extensions cache`, and `pocketone cache clear` is `pocketone extensions cache clear`. `pocketone cache clear` now empties the app's cache buckets.
+- `set.Access` is `set.Scopes`, and the `access` section of `pocketone.yaml` is `scopes`: Access is now [Scopes](../scopes/README.md).
 - `ext/wasm` is no longer in the set: `set.WASM` and the `wasm` section of `pocketone.yaml` are gone. The steps for an app that uses `$wasm` are in [PocketOne's changelog](../../CHANGELOG.md).
 
 ### Added
@@ -36,7 +37,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- [Access](../access/README.md) (`access`) joins the set, on by default: the app's policy of who holds which contract scopes, with Settings → Access. `access: {enabled: false}` leaves only superusers holding anything.
+- [Access](../scopes/README.md) (`access`) joins the set, on by default: the app's policy of who holds which contract scopes, with Settings → Access. `access: {enabled: false}` leaves only superusers holding anything.
 - [llms.txt](../llms-txt/README.md) (`llms-txt`) joins the set, on by default: a generated `/llms.txt` for AI agents, with
   MCP's section, a preamble in Settings and `$llmsTxt.add` in `pb_hooks`. `llms-txt: {enabled: false}` turns it off.
 - [robots.txt](../robots-txt/README.md) (`robots-txt`) and [sitemap.xml](../sitemap-xml/README.md) (`sitemap-xml`) join

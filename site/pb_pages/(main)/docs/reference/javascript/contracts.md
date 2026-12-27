@@ -1510,6 +1510,7 @@ ListInput filters and pages chats.
 |---|---|---|
 | `collection` | `string` |  |
 | `id` | `string` |  |
+| `scopes` | `Array<string>` |  |
 
 ### contracts.llm.embed.v1.EmbedInput
 
@@ -1833,6 +1834,7 @@ SampleInput is where to draw random chunks from.
 |---|---|---|
 | `collection` | `string` |  |
 | `id` | `string` |  |
+| `scopes` | `Array<string>` |  |
 
 ### contracts.llm.speech.v1.SpeakInput
 
@@ -1940,6 +1942,7 @@ Message is one turn of a conversation.
 |---|---|---|
 | `collection` | `string` |  |
 | `id` | `string` |  |
+| `scopes` | `Array<string>` |  |
 
 ### contracts.llm.transcribe.v1.TranscribeInput
 

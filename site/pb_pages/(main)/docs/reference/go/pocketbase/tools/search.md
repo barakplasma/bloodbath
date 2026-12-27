@@ -379,6 +379,10 @@ type ResolverResult struct {
 	// AfterBuild is an optional function that will be called after building
 	// and combining the result of both resolved operands/sides in a single expression.
 	AfterBuild func(expr dbx.Expression) dbx.Expression
+
+	// PocketOne: OneOf, when not nil, is what the field is, instead of Identifier: a list that is known already. Only
+	// "?=" can be used on it.
+	OneOf []string
 }
 ```
 

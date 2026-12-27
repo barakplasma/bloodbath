@@ -8,7 +8,6 @@
 
 # By name
 
-- [access/v1](/docs/contracts/access/v1)
 - [api-tokens.issue/v1](/docs/contracts/api-tokens.issue/v1)
 - [api-tokens.verify/v1](/docs/contracts/api-tokens.verify/v1)
 - [api-tokens/v1](/docs/contracts/api-tokens/v1)
@@ -55,6 +54,7 @@
 - [remote/v1](/docs/contracts/remote/v1)
 - [robotstxt/v1](/docs/contracts/robotstxt/v1)
 - [runtime/v1](/docs/contracts/runtime/v1)
+- [scopes/v1](/docs/contracts/scopes/v1)
 - [settings/v1](/docs/contracts/settings/v1)
 - [sitemapxml/v1](/docs/contracts/sitemapxml/v1)
 - [superdash.pages/v1](/docs/contracts/superdash.pages/v1)

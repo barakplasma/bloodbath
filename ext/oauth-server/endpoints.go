@@ -19,6 +19,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 )
 
 const (
@@ -100,7 +101,10 @@ func (s *Server) Issuer(e *core.RequestEvent) string {
 func (s *Server) metadata(e *core.RequestEvent) error {
 	iss := s.Issuer(e)
 	scopes := []string{OfflineAccess}
-	for _, sc := range s.tokens().Scopes() {
+	for _, sc := range scopesv1.List(s.app) {
+		if !sc.OnPaths() || strings.HasSuffix(sc.Name, extkit.AllSuffix) {
+			continue // what only API rules check isn't public; the consent page shows the person theirs
+		}
 		scopes = append(scopes, sc.Name)
 	}
 	m := map[string]any{
@@ -373,7 +377,7 @@ func (s *Server) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, 
 		d.Notice = s.wrongAccountNotice(ar, user)
 		return s.signInPage(e, d, nil, "", "")
 	}
-	scopes, err := s.resolveScopes(ar.scope, user.Collection())
+	scopes, err := s.resolveScopes(ar.scope, user)
 	if err != nil {
 		if ar.device != nil {
 			d.Page, d.Error = PageDone, err.Error()
@@ -387,6 +391,13 @@ func (s *Server) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, 
 	}
 	d.Page, d.Email, d.Scopes, d.FullAccess = PageConsent, accountName(user), scopes, len(scopes) == 0
 	d.ScopeChoices = s.scopeChoices(e.Request.Context(), scopes, user)
+	if s.lacks(ar.scope, user, scopes) {
+		if len(d.ScopeChoices) == 0 {
+			d.Notice = "You're signed in as " + accountName(user) + ", which can't do what " + ar.client.Name + " asks for. Sign in as someone who can."
+			return s.signInPage(e, d, nil, "", "")
+		}
+		d.FullAccess = false
+	}
 	if d.Error != "" && e.Request.PostFormValue("access") == "limited" {
 		// keep what the user ticked when the form comes back with an error
 		d.FullAccess = false
@@ -402,13 +413,19 @@ func (s *Server) decide(e *core.RequestEvent, ar *authRequest, d PageData, user 
 	if allow && !ar.accepts(user) {
 		return s.consentPage(e, ar, d, user) // back to the sign-in form for the account the client needs
 	}
-	requested, err := s.resolveScopes(ar.scope, user.Collection())
+	requested, err := s.resolveScopes(ar.scope, user)
 	if err != nil {
 		return s.consentPage(e, ar, d, user)
 	}
 	scopes := requested
 	if allow {
-		if scopes, err = chosenScopes(e, requested, s.scopeChoices(e.Request.Context(), requested, user)); err != nil {
+		choices := s.scopeChoices(e.Request.Context(), requested, user)
+		if (e.Request.PostFormValue("access") == "" || len(choices) == 0) && s.lacks(ar.scope, user, requested) {
+			err = errors.New("Choose what the app may do.")
+		} else {
+			scopes, err = chosenScopes(e, requested, choices)
+		}
+		if err != nil {
 			d.Error = err.Error()
 			return s.consentPage(e, ar, d, user)
 		}

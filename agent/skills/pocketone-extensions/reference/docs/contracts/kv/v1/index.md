@@ -68,7 +68,6 @@ the old store aren't copied.
 | Extension | |
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | requires |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | requires |
 | [billing](https://pocketone.dev/docs/extensions/billing) | requires |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | requires |
@@ -79,6 +78,7 @@ the old store aren't copied.
 | [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | requires |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | requires |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | requires |
 | [ses](https://pocketone.dev/docs/extensions/ses) | requires |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | requires |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | requires |

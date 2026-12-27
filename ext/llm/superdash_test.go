@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
+	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/superdash/superdashtest"
 )
@@ -25,7 +25,7 @@ const dashKey = "hush-hush-key"
 // dash is an app with Superdash and ext/llm, without a provider.
 func dash(t *testing.T) (s *superdashtest.Site, super func(*http.Request)) {
 	t.Helper()
-	s = superdashtest.New(t, nil, kv.New(), access.New(), settings.New(), llm.New())
+	s = superdashtest.New(t, nil, kv.New(), scopes.New(), settings.New(), llm.New())
 	return s, s.SignedIn(devusers.SuperuserEmail)
 }
 

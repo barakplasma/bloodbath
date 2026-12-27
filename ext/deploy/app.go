@@ -9,6 +9,7 @@ import (
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	deployv1 "pocketone.dev/ext/contracts/deploy/v1"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 	"slices"
@@ -100,6 +101,13 @@ func Register(app core.App, cfg Config) (*API, error) {
 		Files:   func() fsv1.Files { return fsv1.Contract.Must(app) },
 		Logger:  slog.New(slogHandler{app}),
 	})
+	for _, s := range []scopesv1.Scope{
+		{Name: ScopeDeploy, Description: "Deploy code (hooks, migrations, public files, packages) and read files"},
+		{Name: ScopeRead, Description: "Read deployed files"},
+	} {
+		s.Label, s.Paths, s.Collections = "Deploys", []string{cfg.Prefix + "/"}, []string{core.CollectionNameSuperusers}
+		scopesv1.Declare(app, Name, s)
+	}
 	// deploy/v1: the contracts' seal mounts its routes under /api/_c/deploy/v1/ (a multisite host provides its own)
 	deployv1.Contract.ProvideDefault(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var auth requestAuth
@@ -118,12 +126,6 @@ func Register(app core.App, cfg Config) (*API, error) {
 		}
 		if cfg.StoreDir == "" {
 			cfg.StoreDir = filepath.Join(extkit.CacheRoot(e.App), Name)
-		}
-		if t, ok := apitokensv1.Contract.Of(e.App); ok {
-			t.RegisterScope(apitokensv1.Scope{Name: ScopeDeploy, Title: "Deploys", Description: "Deploy code (hooks, migrations, public files, packages) and read files",
-				Paths: []string{cfg.Prefix + "/"}, Collections: []string{core.CollectionNameSuperusers}})
-			t.RegisterScope(apitokensv1.Scope{Name: ScopeRead, Title: "Deploys", Description: "Read deployed files",
-				Paths: []string{cfg.Prefix + "/"}, Collections: []string{core.CollectionNameSuperusers}})
 		}
 		return nil
 	})

@@ -2,6 +2,7 @@ package apitokens
 
 import (
 	"bytes"
+	"cmp"
 	"net/http"
 	"strings"
 	"testing"
@@ -10,6 +11,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
 )
 
 func newApp(t *testing.T, cfg Config) (*tests.TestApp, *Tokens) {
@@ -27,11 +32,14 @@ func newApp(t *testing.T, cfg Config) (*tests.TestApp, *Tokens) {
 	if err := EnsureSchema(app); err != nil { // the test app is already bootstrapped
 		t.Fatal(err)
 	}
-	tk.RegisterScope(Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/deploytest/"}})
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New()}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	declare(t, app, scopesv1.Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/deploytest/"}})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/deploytest/ping", func(e *core.RequestEvent) error {
 			return e.String(http.StatusOK, "pong "+e.Auth.Email())
-		}).Bind(apis.RequireSuperuserAuth(), RequireScope("deploy"))
+		}).Bind(apis.RequireSuperuserAuth(), scopes.Require("deploy"))
 		se.Router.GET("/api/_c/remote/v1", func(e *core.RequestEvent) error {
 			if e.Auth == nil {
 				return e.String(http.StatusOK, "anon")
@@ -41,6 +49,20 @@ func newApp(t *testing.T, cfg Config) (*tests.TestApp, *Tokens) {
 		return se.Next()
 	})
 	return app, tk
+}
+
+// declare is the app declaring scopes, which every account holds unless it says who.
+func declare(t testing.TB, app core.App, list ...scopesv1.Scope) {
+	t.Helper()
+	for _, s := range list {
+		s.Label = cmp.Or(s.Label, s.Name)
+		if s.For == nil && s.Collections == nil {
+			s.For = []string{scopesv1.EveryCollection}
+		}
+		if err := scopesv1.DeclareApp(app, s.Name, s); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func superuser(t *testing.T, app core.App) *core.Record {

@@ -2697,7 +2697,7 @@ From [API Tokens](/docs/extensions/api-tokens).
 
 ### pocketone token scopes
 
-Lists the scopes extensions registered
+Lists the scopes a token can be limited to
 
 ```
 pocketone token scopes

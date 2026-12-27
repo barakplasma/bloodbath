@@ -24,19 +24,13 @@ In your own Go build, register it before the app starts:
 
 ```go
 app := pocketbase.New()
-extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), apitokens.New(apitokens.Config{})}, nil, nil)
 clicmdv1.Mount(app, app.RootCmd) // the token command
 app.Start()
 ```
 
 The page in the dashboard needs [Settings](../settings/README.md). Without it, use the token API and the `token`
 command.
-
-To use `$apiTokens` in `pb_hooks`, bind it in jsvm's `OnInit` (the stock binary does):
-
-```go
-jsvm.MustRegister(app, jsvm.Config{OnInit: func(rt js.Runtime) { tokens.BindJS(app, rt) }})
-```
 
 The module is `pocketone.dev/ext/api-tokens`.
 
@@ -52,7 +46,7 @@ A Go build can narrow both (see [Go config](#go-config)).
 
 A token without scopes has its owner's full rights. A token with scopes works only on the requests its scopes cover,
 plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Extensions, contracts and your own
-`pb_hooks` register the scopes. In `pocketone` they are:
+code [declare the scopes](../scopes/README.md). A token can have only those its owner holds. In `pocketone` they are:
 
 | Scope | From | Allows | Who can hold it |
 |---|---|---|---|
@@ -67,61 +61,50 @@ contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 
 ### Your own scopes
 
-Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings > Extensions > API tokens** and on
-[the OAuth server](../oauth-server/README.md)'s consent page:
+Declare a scope with [`$scopes.declare`](../scopes/README.md#declare-scopes), at the top level of a `pb_hooks` file. It then shows up in **Settings >
+Extensions > API tokens** and on [the OAuth server](../oauth-server/README.md)'s consent page, for the accounts that hold it:
 
 ```js
 // pb_hooks/scopes.pb.js
-$apiTokens.registerScope({
-  name: 'notes:read',                        // lower-case letters, digits, ":" and "_"
-  title: 'Notes',                            // its name in the token screen (default: the scope's name)
-  description: 'Read notes',                 // shown in the token screen and on the consent page
-  paths: ['/api/collections/notes/records'], // URL prefixes where a token holding it works
-  methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
-})
-$apiTokens.registerScope({ name: 'notes:write', description: 'Change notes', paths: ['/api/collections/notes/records'] })
+$scopes.declare({
+  'notes:read': {                              // lower-case letters, digits, ":" and "_"
+    label: 'Read notes',                       // shown in the token screen and on the consent page
+    for: ['users'],                            // who holds it; without this, whoever a superuser gives it to
+    paths: ['/api/collections/notes/records'], // URL prefixes where a token limited to it works
+    methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
+  },
+}, { group: 'Notes' })
 ```
 
-- `collections: ['users']` limits which accounts may hold the scope. When another account signs in through OAuth, the consent page leaves the scope out.
-- Registering a name again merges its paths, methods and collections, so reloading hooks is safe.
-- Two names whose headers would be the same (`notes:write` and `notes_write`) can't both be registered.
+An account can make a token only with scopes it holds. If it loses one later, the token loses it too.
 
-Check a scope on your own route:
+**On the records API**, a scope needs no `paths` when the collection's API rules ask for it: `@request.auth.scopes ?= "notes:write"`. A token limited to it
+works on the requests whose rule names it, and the rule still decides, with the token's scopes and no others. `expand` follows each other collection's view
+rule: one that asks for no scope, such as `owner = @request.auth.id`, lets it in.
+
+**On a route of your own**, give the scope the route's path, and check it:
 
 ```js
-routerAdd('POST', '/api/notes/archive', (e) => { /* ... */ }, $apis.requireAuth(), $apiTokens.requireScope('notes:write'))
+routerAdd('POST', '/api/notes/archive', (e) => { /* ... */ }, $scopes.require('notes:write'))
 ```
 
-`$apiTokens.requireScope` refuses a signed-out request, and a token that doesn't hold the scope. Inside a handler,
-`$apiTokens.hasScope(e, 'notes:write')` tells you the same.
+`$scopes.can(e.auth, 'notes:write')` tells you the same inside a handler. Both are true only when the account holds the scope and the
+token has it.
 
-Check a scope in a collection API rule. Every signed-in request carries `X-Token-Scope-<Name>: 1` for each scope it
-holds, and rules read it as `@request.headers.x_token_scope_<name>` (`:` becomes `_`):
-
-```
-@request.auth.id = owner && @request.headers.x_token_scope_notes_write = "1"
-```
-
-- A PocketBase auth token or an unscoped API token holds every registered scope (except ones its collection can't
-  hold).
-- A scoped token holds only its own scopes. A signed-out request holds none.
-- Headers a client sends with that prefix are always dropped, so they can't be forged.
-
-`$apiTokens.ruleField('notes:write')` returns the rule field for a name, and `$apiTokens.scopes()` lists every registered
-scope with its header and rule field.
+- **`/api/batch` and realtime** take a token only when one of its scopes has their path.
+- **In a page**, `ctx.pb()` is as limited as the request, and `authStore.token` works only there.
+- **An extension's scope such as `billing@all`** is the token scope without the ending, `billing`. Whose data it reaches comes from the
+  account.
 
 ### Scopes with values
 
-A scope can let a token hold it for some values only, such as some record ids. The token's scope list then says
-`name=value`, once per value (`notes=abc123`, `notes=def456`). The bare name still means every value. Declare the
-values when you register the scope:
+A token can hold a scope for some values only, such as some record ids. The token's scope list then says
+`name=value`, once per value (`notes=abc123`, `notes=def456`). The bare name still means every value. Say what a value is when you
+declare the scope:
 
 ```js
-$apiTokens.registerScope({
-  name: 'notes',
-  description: 'Your notes',
-  paths: ['/api/notes/'],
-  values: { description: 'a note id' }, // shown in the token screen
+$scopes.declare({
+  notes: { label: 'Your notes', for: ['users'], paths: ['/api/notes/'], values: 'a note id' }, // values is shown in the token screen
 })
 ```
 
@@ -130,18 +113,17 @@ route checks the value:
 
 ```js
 routerAdd('GET', '/api/notes/{id}', (e) => {
-  if (!$apiTokens.hasScope(e, 'notes', e.request.pathValue('id'))) throw new ForbiddenError('Not this note.')
+  if (!$scopes.can(e.auth, 'notes', e.request.pathValue('id'))) throw new ForbiddenError('Not this note.')
   // ...
-}, $apis.requireAuth())
+}, $scopes.require('notes'))
 ```
 
-- `$apiTokens.hasScope(e, name, value)` is true for the bare scope, for `name=value`, and for a PocketBase auth token or
-  an unscoped token. Without a value it's true when the request holds the scope for any value.
-- `$apiTokens.scopeValues(e, name)` returns `{ all: true }` for every value, or `{ all: false, values: [...] }`.
-- The scope's header carries the values instead of `1` (`X-Token-Scope-Notes: abc123,def456`), so a rule's `= "1"` still
-  means every value.
-- A value is 1–200 letters, digits and `. _ : @ / + -`. A scope registered without `values` refuses `name=value`.
-- In Go, `Values: &apitokens.ScopeValues{Description: "...", Check: func(owner, value) error}` adds a check when a token
+- `$scopes.can(auth, name, value)` is true when the request is for every value of the scope, or for this one. Without a value, it's true only
+  for every value, and `@request.auth.scopes` has the scope only then too.
+- `$scopes.values(auth, name)` returns `{ all: true }` for every value, or `{ all: false, values: [...] }`.
+- `$scopes.require(name)` lets a token with any value through.
+- A value is 1–200 letters, digits and `. _ : @ / + -`. A scope without `values` refuses `name=value`.
+- In Go, `Values: &scopesv1.Values{Description: "...", Check: func(owner, value) error}` adds a check when a token
   is created (for example, that the owner owns that record).
 
 ## Use
@@ -211,61 +193,51 @@ curl -H "Authorization: Bearer pbt_…" https://myapp.example.com/api/collection
 | [Settings](../settings/README.md) | **Settings > Extensions > API tokens** lists, makes and revokes tokens. |
 | [OAuth Server](../oauth-server/README.md) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Extensions > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](../mcp/README.md) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
-| [Deploy](../deploy/README.md) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
+| [Scopes](../scopes/README.md) | Has the scopes a token can be limited to, and says which ones its owner holds. |
+| [Deploy](../deploy/README.md) | Declares `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](../remotes/README.md) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
 | [Multisite](../multisite/README.md) | It's a standard member, so every instance gets its own tokens, routes and screen; reconfigure it on the host's set with `set.APITokens = apitokens.New(apitokens.Config{...})`. With Pocker, per instance, `extensions: {api-tokens: {enabled: false}}` turns it off and `collections: [...]` picks who may own tokens. |
 
 ### Building on Tokens
 
-**Register a scope from Go.** Extensions register their scopes on the app, usually on bootstrap, and guard their routes:
+**Declare a scope from Go.** An extension calls `scopesv1.Declare` in `Register`, and an app `scopesv1.DeclareApp`
+([scopes/v1](../contracts/scopes/v1/README.md#declare-an-extensions-scopes)):
 
 ```go
-tk := tokens.For(app)
-tk.MustRegisterScope(tokens.Scope{
-    Name:        "notes:write",
-    Description: "Change notes",
-    Paths:       []string{"/api/collections/notes/records"},
-    Methods:     []string{"POST", "PATCH", "DELETE"}, // optional
-    Collections: []string{"users"},                   // optional: who may hold it
+scopesv1.DeclareApp(app, "main", scopesv1.Scope{
+    Name:    "notes:write",
+    Label:   "Change notes",
+    For:     []string{"users"},                           // optional: who holds it from the start
+    Paths:   []string{"/api/collections/notes/records"},
+    Methods: []string{"POST", "PATCH", "DELETE"},         // optional
 })
-se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireScope("notes:write"))
+se.Router.POST("/api/notes/archive", h).Bind(scopes.Require("notes:write"))
 ```
 
-- **Guards.** A Go scope can add `Match func(*core.RequestEvent) bool`: a token with the scope also works on any
+- **Guards.** `Match func(*core.RequestEvent) bool`: a token with the scope also works on any
   request it returns true for. It runs before the owner is loaded, so it may look only at the request.
-- **Shared scopes.** Registering a name again merges its paths, methods, guards and collections, so several extensions
-  can share one scope.
-- **Scope values.** `Values: &tokens.ScopeValues{Description, Check}` lets a token hold a scope for some values only
-  (`notes=abc123`). `Check(owner, value)` runs when a token is created; an error refuses it. Routes check the value
-  with `tokens.HasScopeFor(e, "notes", id)`, or list them with `tokens.ValuesFor(e, "notes")` (`all` is true for every
-  value). Through the contract: `grant.HasScopeFor`, `grant.ScopeValues`, and `granttypesv1.SplitScope` /
-  `JoinScope` for the `name=value` form.
 - **Read the token on a request.** `tokens.FromRequest(e)` returns the token a request used (nil for a PocketBase
-  auth token), with its `Owner`, `Scopes` and `Audience`. `tokens.HasScope(e, "x")` is true for PocketBase auth
-  tokens and unscoped API tokens.
+  auth token), with its `Owner`, `Scopes` and `Audience`. Whether the request may use a scope is for
+  `scopesv1.Can(app, e.Auth, "x")`.
 - **Without importing this package.** Other extensions use the [api-tokens/v1](../contracts/api-tokens/v1/tokens.go)
-  contract instead: `tokensv1.Contract.Of(app)` registers scopes (`RegisterScope`), lists them and checks `Reaches`;
+  contract instead: `tokensv1.Contract.Of(app)` verifies tokens and checks `Reaches`;
   `tokensv1.FromRequest(e)` is the request's token (its `Grant`: owner, scopes, audience, client id);
-  `tokensv1.WithScopes` limits in-process requests. Deploy and MCP work this way. The `X-Token-Scope-*` headers work
-  for rules and JS.
+  `tokensv1.WithScopes` limits in-process requests. Deploy and MCP work this way.
 - **Audience.** A token created with `CreateOptions.Audience` (the OAuth server sets it, through api-tokens.issue/v1, from the RFC 8707 `resource`
   parameter) only works under that URL's path, plus remote/v1's whoami (`/api/_c/remote/v1`); elsewhere it gets `403`. When the audience has
   a path (like `https://host/mcp`), the token works there whatever its scopes: the scopes limit what that endpoint
   does on the token's behalf (MCP passes them on with `WithScopes`), not the endpoint itself.
 - **Limit in-process requests.** `tokens.WithScopes(ctx, scopes)` returns a context whose requests are checked like a
   token limited to `scopes`, whatever credential they carry: `403` where the scopes don't reach, and only those
-  scopes in the `X-Token-Scope-*` headers and `HasScope`. Requests made inside them with the same context inherit
+  scopes in `@request.auth.scopes` and `scopesv1.Can`. Requests made inside them with the same context inherit
   the limit, and a nested `WithScopes` only narrows it. No client value can set it. `tokens.ScopesFromContext(ctx)`
   reads it. `Reaches(scopes, method, pattern)` says whether scopes could cover a route pattern (`{name}` segments
   match anything; a `Match` guard is asked about the method on the pattern, with no query, body or headers), and `Scope.Infrastructure()` whether a scope only reaches contract APIs (`/api/_c/`).
 
 **Go API.** `tokens.For(app)` returns the service: `Create(owner, CreateOptions{Name, Scopes, Expires, ClientId,
 Audience})` returns the secret and record; also `Verify(secret)`, `List(owner)`, `Get(id)`, `Revoke(id)`,
-`RevokeAll(owner)`, `DeleteExpired()`, `RegisterScope`, `MustRegisterScope`, `Scopes()`, `Collections()` and
-`AllowedCollection(c)`. `tokens.BindJS(vm, app)` adds `$apiTokens`; the extkit extension (`tokens.New`) also binds it.
-
-**JS.** `$apiTokens.registerScope({name, description, paths, methods, collections})`, `$apiTokens.requireScope(name)`,
-`$apiTokens.hasScope(e, name)`, `$apiTokens.ruleField(name)` and `$apiTokens.scopes()`.
+`RevokeAll(owner)`, `DeleteExpired()`, `Collections()` and
+`AllowedCollection(c)`.
 
 ### REST API (api-tokens/v1)
 
@@ -314,8 +286,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/api-tokens"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/settings"
 )
 
@@ -323,14 +298,16 @@ func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
-	tk := apitokens.MustRegister(app, apitokens.Config{
+	apitokens.MustRegister(app, apitokens.Config{
 		Collections: []string{"_superusers", "users"}, // who may own tokens
 	})
-	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
-	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
-	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	// a scope of the app's own, which every account in users holds: a token limited to it only works under /api/hello
+	err := scopesv1.DeclareApp(app, "main", scopesv1.Scope{Name: "hello", Label: "Say hello", For: []string{"users"}, Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	if err != nil {
+		log.Fatal(err)
+	}
 	// Setup closes registration, so it comes last.
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), scopes.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	clicmdv1.Mount(app, app.RootCmd) // the token command; the standard set does this for pocketone
@@ -338,7 +315,7 @@ func main() {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/hello", func(e *core.RequestEvent) error {
 			return e.JSON(http.StatusOK, map[string]any{"hello": e.Auth.Email()})
-		}).Bind(apis.RequireAuth(), apitokens.RequireScope("hello"))
+		}).Bind(apis.RequireAuth(), scopes.Require("hello"))
 		return se.Next()
 	})
 

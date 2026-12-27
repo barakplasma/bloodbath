@@ -260,6 +260,7 @@ declare namespace contracts.llm.search.v1 {
   interface Searchtypesv1Viewer {
     collection: string;
     id: string;
+    scopes: Array<string>;
   }
 }
 

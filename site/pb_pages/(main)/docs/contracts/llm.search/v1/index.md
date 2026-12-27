@@ -765,6 +765,16 @@ func OnUpload(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
 
 OnUpload binds fn to upload calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
+<a id="go-viewerof"></a>
+
+#### ViewerOf
+
+```go
+func ViewerOf(auth *core.Record) *searchtypesv1.Viewer
+```
+
+ViewerOf is a request's signed-in account (nil for a guest) as a search's viewer, with what the request is limited to.
+
 ### Types
 
 <a id="go-addinput"></a>

@@ -8,7 +8,6 @@
 
 # Standard extensions
 
-- [Access](/docs/extensions/access)
 - [Amazon SES](/docs/extensions/ses)
 - [API Tokens](/docs/extensions/api-tokens)
 - [API URL](/docs/extensions/api-url)
@@ -36,6 +35,7 @@
 - [robots.txt](/docs/extensions/robots-txt)
 - [S3 Fallback](/docs/extensions/s3-fallback)
 - [S3 Redirect](/docs/extensions/s3redirect)
+- [Scopes](/docs/extensions/scopes)
 - [Settings](/docs/extensions/settings)
 - [sitemap.xml](/docs/extensions/sitemap-xml)
 - [Templates](/docs/extensions/templates)

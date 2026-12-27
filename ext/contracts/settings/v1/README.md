@@ -61,7 +61,6 @@ extension's settings). `Copy` is a value to show with a copy button. List return
 | Extension | |
 |---|---|
 | [settings](../../../../ext/settings/README.md) | provides (default) |
-| [access](../../../../ext/access/README.md) | works with |
 | [api-url](../../../../ext/api-url/README.md) | works with |
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
@@ -72,6 +71,7 @@ extension's settings). `Copy` is a value to show with a copy button. List return
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |
 | [robots-txt](../../../../ext/robots-txt/README.md) | works with |
+| [scopes](../../../../ext/scopes/README.md) | works with |
 | [ses](../../../../ext/ses/README.md) | works with |
 | [sitemap-xml](../../../../ext/sitemap-xml/README.md) | works with |
 | [stripe](../../../../ext/stripe/README.md) | works with |

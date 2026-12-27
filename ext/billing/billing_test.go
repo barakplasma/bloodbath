@@ -6,7 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"pocketone.dev/ext/access"
+	"pocketone.dev/ext/scopes"
 	"strings"
 	"sync"
 	"testing"
@@ -164,7 +164,7 @@ func setup(t *testing.T, procs ...*fakeProc) *env {
 	if len(procs) == 0 {
 		procs = []*fakeProc{newFake("fake")}
 	}
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	users, err := app.FindCollectionByNameOrId("users")
@@ -647,7 +647,7 @@ func TestAPIURL(t *testing.T) {
 	}
 	t.Cleanup(app.Cleanup)
 	app.Settings().Meta.AppURL = "https://site.test"
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), apiurl.New(), fakeExt{[]*fakeProc{newFake("fake")}}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), apiurl.New(), fakeExt{[]*fakeProc{newFake("fake")}}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	webhook := func(base string) {

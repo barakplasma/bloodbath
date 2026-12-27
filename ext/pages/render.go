@@ -220,6 +220,14 @@ func pageContentType(route *Route) string {
 	return mime.TypeByExtension(ext)
 }
 
+// folder is the site's folder in pb_pages, "" for the app's own.
+func (p *Pages) folder() string {
+	if p.parent == nil {
+		return ""
+	}
+	return filepath.Base(p.dir)
+}
+
 // cacheName is the global a VM keeps its cache of this site in.
 func (p *Pages) cacheName() string {
 	if p.parent == nil {
@@ -239,6 +247,7 @@ func (r *request) vmCache() (js.Object, *vmState, error) {
 			return o, st, nil
 		}
 	}
+	js.Reloaded(r.p.app, r.p.folder())
 	call, err := r.rt.Eval(callSource, "ext/pages/call.js")
 	if err != nil {
 		return nil, nil, err
@@ -396,7 +405,7 @@ func (r *request) template(file string) (js.Value, error) {
 	for k, v := range c.frontMatter {
 		r.meta[k] = v
 	}
-	return r.program(key, file, c.src)
+	return r.program(key, path.Join(r.p.folder(), file), c.src)
 }
 
 // enter counts one level of template nesting, refusing past maxIncludeDepth; leave undoes it.
@@ -535,7 +544,7 @@ func (r *request) module(file string) (js.Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		if fn, err = r.program(key, file, c.src); err != nil {
+		if fn, err = r.program(key, path.Join(r.p.folder(), file), c.src); err != nil {
 			return nil, err
 		}
 	}

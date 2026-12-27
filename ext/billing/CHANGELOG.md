@@ -10,6 +10,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md).
 - Overview lists the steps to set up billing, then what needs attention. A SKU and its prices are added in one form, **Grant a SKU** takes an email, and Events has a search and an **Errors** view.
+- A row in [Scopes](../scopes/README.md) can let people manage anyone's subscriptions, refund payments, or give and take away purchases.
 
 ### Changed
 
@@ -49,7 +50,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   collection manage their own items (checkout, portal, cancel, plan, entitlements); acting on someone else's needs
   `billing@all`. Refunds need `billing:refunds`; grant, revoke, sync, reconcile, check and processors need
   `billing:admin`. Superusers hold all of it. Give a role refunds with a row such as
-  `users where role = 'billing_admin' => billing:refunds` ([Access](../access/README.md)).
+  `users where role = 'billing_admin' => billing:refunds` ([Access](../scopes/README.md)).
 
 
 - Products are **SKUs** (Billing → SKUs). Each processor keeps its own prices for them, where a SKU can have several:

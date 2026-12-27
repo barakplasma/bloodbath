@@ -10,6 +10,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `oauth` command.
 
+### Added
+
+- The consent page lists the [scopes](../scopes/README.md) the person holds, so they can limit a client to some.
+
 ### Changed
 
 - Device sign-ins are limited to 30 new codes per client IP in 10 minutes and 1,000 unexpired codes in total, client
@@ -20,6 +24,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Fixed
 
 - Sign-in page: pressing Enter signs you in. In an app with several kinds of accounts it switched to the first tab and cleared the form.
+- Consent page: ticking a scope selects **Only these**. It left **Full access** selected.
 
 ## 0.1.0 (2026-12-24)
 

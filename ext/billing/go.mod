@@ -4,7 +4,7 @@ go 1.27
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/config => ../config
 
@@ -31,13 +31,13 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 require (
 	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )

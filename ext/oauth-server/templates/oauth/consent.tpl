@@ -8,7 +8,7 @@
 {{if .ScopeChoices}}<ul class="scopes choose">
 <li><label><input type="radio" name="access" value="full"{{if .FullAccess}} checked{{end}}><span><b>Full access</b><span>Everything this account can do.</span></span></label></li>
 <li><label><input type="radio" name="access" value="limited"{{if not .FullAccess}} checked{{end}}><span><b>Only these</b><span>Tick what {{.ClientName}} may do:</span></span></label>
-<ul>{{range .ScopeChoices}}<li><label><input type="checkbox" name="grant" value="{{.Name}}"{{if .Checked}} checked{{end}}><span><b>{{.Name}}</b><span>{{.Description}}</span></span></label></li>{{end}}</ul></li>
+<ul onchange="this.parentNode.querySelector('[name=access]').checked = true">{{range .ScopeChoices}}<li><label><input type="checkbox" name="grant" value="{{.Name}}"{{if .Checked}} checked{{end}}><span><b>{{.Name}}</b><span>{{.Description}}</span></span></label></li>{{end}}</ul></li>
 </ul>
 {{else if .FullAccess}}<ul class="scopes"><li><b>Full access</b><span>Everything this account can do.</span></li></ul>
 {{else}}<ul class="scopes">{{range .Scopes}}<li><b>{{.Name}}</b><span>{{.Description}}</span></li>{{end}}</ul>{{end}}

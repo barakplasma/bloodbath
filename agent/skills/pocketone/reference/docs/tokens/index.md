@@ -57,22 +57,24 @@ For CI that runs `pocketone` against your app, put the token in `P1_TOKEN` inste
 
 ## From pb_hooks
 
-Add your own scopes, and they show up in the dashboard and on the consent page:
+Declare your own scopes, and they show up in the dashboard and on the consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
-$apiTokens.registerScope({ name: 'notes:read', title: 'Notes', description: 'Read notes',
-  paths: ['/api/collections/notes/records'], methods: ['GET'] })
+$scopes.declare({
+  'notes:read': { label: 'Read notes', for: ['users'], paths: ['/api/notes/'], methods: ['GET'] },
+}, { group: 'Notes' })
 
-routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ },
-  $apis.requireAuth(), $apiTokens.requireScope('notes:read'))
+routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ }, $scopes.require('notes:read'))
 ```
 
-A collection rule can check a scope too: `@request.headers.x_token_scope_notes_read = "1"`.
+`for` says whose accounts hold it. Leave it out for a scope that a superuser gives to people.
 
-A scope can also limit a token to some records. Register it with `values: { description: 'a note id' }`, and a token can
+A collection's API rule can check a scope too: `@request.auth.scopes ?= "notes:read"`. Then the token works on that collection without `paths`.
+
+A scope can also limit a token to some records. Declare it with `values: 'a note id'`, and a token can
 hold `notes=abc123` instead of all of `notes`. Your route checks the record with
-`$apiTokens.hasScope(e, 'notes', id)`. In the dashboard, a scope that takes values has a box for them once you choose it; leave it
+`$scopes.can(e.auth, 'notes', id)`. In the dashboard, a scope that takes values has a box for them once you choose it; leave it
 empty for every value.
 
 ## What a token can do
@@ -80,7 +82,7 @@ empty for every value.
 - **No scopes:** everything its owner can do.
 - **With scopes:** only the requests its scopes cover. Anything else gets `403`.
 - **Which scopes:** the ones features add (`deploy`, and one for each admin feature, often with a `:read`
-  version, such as `litestream` and `litestream:read`), plus your own. Some, like `deploy`, only superusers can hold. The
+  version, such as `litestream` and `litestream:read`), and [your own](https://pocketone.dev/docs/extensions/scopes). A token can have only scopes that its owner holds. Some, like `deploy`, are for superusers alone. The
   [CLI reference](https://pocketone.dev/docs/reference/cli) and [MCP reference](https://pocketone.dev/docs/reference/mcp) name the scope each operation needs.
 - **Expiry:** never, unless you set one. Tokens from a [sign-in](https://pocketone.dev/docs/oauth) last 30 days, and the client renews
   them; AI agents' tokens never expire. Expired tokens are deleted once a day.

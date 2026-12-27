@@ -108,8 +108,6 @@ type sender struct{ name string }
 func (s sender) Verify(context.Context, string) (granttypesv1.Grant, error) {
 	return granttypesv1.Grant{}, nil
 }
-func (s sender) RegisterScope(apitokensv1.Scope) error { return nil }
-func (s sender) Scopes() []apitokensv1.Scope           { return nil }
 func (s sender) Reaches([]string, string, string) bool { return true }
 
 func mailExt(name string, isDefault bool) *ext {

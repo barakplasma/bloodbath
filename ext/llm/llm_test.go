@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
+	"pocketone.dev/ext/scopes"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
@@ -118,7 +118,7 @@ func setup(t *testing.T) (core.App, *fakeCloud) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), llm.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app, withFakeCloud(t, app)

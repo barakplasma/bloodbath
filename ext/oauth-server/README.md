@@ -87,13 +87,14 @@ provider callback URL stay stable.
 
 ### Scopes
 
-A client may ask for any scope registered with [API tokens](../api-tokens/README.md#scopes), including your own from
-`$apiTokens.registerScope`. `offline_access` is accepted (refresh tokens are always issued).
+A client may ask for any of the app's [scopes](../scopes/README.md), including your own from
+`$scopes.declare`. `offline_access` is accepted (refresh tokens are always issued).
 
 The consent page lets the user decide: **Full access** (no scopes: the account's full rights) or **Only these**, with a
 box for each scope. The scopes the client asked for start ticked; the others the account may hold are there to tick,
 except ones that only reach contract APIs under `/api/_c/` (like `deploy`), which appear only when asked for. With no scopes
-asked, **Full access** starts selected. The token gets exactly what was ticked, and the token response's `scope` says
+asked, **Full access** starts selected. Scopes the account doesn't hold aren't shown. When a client asks for nothing but
+those, neither choice starts selected, and with no other scopes to choose from, the page asks for another account. The token gets exactly what was ticked, and the token response's `scope` says
 which.
 
 ### Your own sign-in pages
@@ -184,6 +185,7 @@ Redirect URIs must be `https`, `http` on a loopback address, or an app's custom 
 | Extension | How they fit |
 |---|---|
 | [API Tokens](../api-tokens/README.md) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
+| [Scopes](../scopes/README.md) | Has the scopes. People can limit a client to some of the ones they hold. |
 | [Remotes](../remotes/README.md) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
 | [MCP](../mcp/README.md) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
 | [Deploy](../deploy/README.md) | `pocketone login` gives the deploy commands a token for the account that signed in. |
@@ -212,7 +214,7 @@ deploy token can't drive MCP. Refreshed tokens keep it.
   `EnableDynamicRegistration()` turns on `POST /api/_c/oauth/v1/register`; `SetAccessTTL("/mcp", 0)` sets the lifetime of
   tokens bound to a resource (0: never expire). `FindClient`, `ListClients`, `AddClient` and `RemoveClient` manage
   clients.
-- **Scopes.** Register a scope with API tokens (Go or `$apiTokens.registerScope`) and clients can ask for it; nothing else
+- **Scopes.** Declare a scope (Go or `$scopes.declare`) and clients can ask for it; nothing else
   is needed.
 - **Render the pages yourself.** `Config.Render(e, page, data)` renders any page (return `handled=false` to fall
   back), with `PageData`. It wins over ejected templates.

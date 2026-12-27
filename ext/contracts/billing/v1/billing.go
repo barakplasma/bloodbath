@@ -8,7 +8,7 @@
 //
 // A wire contract at /api/_c/billing/v1. Checkout and pay are public; the webhook is public and checked by its
 // processor's signature. The rest need a billing scope: an owner's own items with "billing", anyone's with
-// "billing@all"; refunds "billing:refunds", the admin operations "billing:admin". The app's policy (access/v1) says
+// "billing@all"; refunds "billing:refunds", the admin operations "billing:admin". The app's policy (scopes/v1) says
 // who holds them.
 package billingv1
 

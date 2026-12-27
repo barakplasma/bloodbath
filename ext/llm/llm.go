@@ -10,7 +10,7 @@ import (
 	"embed"
 	"io/fs"
 
-	accessv1 "pocketone.dev/ext/contracts/access/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -74,7 +74,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	})
 	settingsv1.Add(app, settingsSection{r: r})
 	// every signed-in account may see its own usage (llm.ledger/v1 remaining and spent); a superuser may switch it off
-	accessv1.AddDefault(app, Name, accessv1.Default{Name: "usage", Who: accessv1.EveryCollection, Grant: []string{"llm:usage"},
+	scopesv1.AddDefault(app, Name, scopesv1.Default{Name: "usage", Who: scopesv1.EveryCollection, Grant: []string{"llm:usage"},
 		Description: "Every signed-in account can see its own LLM usage and what's left of its limits."})
 	// the limits in AI → Limits: the built-in limits middleware, after custom handlers
 	llmc.OnCall(app).Bind(&hook.Handler[*llmc.CallEvent]{Id: llmc.LimitsHandlerID, Priority: llmc.LimitsPriority, Func: r.limitsHandler})

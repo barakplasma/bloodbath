@@ -208,7 +208,7 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
   one with your own, or to add one (`rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has
-  `RegisterScope`, `FromRequest` and `WithScopes`; remote/v1 has its CLI client (`remoteclient`), which deploy's
+  `FromRequest` and `WithScopes`; remote/v1 has its CLI client (`remoteclient`), which deploy's
   commands use.
 
 ## Compiled in, not loaded at run time

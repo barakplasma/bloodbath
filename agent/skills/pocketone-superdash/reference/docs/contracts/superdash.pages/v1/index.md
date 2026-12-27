@@ -57,7 +57,6 @@ export default {
 
 | Extension | |
 |---|---|
-| [access](https://pocketone.dev/docs/extensions/access) | provides |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | provides |
 | [billing](https://pocketone.dev/docs/extensions/billing) | provides |
@@ -72,6 +71,7 @@ export default {
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | provides |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | provides |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | provides |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | provides |
 | [ses](https://pocketone.dev/docs/extensions/ses) | provides |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | provides |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | provides |

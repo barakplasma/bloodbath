@@ -102,6 +102,11 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 		b, err := json.Marshal(f)
 		return string(b), err
 	}})
+	// viewer(record): who a search is for, with what the record's request is limited to
+	_ = n.Set("viewer", func(rec *core.Record) (string, error) {
+		b, err := json.Marshal(searchv1.ViewerOf(rec))
+		return string(b), err
+	})
 	// subject(e): whom a request's calls are for ($llm.for(e)); sets the guest cookie when the request has none
 	// background is what $llm.context() returns when nothing is bound, like an unbound app's Context()
 	_ = n.Set("background", context.Background())
@@ -212,7 +217,7 @@ var jsPrelude = `(() => {
     if (e == null || Array.isArray(e) || typeof e !== "object") return e;
     if (!("viewer" in e)) return e;
     const v = e.viewer;
-    const viewer = v == null ? {} : typeof v.collection === "function" ? { collection: v.collection().name, id: v.id } : v;
+    const viewer = v == null ? {} : typeof v.collection === "function" ? J(n.viewer(v)) : v;
     return { ...e, viewer };
   };
   const text = (o) => {

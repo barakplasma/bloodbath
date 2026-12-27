@@ -61,6 +61,7 @@ no runtime overhead.
 | **[Litestream](ext/litestream/README.md)** | Point-in-time restore: puts your database back as it was at any second of the last 72 hours, from System → Point-in-time restore or `pocketone litestream restore`. | On; `--litestream=false` turns it off |
 | **[Settings](ext/settings/README.md)** | One API for the settings your extensions keep (Litestream's bucket, Bulk Mail's sender). | On |
 | **[Key-Value Store](ext/kv/README.md)** | Named JSON values for your app's settings and state (`$kv` in page code), with no collection or migration. | On |
+| **[Scopes](ext/scopes/README.md)** | What accounts and API tokens may do: your code declares scopes and checks them (`$scopes` in code, `@request.auth.scopes` in API rules). | On |
 | **[Pages](ext/pages/README.md)** (formerly PocketPages) | Server-rendered pages from a `pb_pages` folder. | On when `pb_pages` exists |
 | **[MCP](ext/mcp/README.md)** | An MCP endpoint at `/mcp` so agents can manage your app and call its tools. | On |
 | **[llms.txt](ext/llms-txt/README.md)** | A generated `/llms.txt` telling AI agents what your app is and how to reach it (MCP adds its section). | On; your own `llms.txt` replaces it |

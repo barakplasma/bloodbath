@@ -76,7 +76,7 @@ require (
 	pocketone.dev/wazero v0.1.3 // indirect
 )
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/settings => ../settings
 

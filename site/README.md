@@ -74,7 +74,7 @@ cd site/sync && go run .
 - Links between extensions and docs point at the site pages; links to source files point at GitHub.
 - The old URLs from before plugins were called extensions (`/docs/plugins/**`, `/docs/writing-a-plugin`) answer 301
   redirects to the new ones, from the hand-written endpoints `pb_pages/(main)/docs/plugins.ts`, `plugins/[name].ts`,
-  `plugins/[name]/[guide].ts` and `writing-a-plugin.ts`.
+  `plugins/[name]/[guide].ts` and `writing-a-plugin.ts`. The Access extension's (`extensions/access`, `contracts/access/v1`, now Scopes) and `reference/javascript/api-tokens` do too.
 - It also writes the extension index (`/docs/extensions`) and the extension part of the docs nav (between the markers in
   `pb_pages/(main)/_private/toc.md`).
 - CI (`.github/workflows/site.yml`) runs `go test .` and `go run . --check`, and fails when a page is out of date.

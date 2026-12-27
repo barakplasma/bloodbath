@@ -6,7 +6,6 @@ require (
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
 	github.com/spf13/cobra v1.10.2
 	gopkg.in/yaml.v3 v3.0.1
-	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000
@@ -34,6 +33,7 @@ require (
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/s3redirect v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000
@@ -122,7 +122,7 @@ require (
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/autotls => ../autotls
 
