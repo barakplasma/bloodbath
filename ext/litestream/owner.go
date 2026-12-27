@@ -28,8 +28,9 @@ var owners = struct {
 //
 // app.Restart replaces the process in place, and the lock from before can outlive that for a moment (seen on macOS, up
 // to 0.1 s, when threads were writing to disk). The process id stays the same across it, so a held lock with this
-// process's own id in the file is that one: wait for it to go.
-func claimOwner(dataDir string) (bool, error) {
+// process's own id in the file is that one: with wait, it waits for that to go. Only the app's start does; anything
+// later has the lock from there, or finds another process with it (one in another container can have the same id).
+func claimOwner(dataDir string, wait bool) (bool, error) {
 	owners.Lock()
 	defer owners.Unlock()
 	if _, ok := owners.m[dataDir]; ok {
@@ -41,7 +42,7 @@ func claimOwner(dataDir string) (bool, error) {
 	}
 	path, pid := filepath.Join(dir, ownerLockName), strconv.Itoa(os.Getpid())
 	release, err := lockFile(path)
-	for start := time.Now(); err == errLocked && time.Since(start) < ownerWait; release, err = lockFile(path) {
+	for start := time.Now(); wait && err == errLocked && time.Since(start) < ownerWait; release, err = lockFile(path) {
 		if holder, _ := os.ReadFile(path); string(holder) != pid {
 			break
 		}
@@ -74,7 +75,7 @@ func releaseOwner(dataDir string) {
 // meanwhile (a CLI command) leaves it to the owner: swapping data.db under a server that has it open would lose
 // what the server writes next.
 func applyIfOwner(dataDir string) (swapped, owner bool, err error) {
-	owner, err = claimOwner(dataDir)
+	owner, err = claimOwner(dataDir, true)
 	if err != nil {
 		// can't tell (no lock support here), or owner without its id in the file: apply, the start is the time for it
 		owner = true

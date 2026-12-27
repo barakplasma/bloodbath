@@ -63,7 +63,7 @@ Says whether the app's mail goes through this provider and whether its reports a
 | | |
 |---|---|
 | REST | `GET /api/_c/mail.feedback/v1/status` |
-| CLI | `pocketone remote mail feedback status` |
+| CLI | `pocketone mail feedback status` |
 | MCP | `mail_feedback_status` |
 | Token scope | `mail_feedback` |
 

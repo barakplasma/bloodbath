@@ -60,7 +60,7 @@ Starts making music. With Wait it returns once the job is done (or failed), its 
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.music/v1/create` |
-| CLI | `pocketone remote llm music create --model <value> --prompt <value> --lyrics <value> --seconds <n> --wait <value> --options <json>` |
+| CLI | `pocketone llm music create --model <value> --prompt <value> --lyrics <value> --seconds <n> --wait <value> --options <json>` |
 | MCP | `llm_music_create` |
 | Token scope | `llm` |
 
@@ -80,7 +80,7 @@ Says how a job is going.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.music/v1/get` |
-| CLI | `pocketone remote llm music get --id <value>` |
+| CLI | `pocketone llm music get --id <value>` |
 | MCP | `llm_music_get` |
 | Token scope | `llm` |
 
@@ -95,7 +95,7 @@ Fetches one of a done job's files.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.music/v1/content` |
-| CLI | `pocketone remote llm music content --id <value> --index <n>` |
+| CLI | `pocketone llm music content --id <value> --index <n>` |
 | MCP | `llm_music_content` |
 | Token scope | `llm` |
 
@@ -111,7 +111,7 @@ Lists the music models of every provider in Settings → AI → Providers.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.music/v1/models` |
-| CLI | `pocketone remote llm music models --provider <value>` |
+| CLI | `pocketone llm music models --provider <value>` |
 | MCP | `llm_music_models` |
 | Token scope | `llm` |
 

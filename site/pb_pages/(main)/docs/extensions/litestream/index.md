@@ -126,16 +126,20 @@ The database the last restore replaced is also kept, in `pb_data/litestream/befo
 
 ```bash
 pocketone litestream status
+pocketone litestream restore --at -2h                                      # in place
 pocketone litestream restore --at 2026-11-11T14:05:00Z --to /tmp/then.db   # a copy, any time
-pocketone litestream restore --at 2026-11-11T14:05:00Z                     # in place
+pocketone litestream restore --at -2h --remote=prod                        # a linked app
 ```
 
-`--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
-from; the app keeps running. Without `--to`, run it while the server is stopped (it refuses while a server has the
-data folder open): the restore is swapped in when the server next starts. Only the process that opened the data
-folder first swaps a restore in (it holds `pb_data/litestream/owner.lock`), so other commands run beside a server
-leave the database alone. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
-was staged (the page's last restore says so): applying it then would lose those writes.
+`--at` takes an RFC 3339 time, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`). A running app restarts to
+apply the restore. With no server running on the folder, the restore is staged and swapped in at the next start. With
+`--to`, you get a copy of the database as it was, to inspect or pull records from; it works on this folder's app only,
+and a running app keeps running.
+
+Only the process that opened the data folder first restores in place or swaps a restore in (it holds
+`pb_data/litestream/owner.lock`), so a second server on the folder refuses. A staged restore is dropped, not swapped in,
+if the database was written more than five minutes after it was staged (the page's last restore says so): applying it then
+would lose those writes.
 
 ### What it costs
 
@@ -152,15 +156,15 @@ What it adds to the `pocketone` binary ([CLI reference](/docs/reference/cli)):
 
 | Command | |
 |---|---|
-| [`pocketone litestream restore`](/docs/reference/cli#pocketone-litestream-restore) | Restore the database as it was at --at, into --to, or in place on the next start |
+| [`pocketone litestream restore`](/docs/reference/cli#pocketone-litestream-restore) | Restore the database as it was at --at, in place or into a file (--to) |
 | [`pocketone litestream status`](/docs/reference/cli#pocketone-litestream-status) | Show the restorable window and history size |
 
 ### [litestream/v1](/docs/contracts/litestream/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [status](/docs/contracts/litestream/v1#status) | `pocketone remote litestream status` | `GET /api/_c/litestream/v1` | `litestream_status` |
-| [restore](/docs/contracts/litestream/v1#restore) | `pocketone remote litestream restore --at <time>` | `POST /api/_c/litestream/v1/restore` | `litestream_restore` |
+| [status](/docs/contracts/litestream/v1#status) | `pocketone litestream status` | `GET /api/_c/litestream/v1` | `litestream_status` |
+| [restore](/docs/contracts/litestream/v1#restore) | `pocketone litestream restore --at <time>` | `POST /api/_c/litestream/v1/restore` | `litestream_restore` |
 
 ## Integrations
 
@@ -201,8 +205,8 @@ A bucket in an instance's settings is refused, so credentials never sit in insta
   `Restore(ctx, app, at)` restores an app to a time.
 - **litestream/v1.** Litestream provides the [litestream/v1](/docs/contracts/litestream/v1) contract
   (superusers): `GET /api/_c/litestream/v1` for the window, size, destination and last restore,
-  `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` to restore. From a terminal:
-  `pocketone remote litestream status` and `pocketone remote litestream restore --at -2h`.
+  `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` to restore. The `litestream`
+  commands call it.
 
 ## Example
 

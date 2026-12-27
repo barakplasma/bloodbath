@@ -43,7 +43,7 @@ Says whether an address is suppressed, and why.
 | | |
 |---|---|
 | REST | `GET /api/_c/mail.suppression/v1/check` |
-| CLI | `pocketone remote mail suppression check --email <value> --topic <value>` |
+| CLI | `pocketone mail suppression check --email <value> --topic <value>` |
 | MCP | `mail_suppression_check` |
 | Token scope | `mail_suppression` |
 
@@ -59,7 +59,7 @@ Adds an address (or changes its reason).
 | | |
 |---|---|
 | REST | `POST /api/_c/mail.suppression/v1/suppress` |
-| CLI | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value> --topic <value>` |
+| CLI | `pocketone mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value> --topic <value>` |
 | MCP | `mail_suppression_suppress` |
 | Token scope | `mail_suppression` |
 
@@ -78,7 +78,7 @@ Removes an address, so it receives bulk mail again.
 | | |
 |---|---|
 | REST | `POST /api/_c/mail.suppression/v1/unsuppress` |
-| CLI | `pocketone remote mail suppression unsuppress --email <value> --topic <value>` |
+| CLI | `pocketone mail suppression unsuppress --email <value> --topic <value>` |
 | MCP | `mail_suppression_unsuppress` |
 | Token scope | `mail_suppression` |
 

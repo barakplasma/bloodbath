@@ -90,8 +90,8 @@ func (f *folder) handOver(file *os.File) error {
 
 func (f *folder) dropID() error { return f.root.RemoveAll(idName) }
 
-// newID replaces the folder's id. Only the lock's holder may call it.
-func (f *folder) newID() (string, error) {
+// newID replaces the folder's id with one for a server at url. Only the lock's holder may call it.
+func (f *folder) newID(url string) (string, error) {
 	if err := f.dropID(); err != nil {
 		return "", err
 	}
@@ -100,11 +100,14 @@ func (f *folder) newID() (string, error) {
 		return "", err
 	}
 	id := rand.Text()
-	_, err = file.WriteString(id)
+	_, err = file.WriteString(idRecord(id, url))
 	return id, errors.Join(err, f.handOver(file), file.Close())
 }
 
-// readID reads the id in a server's folder; "" when there is none.
+// idRecord is what idName holds.
+func idRecord(id, url string) string { return id + " " + url }
+
+// readID reads idName in a server's folder; "" when there is none.
 func readID(dir string) (string, error) {
 	f, err := openExisting(filepath.Join(dir, idName))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -114,12 +117,12 @@ func readID(dir string) (string, error) {
 		return "", err
 	}
 	defer f.Close()
-	b, err := io.ReadAll(io.LimitReader(f, 256))
+	b, err := io.ReadAll(io.LimitReader(f, 4096))
 	return string(b), err
 }
 
-// lock takes the folder's lock, and removes the id of whoever had it before; nil when another server has it. Only a lock file made here is handed over: one that was
-// there already may be a second name of a file elsewhere.
+// lock takes the folder's lock, and removes the id of whoever had it before; nil when another server has it. Only a lock
+// file made here is handed over: one that was there already may be a second name of a file elsewhere.
 func (f *folder) lock() (*os.File, error) {
 	file, err := f.root.OpenFile(lockName, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {

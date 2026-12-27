@@ -2,10 +2,11 @@
 # cli.commands/v1
 
 The `pocketone` command tree. It's the only way an extension adds commands, so an extension that's off has none. While
-something provides the `remote` command ([Remotes](https://pocketone.dev/docs/extensions/remotes)), every operation of every wire
-contract linked into the binary is a command under it, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
-remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
-provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
+something provides the `link` command ([Remotes](https://pocketone.dev/docs/extensions/remotes)), every operation of every wire contract
+linked into the binary is a command, with no code: `pocketone settings list` calls settings/v1's `List` on the app in
+the current folder, and with `--remote=prod` on the linked app `prod`. An extension replaces one of those commands by
+providing the same path, or adds commands of its own. One provider per path; when two extensions provide the same path,
+`pocketone.yaml` picks one.
 
 An internal contract, keyed by command path, in the developer's `pocketone` process ([commands.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/cli/commands/v1/commands.go)).
 
@@ -13,16 +14,20 @@ An internal contract, keyed by command path, in the developer's `pocketone` proc
 
 The generated commands, for any contract:
 
-- **Path:** `remote`, the contract id's words, then the operation: litestream/v1's `restore` is
-  `remote litestream restore`, mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is
-  `remote status` (`clicmdv1.PathOf`).
+- **Path:** the contract id's words, then the operation: bulkmail/v1's `start` is `bulkmail start`,
+  mail.suppression/v1's `check` is `mail suppression check`. remote/v1's leave the first word out: `status`
+  (`clicmdv1.PathOf`).
+- **App:** the one in the current folder. The command calls the server running on it, or starts the app for itself and
+  stops it when done. That app runs no scheduled jobs and sends no queued bulk mail. An operation marked `serving`
+  (`restart`, `logs`, `bulkmail start`) needs a server that is already running. `--remote=<name or URL>` runs the command
+  on a linked app, and `--remote` alone on the project's default one.
 - **Flags:** one per field of the operation's input (`--at`, `--email`, `--campaign`), plus `--json` for the
-  whole input (`@file`, `-` for stdin) and `--remote` (a remote's name or a URL; default: the project's default
-  remote). Times take RFC 3339, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`).
+  whole input (`@file`, `-` for stdin). Times take RFC 3339, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`).
 - **Output:** the answer as JSON; streams print one JSON line per entry until Ctrl-C.
-- **Auth:** the remote's saved login (`pocketone login`), or `P1_TOKEN` in CI.
+- **Auth:** the app's saved login (`pocketone login`). In a terminal, a command with no saved login for this folder's app
+  starts the sign-in first. `P1_TOKEN` is used for linked apps only.
 - **Not commands:** public operations that take or return a raw body (an unsubscribe page, a mail provider's
-  webhook); they're for browsers and services.
+  webhook), and operations marked `nocommand`.
 
 A remote that doesn't offer the contract answers "this remote doesn't offer litestream/v1".
 
@@ -35,16 +40,17 @@ their flags, aliases and help (not `PreRun` and the other run hooks):
 clicmdv1.Provide(app, &cobra.Command{Use: "token", Short: "Manage API tokens", ...})
 ```
 
-For a command that calls a remote, provide a `Command` under `remote`; it gets the `--remote` flag. The same path as a generated command replaces it; a new path adds
-one:
+For a command that calls an app, provide a `Command` with `Remote: true`; it gets the `--remote` flag. The same path as a
+generated command replaces it; a new path adds one:
 
 ```go
 clicmdv1.Contract.Provide(app, clicmdv1.Command{
-	Path:  "remote rehash",
-	Short: "Rehash every stored password",
+	Path:   "rehash",
+	Short:  "Rehash every stored password",
+	Remote: true,
 	Flags: func(fs *pflag.FlagSet) { fs.Bool("dry-run", false, "only count") },
 	Run: func(c *clicmdv1.Ctx, args []string) error {
-		caller, err := c.Caller("rehash/v1") // the command's remote, with its login
+		caller, err := c.Caller("rehash/v1") // the app the command is for, with its login
 		if err != nil {
 			return err
 		}
@@ -59,8 +65,11 @@ and declare `Implements: extkit.IDs("cli.commands/v1")`. Two providers of one pa
 ```yaml
 providers:
   cli.commands/v1:
-    remote rehash: rehasher
+    rehash: rehasher
 ```
+
+A cobra command that works over HTTP marks itself with `clicmdv1.Client(cmd)`, adds the flag with `clicmdv1.RemoteFlag(cmd)`
+and gets the app from `clicmdv1.From(cmd).Remote()`. The binary doesn't open the app in the folder for such a command.
 
 A binary builds its tree with `clicmdv1.Mount(app, rootCmd)` once the app's contracts are sealed; the standard set
 does it in `Register`.
@@ -102,6 +111,26 @@ Contract is cli.commands/v1, keyed by command path.
 
 ### Functions
 
+<a id="go-client"></a>
+
+#### Client
+
+```go
+func Client(c *cobra.Command) *cobra.Command
+```
+
+Client marks c as a command that works over HTTP: the binary runs it without opening the app in this folder ([IsClient](#go-isclient)), and [Ctx.Remote](#go-ctxremote) opens it when it's needed.
+
+<a id="go-isclient"></a>
+
+#### IsClient
+
+```go
+func IsClient(c *cobra.Command) bool
+```
+
+IsClient reports whether c is marked with [Client](#go-client).
+
 <a id="go-mount"></a>
 
 #### Mount
@@ -110,7 +139,15 @@ Contract is cli.commands/v1, keyed by command path.
 func Mount(app core.App, root *cobra.Command)
 ```
 
-Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its path), then, when something provides the \`remote\` command, the generated ones nothing provides. Call it once app's contracts are sealed (after extkit.Setup; the standard set's Register does it).
+Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its path), then, when something provides the \`link\` command, the generated ones nothing provides. Call it once app's contracts are sealed (after extkit.Setup; the standard set's Register does it).
+
+<a id="go-parsetime"></a>
+
+#### ParseTime
+
+```go
+func ParseTime(s string) (time.Time, error)
+```
 
 <a id="go-pathof"></a>
 
@@ -120,7 +157,7 @@ Mount adds app's commands to root: every provided cli.commands/v1 command (repla
 func PathOf(id extkit.ContractID, op string) string
 ```
 
-PathOf is the command path of a contract operation: \`remote\`, the contract id's words (without a leading "remote"), then the operation, with the last id word dropped from its front: litestream/v1's restore is "remote litestream restore", remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
+PathOf is the command path of a contract operation: the contract id's words (without a leading "remote"), then the operation, with the last id word dropped from its front: litestream/v1's restore is "litestream restore", remote/v1's status is "status", mail.suppression/v1's check is "mail suppression check".
 
 <a id="go-provide"></a>
 
@@ -132,6 +169,26 @@ func Provide(app core.App, cmds ...*cobra.Command)
 
 Provide provides each cobra command and the commands under it, one [Command](#go-command) per path. Call it from an extension's Register. It keeps their names, aliases, help, arguments, flags (persistent ones too), Hidden and Run (or RunE). Other cobra fields, such as PreRun and PersistentPreRun, are ignored.
 
+<a id="go-remoteflag"></a>
+
+#### RemoteFlag
+
+```go
+func RemoteFlag(c *cobra.Command)
+```
+
+RemoteFlag gives c the --remote flag.
+
+<a id="go-remotename"></a>
+
+#### RemoteName
+
+```go
+func RemoteName(fs *pflag.FlagSet) (name string, given bool)
+```
+
+RemoteName is the remote --remote names, "" for the project's default one. given is false for the app in this folder.
+
 ### Types
 
 <a id="go-command"></a>
@@ -140,7 +197,7 @@ Provide provides each cobra command and the commands under it, one [Command](#go
 
 ```go
 type Command struct {
-	Path    string // the words after the binary's name: "remote litestream restore"
+	Path    string // the words after the binary's name: "litestream restore"
 	Use     string // its arguments as help shows them ("<name> <url>"); "" for none
 	Aliases []string
 	Short   string
@@ -150,11 +207,15 @@ type Command struct {
 	Args    cobra.PositionalArgs // nil: any
 	Flags   func(fs *pflag.FlagSet)
 	Run     func(c *Ctx, args []string) error // nil: a group, which only holds the commands under it
+
+	// Remote commands call an app through [Ctx.Remote]: they take --remote, and don't open this folder's app unless they
+	// need it. Serving ones also need that app to keep running.
+	Remote, Serving bool
 	// contains filtered or unexported fields
 }
 ```
 
-Command is one \`pocketone\` command. One under \`remote\` also takes --remote, unless its Flags define it.
+Command is one \`pocketone\` command.
 
 <a id="go-generated"></a>
 
@@ -164,7 +225,7 @@ Command is one \`pocketone\` command. One under \`remote\` also takes --remote, 
 func Generated() []Command
 ```
 
-Generated is a command for every operation people call of every wire contract linked into the binary: flags from its input's fields (and --json for the whole input), the answer printed as JSON. Public operations that take or return a raw body (an unsubscribe page, a mail provider's webhook) are for browsers and services, not people, and get none.
+Generated is a command for every operation people call of every wire contract linked into the binary: flags from its input's fields (and --json for the whole input), the answer printed as JSON. Public operations that take or return a raw body (an unsubscribe page, a mail provider's webhook) are for browsers and services, not people, and get none, like the ones marked \`nocommand\`.
 
 <a id="go-commandref"></a>
 
@@ -214,10 +275,21 @@ type Ctx struct {
 	context.Context
 	Cmd *cobra.Command
 	Out io.Writer
+	// contains filtered or unexported fields
 }
 ```
 
 Ctx is a running command.
+
+<a id="go-from"></a>
+
+#### From
+
+```go
+func From(c *cobra.Command) *Ctx
+```
+
+From is the running command's Ctx, for a cobra command given to [Provide](#go-provide).
 
 <a id="go-ctxcaller"></a>
 
@@ -227,7 +299,7 @@ Ctx is a running command.
 func (c *Ctx) Caller(id extkit.ContractID) (*extkit.Caller, error)
 ```
 
-Caller calls contract id on the command's remote.
+Caller calls contract id on the command's app ([Ctx.Remote](#go-ctxremote)).
 
 <a id="go-ctxflags"></a>
 
@@ -239,6 +311,26 @@ func (c *Ctx) Flags() *pflag.FlagSet
 
 Flags are the command's flags.
 
+<a id="go-ctxlocal"></a>
+
+#### Ctx.Local
+
+```go
+func (c *Ctx) Local() (*remoteclient.Client, error)
+```
+
+Local connects to the app in this folder with its saved login, if there is one: the app \`serve\` runs, else one started for this command.
+
+<a id="go-ctxopenapp"></a>
+
+#### Ctx.OpenApp
+
+```go
+func (c *Ctx) OpenApp() (core.App, error)
+```
+
+OpenApp opens the app in this folder without serving it, for a [Client](#go-client) command that works on its files. It's closed when the command ends.
+
 <a id="go-ctxremote"></a>
 
 #### Ctx.Remote
@@ -247,7 +339,19 @@ Flags are the command's flags.
 func (c *Ctx) Remote() (*remoteclient.Client, error)
 ```
 
-Remote opens the remote the command talks to: --remote (a name or URL), else the project's default remote, with its saved login (or the CI token). With no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first". It prints which app that is on stderr ([remoteclient.Client.PrintTarget](/pocketone.dev/ext/contracts/remote/v1/remoteclient#Client.PrintTarget)), so call it once.
+Remote is the app the command talks to: the one --remote names, else the app in this folder ([remoteclient.LocalName](/pocketone.dev/ext/contracts/remote/v1/remoteclient#LocalName)). It prints which app that is on stderr ([remoteclient.Client.PrintTarget](/pocketone.dev/ext/contracts/remote/v1/remoteclient#Client.PrintTarget)), so call it once.
+
+With --remote and no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first". The app in this folder is the one \`serve\` runs; when none runs, it's started for this command and stopped after it. It asks for a sign-in when there's none and someone is there to answer.
+
+<a id="go-ctxserving"></a>
+
+#### Ctx.Serving
+
+```go
+func (c *Ctx) Serving()
+```
+
+Serving says the command needs an app that keeps running, so [Ctx.Remote](#go-ctxremote) doesn't start one for it.
 
 <a id="go-fieldref"></a>
 

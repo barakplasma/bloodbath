@@ -380,7 +380,7 @@ func TestOldLinkIsNotFollowed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	id, err := f.newID()
+	id, err := f.newID("http://127.0.0.1:1")
 	f.root.Close()
 	if err != nil {
 		t.Fatal(err)
@@ -400,4 +400,27 @@ func TestOldLinkIsNotFollowed(t *testing.T) {
 		t.Errorf("while a command holds the lock: %+v, %v", i, err)
 	}
 	release()
+}
+
+// The link's file may be writable by others, and the id in it can be read: a link to another URL isn't followed.
+func TestLinkToAnotherURLIsNotFollowed(t *testing.T) {
+	dir := dataDir(t)
+	app, done := serve(t, dir)
+	defer stop(t, app, done)
+	info := find(t, dir, done, running)
+	file := filepath.Join(filepath.Dir(dir), ProjectDir, FileName)
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := strings.Replace(string(b), info.URL, "http://127.0.0.1:1", 1)
+	if changed == string(b) {
+		t.Fatalf("no %s in %s", info.URL, b)
+	}
+	if err := os.WriteFile(file, []byte(changed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if i, err := Find(dir); i != nil || !errors.Is(err, ErrNoAddress) {
+		t.Fatalf("with the URL changed: %+v, %v", i, err)
+	}
 }

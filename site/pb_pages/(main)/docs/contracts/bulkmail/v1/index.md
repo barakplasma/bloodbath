@@ -50,7 +50,7 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/count` |
-| CLI | `pocketone remote bulkmail count --audience <json> --transactional true --topic <value>` |
+| CLI | `pocketone bulkmail count --audience <json> --transactional true --topic <value>` |
 | MCP | `bulkmail_count` |
 | Token scope | `bulkmail` |
 
@@ -67,7 +67,7 @@ Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that ma
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/start` |
-| CLI | `pocketone remote bulkmail start --campaign <value> --limit <n>` |
+| CLI | `pocketone bulkmail start --campaign <value> --limit <n>` |
 | MCP | `bulkmail_start` |
 | Token scope | `bulkmail` |
 
@@ -83,7 +83,7 @@ Stops sending a campaign; Resume carries on.
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/pause` |
-| CLI | `pocketone remote bulkmail pause --campaign <value>` |
+| CLI | `pocketone bulkmail pause --campaign <value>` |
 | MCP | `bulkmail_pause` |
 | Token scope | `bulkmail` |
 
@@ -98,7 +98,7 @@ Carries on sending a paused campaign.
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/resume` |
-| CLI | `pocketone remote bulkmail resume --campaign <value>` |
+| CLI | `pocketone bulkmail resume --campaign <value>` |
 | MCP | `bulkmail_resume` |
 | Token scope | `bulkmail` |
 
@@ -113,7 +113,7 @@ Stops a campaign for good; recipients not yet sent to are dropped.
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/cancel` |
-| CLI | `pocketone remote bulkmail cancel --campaign <value>` |
+| CLI | `pocketone bulkmail cancel --campaign <value>` |
 | MCP | `bulkmail_cancel` |
 | Token scope | `bulkmail` |
 
@@ -128,7 +128,7 @@ Renders a campaign's message for one recipient (the first in its audience when E
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/preview` |
-| CLI | `pocketone remote bulkmail preview --campaign <value> --email <value>` |
+| CLI | `pocketone bulkmail preview --campaign <value> --email <value>` |
 | MCP | `bulkmail_preview` |
 | Token scope | `bulkmail` |
 
@@ -144,7 +144,7 @@ Sends a campaign's message, marked as a test, to To, else the campaign's test ad
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/test` |
-| CLI | `pocketone remote bulkmail test --campaign <value> --to <value>` |
+| CLI | `pocketone bulkmail test --campaign <value> --to <value>` |
 | MCP | `bulkmail_test` |
 | Token scope | `bulkmail` |
 
@@ -160,7 +160,7 @@ Queues a mail template (mail that code sends to whoever it names) for the recipi
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/send` |
-| CLI | `pocketone remote bulkmail send --template <value> --to <json> --key <value> --vars <json> --hold <value>` |
+| CLI | `pocketone bulkmail send --template <value> --to <json> --key <value> --vars <json> --hold <value>` |
 | MCP | `bulkmail_send` |
 | Token scope | `bulkmail` |
 
@@ -305,7 +305,7 @@ type BulkMail interface {
 
 	// Start queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).
 	//
-	//op: POST start
+	//op: POST start serving
 	Start(ctx context.Context, a extkit.Auth, in StartInput) (Campaign, error)
 
 	// Pause stops sending a campaign; Resume carries on.
@@ -315,7 +315,7 @@ type BulkMail interface {
 
 	// Resume carries on sending a paused campaign.
 	//
-	//op: POST resume
+	//op: POST resume serving
 	Resume(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error)
 
 	// Cancel stops a campaign for good; recipients not yet sent to are dropped.
@@ -337,7 +337,7 @@ type BulkMail interface {
 	// Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
 	// now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 	//
-	//op: POST send
+	//op: POST send serving
 	Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error)
 }
 ```

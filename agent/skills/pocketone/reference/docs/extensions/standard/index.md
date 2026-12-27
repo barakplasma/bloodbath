@@ -220,8 +220,8 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 | Command | |
 |---|---|
-| [`pocketone cache`](https://pocketone.dev/docs/reference/cli#pocketone-cache) | Shows each extension's folder in pb\_cache and its size |
-| [`pocketone cache clear [extension...]`](https://pocketone.dev/docs/reference/cli#pocketone-cache-clear) | Empties pb\_cache (every extension's folder, or the ones named) |
+| [`pocketone extensions cache`](https://pocketone.dev/docs/reference/cli#pocketone-extensions-cache) | Shows each extension's folder in pb\_cache and its size |
+| [`pocketone extensions cache clear [extension...]`](https://pocketone.dev/docs/reference/cli#pocketone-extensions-cache-clear) | Empties pb\_cache (every extension's folder, or the ones named) |
 | [`pocketone extensions migrate down <extension> [n]`](https://pocketone.dev/docs/reference/cli#pocketone-extensions-migrate-down) | Reverts an extension's last n migrations (default 1; 0: all of them) |
 | [`pocketone extensions migrate up [extension]`](https://pocketone.dev/docs/reference/cli#pocketone-extensions-migrate-up) | Applies pending extension migrations (startup does this too) |
 | [`pocketone extensions migrations`](https://pocketone.dev/docs/reference/cli#pocketone-extensions-migrations) | Lists each extension's migrations and whether they're applied |

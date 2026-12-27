@@ -65,7 +65,7 @@ Starts making a video. With Wait it returns once the job is done (or failed); ot
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.video/v1/create` |
-| CLI | `pocketone remote llm video create --model <value> --prompt <value> --image <json> --seconds <n> --size <value> --aspectratio <value> --wait <value> --options <json>` |
+| CLI | `pocketone llm video create --model <value> --prompt <value> --image <json> --seconds <n> --size <value> --aspectratio <value> --wait <value> --options <json>` |
 | MCP | `llm_video_create` |
 | Token scope | `llm` |
 
@@ -87,7 +87,7 @@ Says how a job is going.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.video/v1/get` |
-| CLI | `pocketone remote llm video get --id <value>` |
+| CLI | `pocketone llm video get --id <value>` |
 | MCP | `llm_video_get` |
 | Token scope | `llm` |
 
@@ -102,7 +102,7 @@ Fetches one of a done job's files.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.video/v1/content` |
-| CLI | `pocketone remote llm video content --id <value> --index <n>` |
+| CLI | `pocketone llm video content --id <value> --index <n>` |
 | MCP | `llm_video_content` |
 | Token scope | `llm` |
 
@@ -118,7 +118,7 @@ Lists the video models of every provider in Settings → AI → Providers.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.video/v1/models` |
-| CLI | `pocketone remote llm video models --provider <value>` |
+| CLI | `pocketone llm video models --provider <value>` |
 | MCP | `llm_video_models` |
 | Token scope | `llm` |
 

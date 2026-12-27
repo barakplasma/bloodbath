@@ -85,7 +85,7 @@ A **wire contract** has operations, and every operation is, from one definition:
 | Surface | Where |
 |---|---|
 | An HTTP endpoint | `/api/_c/<contract>/<operation>`: the [Extension APIs](/docs/extensions/apis) reference |
-| A `pocketone` command | `pocketone remote <contract> <operation>`: the [CLI reference](/docs/reference/cli) |
+| A `pocketone` command | `pocketone <contract> <operation>`: the [CLI reference](/docs/reference/cli) |
 | An MCP tool | at `/mcp`: the [MCP tools](/docs/reference/mcp) reference |
 | A hook in Go and JS | `deployv1.OnUpload`, `onDeployUpload`: change the input or refuse the call |
 

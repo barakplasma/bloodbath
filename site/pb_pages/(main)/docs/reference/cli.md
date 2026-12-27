@@ -6,7 +6,7 @@ description: "Every command of the pocketone binary: PocketBase's own, the stand
 
 # CLI reference
 
-Every command of the `pocketone` binary with its [standard extensions](/docs/extensions/standard): PocketBase's own, the ones extensions add, and a `pocketone remote …` command for every operation of every contract, generated from it ([how](/docs/remote)). `pocketone <command> --help` says the same.
+Every command of the `pocketone` binary with its [standard extensions](/docs/extensions/standard): PocketBase's own, the ones extensions add, and a command for every operation of every contract, generated from it ([how](/docs/remote)). `pocketone <command> --help` says the same.
 
 ## Global flags
 
@@ -19,27 +19,237 @@ Every command takes these.
 
 `pocketone --version` (or `-v`) prints the PocketOne version and the PocketBase version under it. It reads no config, so it works even when `pocketone.yaml` or its `.env` wouldn't load.
 
+## pocketone api-tokens
+
+Commands under api-tokens
+
+### pocketone api-tokens verify
+
+Checks an API token and says who it acts as and what it may do (its scopes, with their values) (api-tokens.verify/v1)
+
+```
+pocketone api-tokens verify
+```
+
+Checks an API token and says who it acts as and what it may do (its scopes, with their values). A token that isn't valid is an answer (Valid false), not an error, so callers can tell a refused token from an outage.
+
+Calls POST /api/\_c/api-tokens.verify/v1/ (token scope: api\_tokens\_verify).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--ip` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--token` | string | – |  |
+
+From [api-tokens.verify/v1](/docs/contracts/api-tokens.verify/v1) (generated).
+
+## pocketone bulkmail
+
+Calls bulkmail/v1
+
+### pocketone bulkmail cancel
+
+Stops a campaign for good; recipients not yet sent to are dropped (bulkmail/v1)
+
+```
+pocketone bulkmail cancel
+```
+
+Stops a campaign for good; recipients not yet sent to are dropped.
+
+Calls POST /api/\_c/bulkmail/v1/cancel (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail count
+
+Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses (bulkmail/v1)
+
+```
+pocketone bulkmail count
+```
+
+Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
+
+Calls POST /api/\_c/bulkmail/v1/count (token scope: bulkmail or bulkmail:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--audience` | string | – | a JSON value (@file reads a file) |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--topic` | string | – |  |
+| `--transactional` | bool | – |  |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail pause
+
+Stops sending a campaign; Resume carries on (bulkmail/v1)
+
+```
+pocketone bulkmail pause
+```
+
+Stops sending a campaign; Resume carries on.
+
+Calls POST /api/\_c/bulkmail/v1/pause (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail preview
+
+Renders a campaign's message for one recipient (the first in its audience when Email is empty) (bulkmail/v1)
+
+```
+pocketone bulkmail preview
+```
+
+Renders a campaign's message for one recipient (the first in its audience when Email is empty).
+
+Calls POST /api/\_c/bulkmail/v1/preview (token scope: bulkmail or bulkmail:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--email` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail resume
+
+Carries on sending a paused campaign (bulkmail/v1)
+
+```
+pocketone bulkmail resume
+```
+
+Carries on sending a paused campaign.
+
+Calls POST /api/\_c/bulkmail/v1/resume (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail send
+
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now (bulkmail/v1)
+
+```
+pocketone bulkmail send
+```
+
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
+
+Calls POST /api/\_c/bulkmail/v1/send (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--hold` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--key` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--template` | string | – |  |
+| `--to` | string | – | a JSON value (@file reads a file) |
+| `--vars` | string | – | a JSON value (@file reads a file) |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail start
+
+Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients) (bulkmail/v1)
+
+```
+pocketone bulkmail start
+```
+
+Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients).
+
+Calls POST /api/\_c/bulkmail/v1/start (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone bulkmail test
+
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email (bulkmail/v1)
+
+```
+pocketone bulkmail test
+```
+
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.
+
+Calls POST /api/\_c/bulkmail/v1/test (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--to` | string | – |  |
+
+From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
+
 ## pocketone cache
 
-Shows each extension's folder in pb\_cache and its size
-
-```
-pocketone cache
-```
-
-pb\_cache, next to pb\_data, holds files extensions can rebuild (one folder each). It's never backed up or deployed, and emptying it is always safe.
-
-From [Standard Set](/docs/extensions/standard).
+Commands under cache
 
 ### pocketone cache clear
 
-Empties pb\_cache (every extension's folder, or the ones named)
+Empties one of the app's cache buckets, or every bucket it has (cache.clear/v1)
 
 ```
-pocketone cache clear [extension...]
+pocketone cache clear
 ```
 
-From [Standard Set](/docs/extensions/standard).
+Empties one of the app's cache buckets, or every bucket it has.
+
+Calls POST /api/\_c/cache.clear/v1/ (token scope: cache\_clear).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [cache.clear/v1](/docs/contracts/cache.clear/v1) (generated).
 
 ## pocketone check
 
@@ -123,6 +333,7 @@ Deploys the project's code set (pb\_\* folders except pb\_data and pb\_cache, pa
 | `--no-node-modules` | bool | – | don't ship node\_modules; leave the remote's alone |
 | `--node-modules` | bool | – | ship the production node\_modules tree (default with a package.json) |
 | `--out` | string | – | write the deploy set to a local folder instead of deploying |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `--restart` | bool | – | restart the app after deploying when migrations or packages changed |
 | `-v`, `--verbose` | bool | – | list every file |
 
@@ -219,6 +430,7 @@ Syncs pb\_hooks, pb\_migrations, pb\_pages, pb\_public and the other pb\_\* fold
 | `--poll` | duration | `5s` | how often to check the remote for changes |
 | `--prefer` | string | – | on the first sync, files that differ: local (upload yours) or remote (download theirs); default asks |
 | `--push-only` | bool | – | only upload changes (the old one-way dev); never download |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `-v`, `--verbose` | bool | – | list every file |
 
 From [Deploy](/docs/extensions/deploy).
@@ -252,6 +464,28 @@ From [Docker](/docs/extensions/docker).
 ## pocketone extensions
 
 Manages the extensions' own schema (their migrations)
+
+From [Standard Set](/docs/extensions/standard).
+
+### pocketone extensions cache
+
+Shows each extension's folder in pb\_cache and its size
+
+```
+pocketone extensions cache
+```
+
+pb\_cache, next to pb\_data, holds files extensions can rebuild (one folder each). It's never backed up or deployed, and emptying it is always safe.
+
+From [Standard Set](/docs/extensions/standard).
+
+### pocketone extensions cache clear
+
+Empties pb\_cache (every extension's folder, or the ones named)
+
+```
+pocketone extensions cache clear [extension...]
+```
 
 From [Standard Set](/docs/extensions/standard).
 
@@ -297,14 +531,17 @@ From [Standard Set](/docs/extensions/standard).
 
 ## pocketone link
 
-Adds a remote (default name "default") and signs in to it
+Links another app to the project and signs in to it, or lists the linked ones
 
 ```
-pocketone link <url> [token]
+pocketone link [url] [token]
 ```
+
+Links another app to the project under a name (--name, else "default") and signs in to it. Commands then run on it with --remote=&lt;name&gt;. Without a URL it lists the linked apps, the default one marked with \*. They're kept in .pocketbase/remotes.json, which you commit; ones only for this machine go in .pocketbase/remotes.local.json.
 
 | Flag | Type | Default | |
 |---|---|---|---|
+| `--default` | string | – | make this linked app the one `--remote` and deploy use without a name |
 | `--device` | bool | – | sign in on another device with a code (SSH, headless) |
 | `--name` | string | `default` | remote name |
 | `--no-browser` | bool | – | print the sign-in URL instead of opening a browser |
@@ -320,32 +557,21 @@ Point-in-time restore of the database
 
 From [Litestream](/docs/extensions/litestream).
 
-Every `pocketone litestream` command takes these.
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--dev` | bool | – | enable dev mode, aka. printing logs and sql statements to the console |
-| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
-| `--encryptionEnv` | string | – | the env variable whose value of 32 characters will be used as encryption key for the app settings (default none) |
-| `--hooksDir` | string | – | the directory with the JS app hooks |
-| `--hooksPool` | int | `15` | only with `--jsvm` goja: the JS runtimes kept ready for hooks |
-| `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
-| `--migrationsDir` | string | – | the directory with the user defined migrations |
-| `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
-
 ### pocketone litestream restore
 
-Restore the database as it was at --at, into --to, or in place on the next start
+Restore the database as it was at --at, in place or into a file (--to)
 
 ```
 pocketone litestream restore
 ```
 
-With --to, writes the database as it was at --at into that file (any time, also on a fresh machine with the same bucket config). Without --to, stages the restore in place; run it while the server is stopped: the swap happens on the next start.
+Puts the database back as it was at --at. A running app restarts to apply it; with none running, it's applied at the next start. With --to, writes the database as it was then into that file instead, for the app in this folder only (any time, also on a fresh machine with the same bucket config).
 
 | Flag | Type | Default | |
 |---|---|---|---|
-| `--at` | string | – | time to restore to (RFC 3339) |
+| `--at` | string | – | time to restore to: 2026-11-10T15:00:00Z, 2026-11-10 15:00 (local time) or -2h |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `--to` | string | – | write into this file instead of restoring in place |
 
 From [Litestream](/docs/extensions/litestream).
@@ -358,22 +584,1386 @@ Show the restorable window and history size
 pocketone litestream status
 ```
 
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
 From [Litestream](/docs/extensions/litestream).
+
+## pocketone llm
+
+Commands under llm
+
+### pocketone llm align
+
+Says when each line and word of the text is said in the audio (llm.align/v1)
+
+```
+pocketone llm align
+```
+
+Says when each line and word of the text is said in the audio.
+
+Calls POST /api/\_c/llm.align/v1/align (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--audio` | string | – | a JSON value (@file reads a file) |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--language` | string | – |  |
+| `--mode` | string | – |  |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--text` | string | – |  |
+
+From [llm.align/v1](/docs/contracts/llm.align/v1) (generated).
+
+### pocketone llm align models
+
+Lists the alignment models of every provider in Settings → AI → Providers (llm.align/v1)
+
+```
+pocketone llm align models
+```
+
+Lists the alignment models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.align/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.align/v1](/docs/contracts/llm.align/v1) (generated).
+
+### pocketone llm chat
+
+Calls llm.chat/v1
+
+### pocketone llm chat forget
+
+Deletes a chat, its messages and the model's state for it (llm.chat/v1)
+
+```
+pocketone llm chat forget
+```
+
+Deletes a chat, its messages and the model's state for it.
+
+Calls POST /api/\_c/llm.chat/v1/forget (token scope: llm\_chat).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat forget-where
+
+Deletes every chat whose meta matches (as in List), e.g (llm.chat/v1)
+
+```
+pocketone llm chat forget-where
+```
+
+Deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.
+
+Calls POST /api/\_c/llm.chat/v1/forget-where (token scope: llm\_chat).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `--meta` | string | – | a JSON value (@file reads a file) |
+| `--offset` | int64 | `0` |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat get
+
+Returns a chat (llm.chat/v1)
+
+```
+pocketone llm chat get
+```
+
+Returns a chat.
+
+Calls POST /api/\_c/llm.chat/v1/get (token scope: llm\_chat or llm\_chat:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat history
+
+Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "") (llm.chat/v1)
+
+```
+pocketone llm chat history
+```
+
+Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "").
+
+Calls POST /api/\_c/llm.chat/v1/history (token scope: llm\_chat or llm\_chat:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--before` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat list
+
+Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value (llm.chat/v1)
+
+```
+pocketone llm chat list
+```
+
+Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value.
+
+Calls POST /api/\_c/llm.chat/v1/list (token scope: llm\_chat or llm\_chat:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `--meta` | string | – | a JSON value (@file reads a file) |
+| `--offset` | int64 | `0` |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat new
+
+Starts a chat and returns it; its id is how the app finds it again (llm.chat/v1)
+
+```
+pocketone llm chat new
+```
+
+Starts a chat and returns it; its id is how the app finds it again.
+
+Calls POST /api/\_c/llm.chat/v1/new (token scope: llm\_chat).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--meta` | string | – | a JSON value (@file reads a file) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--title` | string | – |  |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat send
+
+Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due (llm.chat/v1)
+
+```
+pocketone llm chat send
+```
+
+Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due.
+
+Calls POST /api/\_c/llm.chat/v1/send (token scope: llm\_chat).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--context` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--enrich` | string | – | a JSON value (@file reads a file) |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--maxtokens` | int64 | `0` |  |
+| `--model` | string | – |  |
+| `--reasoning` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--schema` | string | – | a JSON value (@file reads a file) |
+| `--summarizeevery` | int64 | `0` |  |
+| `--system` | string | – |  |
+| `--temperature` | string | – | a JSON value (@file reads a file) |
+| `--text` | string | – |  |
+| `--window` | int64 | `0` |  |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat send-stream
+
+Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result (llm.chat/v1)
+
+```
+pocketone llm chat send-stream
+```
+
+Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result.
+
+Calls POST /api/\_c/llm.chat/v1/send-stream (token scope: llm\_chat).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--context` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--enrich` | string | – | a JSON value (@file reads a file) |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--maxtokens` | int64 | `0` |  |
+| `--model` | string | – |  |
+| `--reasoning` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--schema` | string | – | a JSON value (@file reads a file) |
+| `--summarizeevery` | int64 | `0` |  |
+| `--system` | string | – |  |
+| `--temperature` | string | – | a JSON value (@file reads a file) |
+| `--text` | string | – |  |
+| `--window` | int64 | `0` |  |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm chat update
+
+Sets a chat's title or meta (fields left out stay) (llm.chat/v1)
+
+```
+pocketone llm chat update
+```
+
+Sets a chat's title or meta (fields left out stay).
+
+Calls POST /api/\_c/llm.chat/v1/update (token scope: llm\_chat).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--meta` | string | – | a JSON value (@file reads a file) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--title` | string | – | a JSON value (@file reads a file) |
+
+From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
+
+### pocketone llm embed
+
+Returns one vector per input text, in order (llm.embed/v1)
+
+```
+pocketone llm embed
+```
+
+Returns one vector per input text, in order.
+
+Calls POST /api/\_c/llm.embed/v1/embed (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dimensions` | int64 | `0` |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--input` | stringSlice | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.embed/v1](/docs/contracts/llm.embed/v1) (generated).
+
+### pocketone llm embed models
+
+Lists the embedding models of every provider in Settings → AI → Providers (llm.embed/v1)
+
+```
+pocketone llm embed models
+```
+
+Lists the embedding models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.embed/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.embed/v1](/docs/contracts/llm.embed/v1) (generated).
+
+### pocketone llm image
+
+Calls llm.image/v1
+
+### pocketone llm image generate
+
+Makes pictures from a prompt, and from the reference pictures it's given (llm.image/v1)
+
+```
+pocketone llm image generate
+```
+
+Makes pictures from a prompt, and from the reference pictures it's given.
+
+Calls POST /api/\_c/llm.image/v1/generate (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--aspectratio` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--model` | string | – |  |
+| `--n` | int64 | `0` |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--prompt` | string | – |  |
+| `--references` | string | – | a JSON value (@file reads a file) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--size` | string | – |  |
+
+From [llm.image/v1](/docs/contracts/llm.image/v1) (generated).
+
+### pocketone llm image models
+
+Lists the image models of every provider in Settings → AI → Providers (llm.image/v1)
+
+```
+pocketone llm image models
+```
+
+Lists the image models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.image/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.image/v1](/docs/contracts/llm.image/v1) (generated).
+
+### pocketone llm ledger
+
+Calls llm.ledger/v1
+
+### pocketone llm ledger calls
+
+Lists the ledger's rows, newest first (llm.ledger/v1)
+
+```
+pocketone llm ledger calls
+```
+
+Lists the ledger's rows, newest first.
+
+Calls GET /api/\_c/llm.ledger/v1/calls (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--kind` | string | – |  |
+| `--limit` | int64 | `0` |  |
+| `--model` | string | – |  |
+| `--offset` | int64 | `0` |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--since` | string | – |  |
+| `--status` | string | – |  |
+| `--subject` | string | – |  |
+| `--until` | string | – |  |
+| `--window` | string | – |  |
+
+From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
+
+### pocketone llm ledger remaining
+
+Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
+
+```
+pocketone llm ledger remaining
+```
+
+Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
+
+Calls GET /api/\_c/llm.ledger/v1/remaining (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--subject` | string | – |  |
+
+From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
+
+### pocketone llm ledger spent
+
+Is what the subject's calls used in a window (llm.ledger/v1)
+
+```
+pocketone llm ledger spent
+```
+
+Is what the subject's calls used in a window.
+
+Calls GET /api/\_c/llm.ledger/v1/spent (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--kind` | string | – |  |
+| `--model` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--since` | string | – |  |
+| `--subject` | string | – |  |
+| `--until` | string | – |  |
+| `--window` | string | – |  |
+
+From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
+
+### pocketone llm ledger summary
+
+Is what calls used, grouped by model, kind, subject or day (llm.ledger/v1)
+
+```
+pocketone llm ledger summary
+```
+
+Is what calls used, grouped by model, kind, subject or day.
+
+Calls GET /api/\_c/llm.ledger/v1/summary (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--by` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--kind` | string | – |  |
+| `--limit` | int64 | `0` |  |
+| `--model` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--since` | string | – |  |
+| `--subject` | string | – |  |
+| `--until` | string | – |  |
+| `--window` | string | – |  |
+
+From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
+
+### pocketone llm music
+
+Calls llm.music/v1
+
+### pocketone llm music content
+
+Fetches one of a done job's files (llm.music/v1)
+
+```
+pocketone llm music content
+```
+
+Fetches one of a done job's files.
+
+Calls POST /api/\_c/llm.music/v1/content (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--index` | int64 | `0` |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
+
+### pocketone llm music create
+
+Starts making music (llm.music/v1)
+
+```
+pocketone llm music create
+```
+
+Starts making music. With Wait it returns once the job is done (or failed), its files included; otherwise at once, to follow with Get.
+
+Calls POST /api/\_c/llm.music/v1/create (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--lyrics` | string | – |  |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--prompt` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--seconds` | float64 | `0` |  |
+| `--wait` | string | – |  |
+
+From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
+
+### pocketone llm music get
+
+Says how a job is going (llm.music/v1)
+
+```
+pocketone llm music get
+```
+
+Says how a job is going.
+
+Calls POST /api/\_c/llm.music/v1/get (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
+
+### pocketone llm music models
+
+Lists the music models of every provider in Settings → AI → Providers (llm.music/v1)
+
+```
+pocketone llm music models
+```
+
+Lists the music models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.music/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
+
+### pocketone llm search
+
+Calls llm.search/v1
+
+### pocketone llm search add
+
+Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name (llm.search/v1)
+
+```
+pocketone llm search add
+```
+
+Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name. The same text again costs nothing; changed text embeds only its new chunks. It returns at once; the document is embedded in the background (its status says how far it got).
+
+Calls POST /api/\_c/llm.search/v1/add (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--kind` | string | – |  |
+| `--name` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--replace` | string | – |  |
+| `--text` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search add-folder
+
+Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave (llm.search/v1)
+
+```
+pocketone llm search add-folder
+```
+
+Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. With URL, each result from it links to the page that file is published at.
+
+Calls POST /api/\_c/llm.search/v1/add-folder (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--exclude` | stringSlice | – |  |
+| `--include` | stringSlice | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--path` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--url` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search add-url
+
+Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current (llm.search/v1)
+
+```
+pocketone llm search add-url
+```
+
+Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current.
+
+Calls POST /api/\_c/llm.search/v1/add-url (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--commits` | int64 | `0` |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--every` | string | – |  |
+| `--exclude` | stringSlice | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--kind` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--url` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search bucket
+
+Returns one bucket with its counts (llm.search/v1)
+
+```
+pocketone llm search bucket
+```
+
+Returns one bucket with its counts.
+
+Calls GET /api/\_c/llm.search/v1/bucket (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--name` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search buckets
+
+Lists the app's buckets with their counts (llm.search/v1)
+
+```
+pocketone llm search buckets
+```
+
+Lists the app's buckets with their counts.
+
+Calls GET /api/\_c/llm.search/v1/buckets (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search delete
+
+Removes a bucket and everything in it (llm.search/v1)
+
+```
+pocketone llm search delete
+```
+
+Removes a bucket and everything in it.
+
+Calls POST /api/\_c/llm.search/v1/delete (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--name` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search detect-url
+
+Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page (llm.search/v1)
+
+```
+pocketone llm search detect-url
+```
+
+Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page.
+
+Calls POST /api/\_c/llm.search/v1/detect-url (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--url` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search documents
+
+Lists a bucket's documents (or one source's), by source and name (llm.search/v1)
+
+```
+pocketone llm search documents
+```
+
+Lists a bucket's documents (or one source's), by source and name.
+
+Calls GET /api/\_c/llm.search/v1/documents (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--prefix` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--source` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search ensure
+
+Makes a bucket if it's missing and returns it (llm.search/v1)
+
+```
+pocketone llm search ensure
+```
+
+Makes a bucket if it's missing and returns it. An existing bucket keeps its settings, except that an empty title, description or owner is filled in. Apps call it at startup for the bucket they need.
+
+Calls POST /api/\_c/llm.search/v1/ensure (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--description` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--name` | string | – |  |
+| `--owner` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--title` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search follow
+
+Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted (llm.search/v1)
+
+```
+pocketone llm search follow
+```
+
+Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted.
+
+Calls POST /api/\_c/llm.search/v1/follow (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--collection` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--fields` | stringSlice | – |  |
+| `--filter` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search prune
+
+Removes the documents of a folder source that aren't in Keep: the files the folder no longer has (llm.search/v1)
+
+```
+pocketone llm search prune
+```
+
+Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.
+
+Calls POST /api/\_c/llm.search/v1/prune (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--keep` | stringSlice | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--source` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search put
+
+Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it (llm.search/v1)
+
+```
+pocketone llm search put
+```
+
+Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it.
+
+Calls POST /api/\_c/llm.search/v1/put (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--path` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--replace` | string | – |  |
+| `--source` | string | – |  |
+| `--text` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search refresh
+
+Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip (llm.search/v1)
+
+```
+pocketone llm search refresh
+```
+
+Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.
+
+Calls POST /api/\_c/llm.search/v1/refresh (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--source` | string | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search remove
+
+Takes sources out of a bucket, with their documents (llm.search/v1)
+
+```
+pocketone llm search remove
+```
+
+Takes sources out of a bucket, with their documents.
+
+Calls POST /api/\_c/llm.search/v1/remove (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--sources` | stringSlice | – |  |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search sample
+
+Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches (llm.search/v1)
+
+```
+pocketone llm search sample
+```
+
+Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches. No query, no embedding, so it costs nothing. Like Search without a viewer, it may return any chunk, a followed record's included.
+
+Calls POST /api/\_c/llm.search/v1/sample (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--buckets` | stringSlice | – |  |
+| `--count` | int64 | `0` |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--prefix` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search set-model
+
+Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again) (llm.search/v1)
+
+```
+pocketone llm search set-model
+```
+
+Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again). Every bucket is embedded again in the background; until a chunk is, keywords still find it.
+
+Calls POST /api/\_c/llm.search/v1/set-model (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--model` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search sources
+
+Lists a bucket's sources, by name (llm.search/v1)
+
+```
+pocketone llm search sources
+```
+
+Lists a bucket's sources, by name.
+
+Calls GET /api/\_c/llm.search/v1/sources (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--bucket` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search status
+
+Is the app's embedding model and how far embedding has got across every bucket (llm.search/v1)
+
+```
+pocketone llm search status
+```
+
+Is the app's embedding model and how far embedding has got across every bucket.
+
+Calls GET /api/\_c/llm.search/v1/status (token scope: llm\_search or llm\_search:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search update
+
+Changes a bucket's title, description or limits (fields left out stay) (llm.search/v1)
+
+```
+pocketone llm search update
+```
+
+Changes a bucket's title, description or limits (fields left out stay).
+
+Calls POST /api/\_c/llm.search/v1/update (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--description` | string | – | a JSON value (@file reads a file) |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--maxbytes` | string | – | a JSON value (@file reads a file) |
+| `--maxdocuments` | string | – | a JSON value (@file reads a file) |
+| `--name` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--title` | string | – | a JSON value (@file reads a file) |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm search upload
+
+Adds a file sent as the request body: ?bucket=&lt;name&gt;&name=&lt;file name&gt;[&replace=&lt;source&gt;] (llm.search/v1)
+
+```
+pocketone llm search upload
+```
+
+Adds a file sent as the request body: ?bucket=&lt;name&gt;&name=&lt;file name&gt;[&replace=&lt;source&gt;]. A .zip is one source with a document per text file inside it; anything else is a file source.
+
+Calls POST /api/\_c/llm.search/v1/upload (token scope: llm\_search).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--content-type` | string | `application/octet-stream` | the body's content type |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--file` | string | `-` | the body to send (- for stdin) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
+
+### pocketone llm speech
+
+Calls llm.speech/v1
+
+### pocketone llm speech models
+
+Lists the speech models of every provider in Settings → AI → Providers (llm.speech/v1)
+
+```
+pocketone llm speech models
+```
+
+Lists the speech models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.speech/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.speech/v1](/docs/contracts/llm.speech/v1) (generated).
+
+### pocketone llm speech speak
+
+Reads the text aloud and returns the audio (llm.speech/v1)
+
+```
+pocketone llm speech speak
+```
+
+Reads the text aloud and returns the audio.
+
+Calls POST /api/\_c/llm.speech/v1/speak (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--format` | string | – |  |
+| `--instructions` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--reference` | string | – | a JSON value (@file reads a file) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--speed` | float64 | `0` |  |
+| `--text` | string | – |  |
+| `--voice` | string | – |  |
+
+From [llm.speech/v1](/docs/contracts/llm.speech/v1) (generated).
+
+### pocketone llm speech voices
+
+Lists a model's voices, when the provider says (llm.speech/v1)
+
+```
+pocketone llm speech voices
+```
+
+Lists a model's voices, when the provider says.
+
+Calls POST /api/\_c/llm.speech/v1/voices (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--model` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.speech/v1](/docs/contracts/llm.speech/v1) (generated).
+
+### pocketone llm text
+
+Calls llm.text/v1
+
+### pocketone llm text complete
+
+Answers a prompt or a conversation (llm.text/v1)
+
+```
+pocketone llm text complete
+```
+
+Answers a prompt or a conversation.
+
+Calls POST /api/\_c/llm.text/v1/complete (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--enrich` | string | – | a JSON value (@file reads a file) |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--maxtokens` | int64 | `0` |  |
+| `--messages` | string | – | a JSON value (@file reads a file) |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--prompt` | string | – |  |
+| `--reasoning` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--schema` | string | – | a JSON value (@file reads a file) |
+| `--stop` | stringSlice | – |  |
+| `--system` | string | – |  |
+| `--temperature` | string | – | a JSON value (@file reads a file) |
+
+From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
+
+### pocketone llm text count
+
+Says about how many tokens a text or a conversation is, for budgeting what to send (llm.text/v1)
+
+```
+pocketone llm text count
+```
+
+Says about how many tokens a text or a conversation is, for budgeting what to send.
+
+Calls POST /api/\_c/llm.text/v1/count (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--messages` | string | – | a JSON value (@file reads a file) |
+| `--model` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--system` | string | – |  |
+| `--text` | string | – |  |
+
+From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
+
+### pocketone llm text models
+
+Lists the text models of every provider in Settings → AI → Providers (llm.text/v1)
+
+```
+pocketone llm text models
+```
+
+Lists the text models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.text/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
+
+### pocketone llm text stream
+
+Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result (llm.text/v1)
+
+```
+pocketone llm text stream
+```
+
+Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result.
+
+Calls POST /api/\_c/llm.text/v1/stream (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--enrich` | string | – | a JSON value (@file reads a file) |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--maxtokens` | int64 | `0` |  |
+| `--messages` | string | – | a JSON value (@file reads a file) |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--prompt` | string | – |  |
+| `--reasoning` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--schema` | string | – | a JSON value (@file reads a file) |
+| `--stop` | stringSlice | – |  |
+| `--system` | string | – |  |
+| `--temperature` | string | – | a JSON value (@file reads a file) |
+
+From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
+
+### pocketone llm transcribe
+
+Writes down what's said in the audio (llm.transcribe/v1)
+
+```
+pocketone llm transcribe
+```
+
+Writes down what's said in the audio.
+
+Calls POST /api/\_c/llm.transcribe/v1/transcribe (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--audio` | string | – | a JSON value (@file reads a file) |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--language` | string | – |  |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--prompt` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.transcribe/v1](/docs/contracts/llm.transcribe/v1) (generated).
+
+### pocketone llm transcribe models
+
+Lists the transcription models of every provider in Settings → AI → Providers (llm.transcribe/v1)
+
+```
+pocketone llm transcribe models
+```
+
+Lists the transcription models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.transcribe/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.transcribe/v1](/docs/contracts/llm.transcribe/v1) (generated).
+
+### pocketone llm video
+
+Calls llm.video/v1
+
+### pocketone llm video content
+
+Fetches one of a done job's files (llm.video/v1)
+
+```
+pocketone llm video content
+```
+
+Fetches one of a done job's files.
+
+Calls POST /api/\_c/llm.video/v1/content (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--index` | int64 | `0` |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
+
+### pocketone llm video create
+
+Starts making a video (llm.video/v1)
+
+```
+pocketone llm video create
+```
+
+Starts making a video. With Wait it returns once the job is done (or failed); otherwise at once, to follow with Get. A done job lists how many files it made (Outputs); Content fetches each.
+
+Calls POST /api/\_c/llm.video/v1/create (token scope: llm).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--aspectratio` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--image` | string | – | a JSON value (@file reads a file) |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--model` | string | – |  |
+| `--options` | string | – | a JSON value (@file reads a file) |
+| `--prompt` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--seconds` | float64 | `0` |  |
+| `--size` | string | – |  |
+| `--wait` | string | – |  |
+
+From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
+
+### pocketone llm video get
+
+Says how a job is going (llm.video/v1)
+
+```
+pocketone llm video get
+```
+
+Says how a job is going.
+
+Calls POST /api/\_c/llm.video/v1/get (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--id` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
+
+### pocketone llm video models
+
+Lists the video models of every provider in Settings → AI → Providers (llm.video/v1)
+
+```
+pocketone llm video models
+```
+
+Lists the video models of every provider in Settings → AI → Providers.
+
+Calls GET /api/\_c/llm.video/v1/models (token scope: llm or llm:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--provider` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
 
 ## pocketone login
 
-Signs in to a remote and saves the login
+Signs in to the app in this folder, or to a linked one, and saves the login
 
 ```
 pocketone login [remote]
 ```
 
-Signs in to a remote: in the browser when the remote offers OAuth (--device for a code on another device), else with a superuser's email and password (or a pasted API token). A superuser with multi-factor authentication on is also asked for the one-time code the remote emails.
+Signs in to the app in this folder, or to the linked app you name: in the browser when the app offers OAuth (--device for a code on another device), else with a superuser's email and password (or a pasted API token). A superuser with multi-factor authentication on is also asked for the one-time code the remote emails.
 
 | Flag | Type | Default | |
 |---|---|---|---|
 | `--device` | bool | – | sign in on another device with a code (SSH, headless) |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
 | `--no-browser` | bool | – | print the sign-in URL instead of opening a browser |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `--token` | string | – | use this API token (pbt\_..., a PocketHost token, or a JWT) |
 | `--token-stdin` | bool | – | read the token from stdin |
 
@@ -381,27 +1971,134 @@ From [Remotes](/docs/extensions/remotes).
 
 ## pocketone logout
 
-Forgets the saved login (and revokes it, for an OAuth login)
+Forgets the saved login for the app in this folder, or for a linked one (and revokes it, for an OAuth login)
 
 ```
 pocketone logout [remote]
 ```
 
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
 From [Remotes](/docs/extensions/remotes).
 
 ## pocketone logs
 
-Streams a remote's app logs
+Streams the logs of the running app in this folder, or of a linked one
 
 ```
-pocketone logs [remote]
+pocketone logs
 ```
 
 | Flag | Type | Default | |
 |---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
 | `-n`, `--lines` | int | `100` | replay this many earlier lines (0..1000) |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 
 From [Deploy](/docs/extensions/deploy).
+
+## pocketone mail
+
+Commands under mail
+
+### pocketone mail feedback
+
+Calls mail.feedback/v1
+
+### pocketone mail feedback status
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for (mail.feedback/v1)
+
+```
+pocketone mail feedback status
+```
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+
+Calls GET /api/\_c/mail.feedback/v1/status (token scope: mail\_feedback or mail\_feedback:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [mail.feedback/v1](/docs/contracts/mail.feedback/v1) (generated).
+
+### pocketone mail suppression
+
+Calls mail.suppression/v1
+
+### pocketone mail suppression check
+
+Says whether an address is suppressed, and why (mail.suppression/v1)
+
+```
+pocketone mail suppression check
+```
+
+Says whether an address is suppressed, and why.
+
+Calls GET /api/\_c/mail.suppression/v1/check (token scope: mail\_suppression or mail\_suppression:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--email` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--topic` | string | – |  |
+
+From [mail.suppression/v1](/docs/contracts/mail.suppression/v1) (generated).
+
+### pocketone mail suppression suppress
+
+Adds an address (or changes its reason) (mail.suppression/v1)
+
+```
+pocketone mail suppression suppress
+```
+
+Adds an address (or changes its reason).
+
+Calls POST /api/\_c/mail.suppression/v1/suppress (token scope: mail\_suppression).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--campaign` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--email` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--reason` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--source` | string | – |  |
+| `--topic` | string | – |  |
+
+From [mail.suppression/v1](/docs/contracts/mail.suppression/v1) (generated).
+
+### pocketone mail suppression unsuppress
+
+Removes an address, so it receives bulk mail again (mail.suppression/v1)
+
+```
+pocketone mail suppression unsuppress
+```
+
+Removes an address, so it receives bulk mail again.
+
+Calls POST /api/\_c/mail.suppression/v1/unsuppress (token scope: mail\_suppression).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--email` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--topic` | string | – |  |
+
+From [mail.suppression/v1](/docs/contracts/mail.suppression/v1) (generated).
 
 ## pocketone migrate
 
@@ -537,2047 +2234,22 @@ Downloads the remote's copy of the project's code, or only the paths you name. A
 |---|---|---|---|
 | `--dry-run` | bool | – | list what would be pulled |
 | `--force` | bool | – | overwrite files you edited here since your last deploy, pull or dev |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 
 From [Deploy](/docs/extensions/deploy).
 
-## pocketone remote
-
-The project's remotes, and the commands that run on them (every contract an app offers)
-
-### pocketone remote add
-
-Adds or replaces a remote
-
-```
-pocketone remote add <name> <url>
-```
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--default` | bool | – | make it the default remote |
-
-From [Remotes](/docs/extensions/remotes).
-
-### pocketone remote api-tokens
-
-Commands under remote api-tokens
-
-### pocketone remote api-tokens verify
-
-Checks an API token and says who it acts as and what it may do (its scopes, with their values) (api-tokens.verify/v1)
-
-```
-pocketone remote api-tokens verify
-```
-
-Checks an API token and says who it acts as and what it may do (its scopes, with their values). A token that isn't valid is an answer (Valid false), not an error, so callers can tell a refused token from an outage.
-
-Calls POST /api/\_c/api-tokens.verify/v1/ on the remote (token scope: api\_tokens\_verify).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--ip` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--token` | string | – |  |
-
-From [api-tokens.verify/v1](/docs/contracts/api-tokens.verify/v1) (generated).
-
-### pocketone remote bulkmail
-
-Calls bulkmail/v1 on a remote
-
-### pocketone remote bulkmail cancel
-
-Stops a campaign for good; recipients not yet sent to are dropped (bulkmail/v1)
-
-```
-pocketone remote bulkmail cancel
-```
-
-Stops a campaign for good; recipients not yet sent to are dropped.
-
-Calls POST /api/\_c/bulkmail/v1/cancel on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail count
-
-Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses (bulkmail/v1)
-
-```
-pocketone remote bulkmail count
-```
-
-Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
-
-Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail or bulkmail:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--audience` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--topic` | string | – |  |
-| `--transactional` | bool | – |  |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail pause
-
-Stops sending a campaign; Resume carries on (bulkmail/v1)
-
-```
-pocketone remote bulkmail pause
-```
-
-Stops sending a campaign; Resume carries on.
-
-Calls POST /api/\_c/bulkmail/v1/pause on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail preview
-
-Renders a campaign's message for one recipient (the first in its audience when Email is empty) (bulkmail/v1)
-
-```
-pocketone remote bulkmail preview
-```
-
-Renders a campaign's message for one recipient (the first in its audience when Email is empty).
-
-Calls POST /api/\_c/bulkmail/v1/preview on the remote (token scope: bulkmail or bulkmail:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--email` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail resume
-
-Carries on sending a paused campaign (bulkmail/v1)
-
-```
-pocketone remote bulkmail resume
-```
-
-Carries on sending a paused campaign.
-
-Calls POST /api/\_c/bulkmail/v1/resume on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail send
-
-Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now (bulkmail/v1)
-
-```
-pocketone remote bulkmail send
-```
-
-Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
-
-Calls POST /api/\_c/bulkmail/v1/send on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--hold` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--key` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--template` | string | – |  |
-| `--to` | string | – | a JSON value (@file reads a file) |
-| `--vars` | string | – | a JSON value (@file reads a file) |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail start
-
-Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients) (bulkmail/v1)
-
-```
-pocketone remote bulkmail start
-```
-
-Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients).
-
-Calls POST /api/\_c/bulkmail/v1/start on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--limit` | int64 | `0` |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail test
-
-Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email (bulkmail/v1)
-
-```
-pocketone remote bulkmail test
-```
-
-Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.
-
-Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--to` | string | – |  |
-
-From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote cache
-
-Commands under remote cache
-
-### pocketone remote cache clear
-
-Empties one of the app's cache buckets, or every bucket it has (cache.clear/v1)
-
-```
-pocketone remote cache clear
-```
-
-Empties one of the app's cache buckets, or every bucket it has.
-
-Calls POST /api/\_c/cache.clear/v1/ on the remote (token scope: cache\_clear).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [cache.clear/v1](/docs/contracts/cache.clear/v1) (generated).
-
-### pocketone remote default
-
-Sets the default remote
-
-```
-pocketone remote default <name>
-```
-
-From [Remotes](/docs/extensions/remotes).
-
-### pocketone remote edge
-
-Commands under remote edge
-
-### pocketone remote edge traffic
-
-Calls edge.traffic/v1 on a remote
-
-### pocketone remote edge traffic edges
-
-Lists the fleet's edges, sorted by name (edge.traffic/v1)
-
-```
-pocketone remote edge traffic edges
-```
-
-Lists the fleet's edges, sorted by name.
-
-Calls GET /api/\_c/edge.traffic/v1/edges on the remote (token scope: edge\_traffic or edge\_traffic:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
-
-### pocketone remote edge traffic report
-
-Replaces an edge's counts with those of its latest window (edge.traffic/v1)
-
-```
-pocketone remote edge traffic report
-```
-
-Replaces an edge's counts with those of its latest window.
-
-Calls POST /api/\_c/edge.traffic/v1/report on the remote (token scope: edge\_traffic).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--countries` | string | – | a JSON value (@file reads a file) |
-| `--edge` | string | – |  |
-| `--errors` | int64 | `0` |  |
-| `--hosts` | string | – | a JSON value (@file reads a file) |
-| `--ips` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--requests` | int64 | `0` |  |
-| `--since` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-| `--until` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-
-From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
-
-### pocketone remote edge traffic sample
-
-Passes one edge's sampled requests on to whoever is watching (edge.traffic/v1)
-
-```
-pocketone remote edge traffic sample
-```
-
-Passes one edge's sampled requests on to whoever is watching.
-
-Calls POST /api/\_c/edge.traffic/v1/sample on the remote (token scope: edge\_traffic).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--edge` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--requests` | string | – | a JSON value (@file reads a file) |
-| `--served-by` | string | – | a JSON value (@file reads a file) |
-| `--since` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-| `--total` | int64 | `0` |  |
-| `--until` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-
-From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
-
-### pocketone remote edge traffic stream
-
-Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events) (edge.traffic/v1)
-
-```
-pocketone remote edge traffic stream
-```
-
-Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). The fleet is watched while at least one stream is open.
-
-Calls GET /api/\_c/edge.traffic/v1/stream on the remote (token scope: edge\_traffic or edge\_traffic:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [edge.traffic/v1](/docs/contracts/edge.traffic/v1) (generated).
-
-### pocketone remote instance
-
-Commands under remote instance
-
-### pocketone remote instance watch
-
-Calls instance.watch/v1 on a remote
-
-### pocketone remote instance watch stream
-
-Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes (instance.watch/v1)
-
-```
-pocketone remote instance watch stream
-```
-
-Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes.
-
-Calls GET /api/\_c/instance.watch/v1/stream on the remote (token scope: instance\_watch or instance\_watch:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--edge` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [instance.watch/v1](/docs/contracts/instance.watch/v1) (generated).
-
-### pocketone remote instance watch unwatch
-
-Stops changes for a hostname on a stream (instance.watch/v1)
-
-```
-pocketone remote instance watch unwatch
-```
-
-Stops changes for a hostname on a stream.
-
-Calls POST /api/\_c/instance.watch/v1/unwatch on the remote (token scope: instance\_watch).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--conn` | string | – |  |
-| `--host` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--watch` | int64 | `0` |  |
-
-From [instance.watch/v1](/docs/contracts/instance.watch/v1) (generated).
-
-### pocketone remote list
-
-Lists remotes and whether you're logged in
-
-```
-pocketone remote list
-```
-
-Aliases: `ls`
-
-From [Remotes](/docs/extensions/remotes).
-
-### pocketone remote litestream
-
-Calls litestream/v1 on a remote
-
-### pocketone remote litestream restore
-
-Puts the database back as it was at the given moment, which has to be inside the recorded history (litestream/v1)
-
-```
-pocketone remote litestream restore
-```
-
-Puts the database back as it was at the given moment, which has to be inside the recorded history. The app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
-
-Calls POST /api/\_c/litestream/v1/restore on the remote (token scope: litestream).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--at` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [litestream/v1](/docs/contracts/litestream/v1) (generated).
-
-### pocketone remote litestream status
-
-Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went (litestream/v1)
-
-```
-pocketone remote litestream status
-```
-
-Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went.
-
-Calls GET /api/\_c/litestream/v1/ on the remote (token scope: litestream or litestream:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [litestream/v1](/docs/contracts/litestream/v1) (generated).
-
-### pocketone remote llm
-
-Commands under remote llm
-
-### pocketone remote llm align
-
-Says when each line and word of the text is said in the audio (llm.align/v1)
-
-```
-pocketone remote llm align
-```
-
-Says when each line and word of the text is said in the audio.
-
-Calls POST /api/\_c/llm.align/v1/align on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--audio` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--language` | string | – |  |
-| `--mode` | string | – |  |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--text` | string | – |  |
-
-From [llm.align/v1](/docs/contracts/llm.align/v1) (generated).
-
-### pocketone remote llm align models
-
-Lists the alignment models of every provider in Settings → AI → Providers (llm.align/v1)
-
-```
-pocketone remote llm align models
-```
-
-Lists the alignment models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.align/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.align/v1](/docs/contracts/llm.align/v1) (generated).
-
-### pocketone remote llm chat
-
-Calls llm.chat/v1 on a remote
-
-### pocketone remote llm chat forget
-
-Deletes a chat, its messages and the model's state for it (llm.chat/v1)
-
-```
-pocketone remote llm chat forget
-```
-
-Deletes a chat, its messages and the model's state for it.
-
-Calls POST /api/\_c/llm.chat/v1/forget on the remote (token scope: llm\_chat).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat forget-where
-
-Deletes every chat whose meta matches (as in List), e.g (llm.chat/v1)
-
-```
-pocketone remote llm chat forget-where
-```
-
-Deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.
-
-Calls POST /api/\_c/llm.chat/v1/forget-where on the remote (token scope: llm\_chat).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--limit` | int64 | `0` |  |
-| `--meta` | string | – | a JSON value (@file reads a file) |
-| `--offset` | int64 | `0` |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat get
-
-Returns a chat (llm.chat/v1)
-
-```
-pocketone remote llm chat get
-```
-
-Returns a chat.
-
-Calls POST /api/\_c/llm.chat/v1/get on the remote (token scope: llm\_chat or llm\_chat:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat history
-
-Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "") (llm.chat/v1)
-
-```
-pocketone remote llm chat history
-```
-
-Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "").
-
-Calls POST /api/\_c/llm.chat/v1/history on the remote (token scope: llm\_chat or llm\_chat:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--before` | string | – |  |
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--limit` | int64 | `0` |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat list
-
-Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value (llm.chat/v1)
-
-```
-pocketone remote llm chat list
-```
-
-Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value.
-
-Calls POST /api/\_c/llm.chat/v1/list on the remote (token scope: llm\_chat or llm\_chat:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--limit` | int64 | `0` |  |
-| `--meta` | string | – | a JSON value (@file reads a file) |
-| `--offset` | int64 | `0` |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat new
-
-Starts a chat and returns it; its id is how the app finds it again (llm.chat/v1)
-
-```
-pocketone remote llm chat new
-```
-
-Starts a chat and returns it; its id is how the app finds it again.
-
-Calls POST /api/\_c/llm.chat/v1/new on the remote (token scope: llm\_chat).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--meta` | string | – | a JSON value (@file reads a file) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--title` | string | – |  |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat send
-
-Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due (llm.chat/v1)
-
-```
-pocketone remote llm chat send
-```
-
-Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due.
-
-Calls POST /api/\_c/llm.chat/v1/send on the remote (token scope: llm\_chat).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--context` | string | – |  |
-| `--enrich` | string | – | a JSON value (@file reads a file) |
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--maxtokens` | int64 | `0` |  |
-| `--model` | string | – |  |
-| `--reasoning` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--schema` | string | – | a JSON value (@file reads a file) |
-| `--summarizeevery` | int64 | `0` |  |
-| `--system` | string | – |  |
-| `--temperature` | string | – | a JSON value (@file reads a file) |
-| `--text` | string | – |  |
-| `--window` | int64 | `0` |  |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat send-stream
-
-Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result (llm.chat/v1)
-
-```
-pocketone remote llm chat send-stream
-```
-
-Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result.
-
-Calls POST /api/\_c/llm.chat/v1/send-stream on the remote (token scope: llm\_chat).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--context` | string | – |  |
-| `--enrich` | string | – | a JSON value (@file reads a file) |
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--maxtokens` | int64 | `0` |  |
-| `--model` | string | – |  |
-| `--reasoning` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--schema` | string | – | a JSON value (@file reads a file) |
-| `--summarizeevery` | int64 | `0` |  |
-| `--system` | string | – |  |
-| `--temperature` | string | – | a JSON value (@file reads a file) |
-| `--text` | string | – |  |
-| `--window` | int64 | `0` |  |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm chat update
-
-Sets a chat's title or meta (fields left out stay) (llm.chat/v1)
-
-```
-pocketone remote llm chat update
-```
-
-Sets a chat's title or meta (fields left out stay).
-
-Calls POST /api/\_c/llm.chat/v1/update on the remote (token scope: llm\_chat).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--meta` | string | – | a JSON value (@file reads a file) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--title` | string | – | a JSON value (@file reads a file) |
-
-From [llm.chat/v1](/docs/contracts/llm.chat/v1) (generated).
-
-### pocketone remote llm embed
-
-Returns one vector per input text, in order (llm.embed/v1)
-
-```
-pocketone remote llm embed
-```
-
-Returns one vector per input text, in order.
-
-Calls POST /api/\_c/llm.embed/v1/embed on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--dimensions` | int64 | `0` |  |
-| `--input` | stringSlice | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.embed/v1](/docs/contracts/llm.embed/v1) (generated).
-
-### pocketone remote llm embed models
-
-Lists the embedding models of every provider in Settings → AI → Providers (llm.embed/v1)
-
-```
-pocketone remote llm embed models
-```
-
-Lists the embedding models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.embed/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.embed/v1](/docs/contracts/llm.embed/v1) (generated).
-
-### pocketone remote llm image
-
-Calls llm.image/v1 on a remote
-
-### pocketone remote llm image generate
-
-Makes pictures from a prompt, and from the reference pictures it's given (llm.image/v1)
-
-```
-pocketone remote llm image generate
-```
-
-Makes pictures from a prompt, and from the reference pictures it's given.
-
-Calls POST /api/\_c/llm.image/v1/generate on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--aspectratio` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--model` | string | – |  |
-| `--n` | int64 | `0` |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--prompt` | string | – |  |
-| `--references` | string | – | a JSON value (@file reads a file) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--size` | string | – |  |
-
-From [llm.image/v1](/docs/contracts/llm.image/v1) (generated).
-
-### pocketone remote llm image models
-
-Lists the image models of every provider in Settings → AI → Providers (llm.image/v1)
-
-```
-pocketone remote llm image models
-```
-
-Lists the image models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.image/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.image/v1](/docs/contracts/llm.image/v1) (generated).
-
-### pocketone remote llm ledger
-
-Calls llm.ledger/v1 on a remote
-
-### pocketone remote llm ledger calls
-
-Lists the ledger's rows, newest first (llm.ledger/v1)
-
-```
-pocketone remote llm ledger calls
-```
-
-Lists the ledger's rows, newest first.
-
-Calls GET /api/\_c/llm.ledger/v1/calls on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--kind` | string | – |  |
-| `--limit` | int64 | `0` |  |
-| `--model` | string | – |  |
-| `--offset` | int64 | `0` |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--since` | string | – |  |
-| `--status` | string | – |  |
-| `--subject` | string | – |  |
-| `--until` | string | – |  |
-| `--window` | string | – |  |
-
-From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
-
-### pocketone remote llm ledger remaining
-
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
-
-```
-pocketone remote llm ledger remaining
-```
-
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
-
-Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--subject` | string | – |  |
-
-From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
-
-### pocketone remote llm ledger spent
-
-Is what the subject's calls used in a window (llm.ledger/v1)
-
-```
-pocketone remote llm ledger spent
-```
-
-Is what the subject's calls used in a window.
-
-Calls GET /api/\_c/llm.ledger/v1/spent on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--kind` | string | – |  |
-| `--model` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--since` | string | – |  |
-| `--subject` | string | – |  |
-| `--until` | string | – |  |
-| `--window` | string | – |  |
-
-From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
-
-### pocketone remote llm ledger summary
-
-Is what calls used, grouped by model, kind, subject or day (llm.ledger/v1)
-
-```
-pocketone remote llm ledger summary
-```
-
-Is what calls used, grouped by model, kind, subject or day.
-
-Calls GET /api/\_c/llm.ledger/v1/summary on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--by` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--kind` | string | – |  |
-| `--limit` | int64 | `0` |  |
-| `--model` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--since` | string | – |  |
-| `--subject` | string | – |  |
-| `--until` | string | – |  |
-| `--window` | string | – |  |
-
-From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
-
-### pocketone remote llm music
-
-Calls llm.music/v1 on a remote
-
-### pocketone remote llm music content
-
-Fetches one of a done job's files (llm.music/v1)
-
-```
-pocketone remote llm music content
-```
-
-Fetches one of a done job's files.
-
-Calls POST /api/\_c/llm.music/v1/content on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--index` | int64 | `0` |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
-
-### pocketone remote llm music create
-
-Starts making music (llm.music/v1)
-
-```
-pocketone remote llm music create
-```
-
-Starts making music. With Wait it returns once the job is done (or failed), its files included; otherwise at once, to follow with Get.
-
-Calls POST /api/\_c/llm.music/v1/create on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--lyrics` | string | – |  |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--prompt` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--seconds` | float64 | `0` |  |
-| `--wait` | string | – |  |
-
-From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
-
-### pocketone remote llm music get
-
-Says how a job is going (llm.music/v1)
-
-```
-pocketone remote llm music get
-```
-
-Says how a job is going.
-
-Calls POST /api/\_c/llm.music/v1/get on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
-
-### pocketone remote llm music models
-
-Lists the music models of every provider in Settings → AI → Providers (llm.music/v1)
-
-```
-pocketone remote llm music models
-```
-
-Lists the music models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.music/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
-
-### pocketone remote llm search
-
-Calls llm.search/v1 on a remote
-
-### pocketone remote llm search add
-
-Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name (llm.search/v1)
-
-```
-pocketone remote llm search add
-```
-
-Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name. The same text again costs nothing; changed text embeds only its new chunks. It returns at once; the document is embedded in the background (its status says how far it got).
-
-Calls POST /api/\_c/llm.search/v1/add on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--kind` | string | – |  |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--replace` | string | – |  |
-| `--text` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search add-folder
-
-Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave (llm.search/v1)
-
-```
-pocketone remote llm search add-folder
-```
-
-Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. With URL, each result from it links to the page that file is published at.
-
-Calls POST /api/\_c/llm.search/v1/add-folder on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--exclude` | stringSlice | – |  |
-| `--include` | stringSlice | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--path` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--url` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search add-url
-
-Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current (llm.search/v1)
-
-```
-pocketone remote llm search add-url
-```
-
-Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current.
-
-Calls POST /api/\_c/llm.search/v1/add-url on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--commits` | int64 | `0` |  |
-| `--every` | string | – |  |
-| `--exclude` | stringSlice | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--kind` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--url` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search bucket
-
-Returns one bucket with its counts (llm.search/v1)
-
-```
-pocketone remote llm search bucket
-```
-
-Returns one bucket with its counts.
-
-Calls GET /api/\_c/llm.search/v1/bucket on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search buckets
-
-Lists the app's buckets with their counts (llm.search/v1)
-
-```
-pocketone remote llm search buckets
-```
-
-Lists the app's buckets with their counts.
-
-Calls GET /api/\_c/llm.search/v1/buckets on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search delete
-
-Removes a bucket and everything in it (llm.search/v1)
-
-```
-pocketone remote llm search delete
-```
-
-Removes a bucket and everything in it.
-
-Calls POST /api/\_c/llm.search/v1/delete on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search detect-url
-
-Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page (llm.search/v1)
-
-```
-pocketone remote llm search detect-url
-```
-
-Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page.
-
-Calls POST /api/\_c/llm.search/v1/detect-url on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--url` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search documents
-
-Lists a bucket's documents (or one source's), by source and name (llm.search/v1)
-
-```
-pocketone remote llm search documents
-```
-
-Lists a bucket's documents (or one source's), by source and name.
-
-Calls GET /api/\_c/llm.search/v1/documents on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--prefix` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--source` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search ensure
-
-Makes a bucket if it's missing and returns it (llm.search/v1)
-
-```
-pocketone remote llm search ensure
-```
-
-Makes a bucket if it's missing and returns it. An existing bucket keeps its settings, except that an empty title, description or owner is filled in. Apps call it at startup for the bucket they need.
-
-Calls POST /api/\_c/llm.search/v1/ensure on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--description` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--name` | string | – |  |
-| `--owner` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--title` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search follow
-
-Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted (llm.search/v1)
-
-```
-pocketone remote llm search follow
-```
-
-Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted.
-
-Calls POST /api/\_c/llm.search/v1/follow on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--collection` | string | – |  |
-| `--fields` | stringSlice | – |  |
-| `--filter` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search prune
-
-Removes the documents of a folder source that aren't in Keep: the files the folder no longer has (llm.search/v1)
-
-```
-pocketone remote llm search prune
-```
-
-Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.
-
-Calls POST /api/\_c/llm.search/v1/prune on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--keep` | stringSlice | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--source` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search put
-
-Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it (llm.search/v1)
-
-```
-pocketone remote llm search put
-```
-
-Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it.
-
-Calls POST /api/\_c/llm.search/v1/put on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--path` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--replace` | string | – |  |
-| `--source` | string | – |  |
-| `--text` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search refresh
-
-Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip (llm.search/v1)
-
-```
-pocketone remote llm search refresh
-```
-
-Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.
-
-Calls POST /api/\_c/llm.search/v1/refresh on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--source` | string | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search remove
-
-Takes sources out of a bucket, with their documents (llm.search/v1)
-
-```
-pocketone remote llm search remove
-```
-
-Takes sources out of a bucket, with their documents.
-
-Calls POST /api/\_c/llm.search/v1/remove on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--sources` | stringSlice | – |  |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search sample
-
-Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches (llm.search/v1)
-
-```
-pocketone remote llm search sample
-```
-
-Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches. No query, no embedding, so it costs nothing. Like Search without a viewer, it may return any chunk, a followed record's included.
-
-Calls POST /api/\_c/llm.search/v1/sample on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--buckets` | stringSlice | – |  |
-| `--count` | int64 | `0` |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--prefix` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search set-model
-
-Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again) (llm.search/v1)
-
-```
-pocketone remote llm search set-model
-```
-
-Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again). Every bucket is embedded again in the background; until a chunk is, keywords still find it.
-
-Calls POST /api/\_c/llm.search/v1/set-model on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--model` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search sources
-
-Lists a bucket's sources, by name (llm.search/v1)
-
-```
-pocketone remote llm search sources
-```
-
-Lists a bucket's sources, by name.
-
-Calls GET /api/\_c/llm.search/v1/sources on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--bucket` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search status
-
-Is the app's embedding model and how far embedding has got across every bucket (llm.search/v1)
-
-```
-pocketone remote llm search status
-```
-
-Is the app's embedding model and how far embedding has got across every bucket.
-
-Calls GET /api/\_c/llm.search/v1/status on the remote (token scope: llm\_search or llm\_search:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search update
-
-Changes a bucket's title, description or limits (fields left out stay) (llm.search/v1)
-
-```
-pocketone remote llm search update
-```
-
-Changes a bucket's title, description or limits (fields left out stay).
-
-Calls POST /api/\_c/llm.search/v1/update on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--description` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--maxbytes` | string | – | a JSON value (@file reads a file) |
-| `--maxdocuments` | string | – | a JSON value (@file reads a file) |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--title` | string | – | a JSON value (@file reads a file) |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm search upload
-
-Adds a file sent as the request body: ?bucket=&lt;name&gt;&name=&lt;file name&gt;[&replace=&lt;source&gt;] (llm.search/v1)
-
-```
-pocketone remote llm search upload
-```
-
-Adds a file sent as the request body: ?bucket=&lt;name&gt;&name=&lt;file name&gt;[&replace=&lt;source&gt;]. A .zip is one source with a document per text file inside it; anything else is a file source.
-
-Calls POST /api/\_c/llm.search/v1/upload on the remote (token scope: llm\_search).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--content-type` | string | `application/octet-stream` | the body's content type |
-| `--file` | string | `-` | the body to send (- for stdin) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
-
-### pocketone remote llm speech
-
-Calls llm.speech/v1 on a remote
-
-### pocketone remote llm speech models
-
-Lists the speech models of every provider in Settings → AI → Providers (llm.speech/v1)
-
-```
-pocketone remote llm speech models
-```
-
-Lists the speech models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.speech/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.speech/v1](/docs/contracts/llm.speech/v1) (generated).
-
-### pocketone remote llm speech speak
-
-Reads the text aloud and returns the audio (llm.speech/v1)
-
-```
-pocketone remote llm speech speak
-```
-
-Reads the text aloud and returns the audio.
-
-Calls POST /api/\_c/llm.speech/v1/speak on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--format` | string | – |  |
-| `--instructions` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--reference` | string | – | a JSON value (@file reads a file) |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--speed` | float64 | `0` |  |
-| `--text` | string | – |  |
-| `--voice` | string | – |  |
-
-From [llm.speech/v1](/docs/contracts/llm.speech/v1) (generated).
-
-### pocketone remote llm speech voices
-
-Lists a model's voices, when the provider says (llm.speech/v1)
-
-```
-pocketone remote llm speech voices
-```
-
-Lists a model's voices, when the provider says.
-
-Calls POST /api/\_c/llm.speech/v1/voices on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--model` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.speech/v1](/docs/contracts/llm.speech/v1) (generated).
-
-### pocketone remote llm text
-
-Calls llm.text/v1 on a remote
-
-### pocketone remote llm text complete
-
-Answers a prompt or a conversation (llm.text/v1)
-
-```
-pocketone remote llm text complete
-```
-
-Answers a prompt or a conversation.
-
-Calls POST /api/\_c/llm.text/v1/complete on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--enrich` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--maxtokens` | int64 | `0` |  |
-| `--messages` | string | – | a JSON value (@file reads a file) |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--prompt` | string | – |  |
-| `--reasoning` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--schema` | string | – | a JSON value (@file reads a file) |
-| `--stop` | stringSlice | – |  |
-| `--system` | string | – |  |
-| `--temperature` | string | – | a JSON value (@file reads a file) |
-
-From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
-
-### pocketone remote llm text count
-
-Says about how many tokens a text or a conversation is, for budgeting what to send (llm.text/v1)
-
-```
-pocketone remote llm text count
-```
-
-Says about how many tokens a text or a conversation is, for budgeting what to send.
-
-Calls POST /api/\_c/llm.text/v1/count on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--messages` | string | – | a JSON value (@file reads a file) |
-| `--model` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--system` | string | – |  |
-| `--text` | string | – |  |
-
-From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
-
-### pocketone remote llm text models
-
-Lists the text models of every provider in Settings → AI → Providers (llm.text/v1)
-
-```
-pocketone remote llm text models
-```
-
-Lists the text models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.text/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
-
-### pocketone remote llm text stream
-
-Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result (llm.text/v1)
-
-```
-pocketone remote llm text stream
-```
-
-Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result.
-
-Calls POST /api/\_c/llm.text/v1/stream on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--enrich` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--maxtokens` | int64 | `0` |  |
-| `--messages` | string | – | a JSON value (@file reads a file) |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--prompt` | string | – |  |
-| `--reasoning` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--schema` | string | – | a JSON value (@file reads a file) |
-| `--stop` | stringSlice | – |  |
-| `--system` | string | – |  |
-| `--temperature` | string | – | a JSON value (@file reads a file) |
-
-From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
-
-### pocketone remote llm transcribe
-
-Writes down what's said in the audio (llm.transcribe/v1)
-
-```
-pocketone remote llm transcribe
-```
-
-Writes down what's said in the audio.
-
-Calls POST /api/\_c/llm.transcribe/v1/transcribe on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--audio` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--language` | string | – |  |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--prompt` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.transcribe/v1](/docs/contracts/llm.transcribe/v1) (generated).
-
-### pocketone remote llm transcribe models
-
-Lists the transcription models of every provider in Settings → AI → Providers (llm.transcribe/v1)
-
-```
-pocketone remote llm transcribe models
-```
-
-Lists the transcription models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.transcribe/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.transcribe/v1](/docs/contracts/llm.transcribe/v1) (generated).
-
-### pocketone remote llm video
-
-Calls llm.video/v1 on a remote
-
-### pocketone remote llm video content
-
-Fetches one of a done job's files (llm.video/v1)
-
-```
-pocketone remote llm video content
-```
-
-Fetches one of a done job's files.
-
-Calls POST /api/\_c/llm.video/v1/content on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--index` | int64 | `0` |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
-
-### pocketone remote llm video create
-
-Starts making a video (llm.video/v1)
-
-```
-pocketone remote llm video create
-```
-
-Starts making a video. With Wait it returns once the job is done (or failed); otherwise at once, to follow with Get. A done job lists how many files it made (Outputs); Content fetches each.
-
-Calls POST /api/\_c/llm.video/v1/create on the remote (token scope: llm).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--aspectratio` | string | – |  |
-| `--image` | string | – | a JSON value (@file reads a file) |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--model` | string | – |  |
-| `--options` | string | – | a JSON value (@file reads a file) |
-| `--prompt` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--seconds` | float64 | `0` |  |
-| `--size` | string | – |  |
-| `--wait` | string | – |  |
-
-From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
-
-### pocketone remote llm video get
-
-Says how a job is going (llm.video/v1)
-
-```
-pocketone remote llm video get
-```
-
-Says how a job is going.
-
-Calls POST /api/\_c/llm.video/v1/get on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--id` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
-
-### pocketone remote llm video models
-
-Lists the video models of every provider in Settings → AI → Providers (llm.video/v1)
-
-```
-pocketone remote llm video models
-```
-
-Lists the video models of every provider in Settings → AI → Providers.
-
-Calls GET /api/\_c/llm.video/v1/models on the remote (token scope: llm or llm:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--provider` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
-
-### pocketone remote logs
-
-Streams the app's log: the last entries, then new ones as they're written (remote/v1)
-
-```
-pocketone remote logs
-```
-
-Streams the app's log: the last entries, then new ones as they're written.
-
-Calls GET /api/\_c/remote/v1/logs on the remote (token scope: remote or remote:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--n` | int64 | `0` |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [remote/v1](/docs/contracts/remote/v1) (generated).
-
-### pocketone remote mail
-
-Commands under remote mail
-
-### pocketone remote mail feedback
-
-Calls mail.feedback/v1 on a remote
-
-### pocketone remote mail feedback status
-
-Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for (mail.feedback/v1)
-
-```
-pocketone remote mail feedback status
-```
-
-Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
-
-Calls GET /api/\_c/mail.feedback/v1/status on the remote (token scope: mail\_feedback or mail\_feedback:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [mail.feedback/v1](/docs/contracts/mail.feedback/v1) (generated).
-
-### pocketone remote mail suppression
-
-Calls mail.suppression/v1 on a remote
-
-### pocketone remote mail suppression check
-
-Says whether an address is suppressed, and why (mail.suppression/v1)
-
-```
-pocketone remote mail suppression check
-```
-
-Says whether an address is suppressed, and why.
-
-Calls GET /api/\_c/mail.suppression/v1/check on the remote (token scope: mail\_suppression or mail\_suppression:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--email` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--topic` | string | – |  |
-
-From [mail.suppression/v1](/docs/contracts/mail.suppression/v1) (generated).
-
-### pocketone remote mail suppression suppress
-
-Adds an address (or changes its reason) (mail.suppression/v1)
-
-```
-pocketone remote mail suppression suppress
-```
-
-Adds an address (or changes its reason).
-
-Calls POST /api/\_c/mail.suppression/v1/suppress on the remote (token scope: mail\_suppression).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--campaign` | string | – |  |
-| `--email` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--reason` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--source` | string | – |  |
-| `--topic` | string | – |  |
-
-From [mail.suppression/v1](/docs/contracts/mail.suppression/v1) (generated).
-
-### pocketone remote mail suppression unsuppress
-
-Removes an address, so it receives bulk mail again (mail.suppression/v1)
-
-```
-pocketone remote mail suppression unsuppress
-```
-
-Removes an address, so it receives bulk mail again.
-
-Calls POST /api/\_c/mail.suppression/v1/unsuppress on the remote (token scope: mail\_suppression).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--email` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--topic` | string | – |  |
-
-From [mail.suppression/v1](/docs/contracts/mail.suppression/v1) (generated).
-
-### pocketone remote restart
-
-Restarts the app; requests in flight finish first (remote/v1)
-
-```
-pocketone remote restart
-```
-
-Restarts the app; requests in flight finish first.
-
-Calls POST /api/\_c/remote/v1/restart on the remote (token scope: remote).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [remote/v1](/docs/contracts/remote/v1) (generated).
-
-### pocketone remote rm
-
-Removes a remote (its saved login stays; see logout)
-
-```
-pocketone remote rm <name>
-```
-
-Aliases: `remove`
-
-From [Remotes](/docs/extensions/remotes).
-
-### pocketone remote settings
-
-Calls settings/v1 on a remote
-
-### pocketone remote settings get
-
-Returns one extension's settings (settings/v1)
-
-```
-pocketone remote settings get
-```
-
-Returns one extension's settings. Secrets come back empty, with a flag saying they're set.
-
-Calls GET /api/\_c/settings/v1/get on the remote (token scope: settings or settings:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--extension` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [settings/v1](/docs/contracts/settings/v1) (generated).
-
-### pocketone remote settings list
-
-Names the extensions whose settings this app's admins can change (settings/v1)
-
-```
-pocketone remote settings list
-```
-
-Names the extensions whose settings this app's admins can change.
-
-Calls GET /api/\_c/settings/v1/ on the remote (token scope: settings or settings:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [settings/v1](/docs/contracts/settings/v1) (generated).
-
-### pocketone remote settings save
-
-Replaces one extension's settings and applies them (settings/v1)
-
-```
-pocketone remote settings save
-```
-
-Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.
-
-Calls POST /api/\_c/settings/v1/save on the remote (token scope: settings).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--extension` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--values` | string | – | a JSON value (@file reads a file) |
-
-From [settings/v1](/docs/contracts/settings/v1) (generated).
-
-### pocketone remote settings test
-
-Checks one extension's settings without saving them (a test write to a bucket, a test message) (settings/v1)
-
-```
-pocketone remote settings test
-```
-
-Checks one extension's settings without saving them (a test write to a bucket, a test message).
-
-Calls POST /api/\_c/settings/v1/test on the remote (token scope: settings).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--extension` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--values` | string | – | a JSON value (@file reads a file) |
-
-From [settings/v1](/docs/contracts/settings/v1) (generated).
-
-### pocketone remote status
-
-Reports whether the app is running, its versions, uptime and mode (remote/v1)
-
-```
-pocketone remote status
-```
-
-Reports whether the app is running, its versions, uptime and mode.
-
-Calls GET /api/\_c/remote/v1/status on the remote (token scope: remote or remote:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [remote/v1](/docs/contracts/remote/v1) (generated).
-
-### pocketone remote vacuum
-
-Calls vacuum/v1 on a remote
-
-### pocketone remote vacuum status
-
-Says who compacts the app's databases, whether and how often, and how the last run went (vacuum/v1)
-
-```
-pocketone remote vacuum status
-```
-
-Says who compacts the app's databases, whether and how often, and how the last run went.
-
-Calls GET /api/\_c/vacuum/v1/ on the remote (token scope: vacuum or vacuum:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [vacuum/v1](/docs/contracts/vacuum/v1) (generated).
-
-### pocketone remote whoami
-
-Shows who you are on a remote and what it offers
-
-```
-pocketone remote whoami [remote]
-```
-
-From [Remotes](/docs/extensions/remotes).
-
 ## pocketone restart
 
-Restarts a remote's app so it applies new migrations and packages
+Restarts the running app in this folder, or a linked one, so it applies new migrations and packages
 
 ```
-pocketone restart [remote]
+pocketone restart
 ```
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 
 From [Deploy](/docs/extensions/deploy).
 
@@ -2619,6 +2291,113 @@ pocketone serve [domain(s)]
 | `--s3RedirectTTL` | duration | `5m0s` | how long each signed file download URL stays valid |
 
 From PocketBase.
+
+## pocketone settings
+
+Calls settings/v1
+
+### pocketone settings get
+
+Returns one extension's settings (settings/v1)
+
+```
+pocketone settings get
+```
+
+Returns one extension's settings. Secrets come back empty, with a flag saying they're set.
+
+Calls GET /api/\_c/settings/v1/get (token scope: settings or settings:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--extension` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [settings/v1](/docs/contracts/settings/v1) (generated).
+
+### pocketone settings list
+
+Names the extensions whose settings this app's admins can change (settings/v1)
+
+```
+pocketone settings list
+```
+
+Names the extensions whose settings this app's admins can change.
+
+Calls GET /api/\_c/settings/v1/ (token scope: settings or settings:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [settings/v1](/docs/contracts/settings/v1) (generated).
+
+### pocketone settings save
+
+Replaces one extension's settings and applies them (settings/v1)
+
+```
+pocketone settings save
+```
+
+Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.
+
+Calls POST /api/\_c/settings/v1/save (token scope: settings).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--extension` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--values` | string | – | a JSON value (@file reads a file) |
+
+From [settings/v1](/docs/contracts/settings/v1) (generated).
+
+### pocketone settings test
+
+Checks one extension's settings without saving them (a test write to a bucket, a test message) (settings/v1)
+
+```
+pocketone settings test
+```
+
+Checks one extension's settings without saving them (a test write to a bucket, a test message).
+
+Calls POST /api/\_c/settings/v1/test (token scope: settings).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--extension` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--values` | string | – | a JSON value (@file reads a file) |
+
+From [settings/v1](/docs/contracts/settings/v1) (generated).
+
+## pocketone status
+
+Reports whether the app is running, its versions, uptime and mode (remote/v1)
+
+```
+pocketone status
+```
+
+Reports whether the app is running, its versions, uptime and mode.
+
+Calls GET /api/\_c/remote/v1/status (token scope: remote or remote:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [remote/v1](/docs/contracts/remote/v1) (generated).
 
 ## pocketone superuser
 
@@ -2825,6 +2604,16 @@ pocketone token scopes
 
 From [API Tokens](/docs/extensions/api-tokens).
 
+## pocketone unlink
+
+Removes a linked app from the project (its saved login stays; see logout)
+
+```
+pocketone unlink <name>
+```
+
+From [Remotes](/docs/extensions/remotes).
+
 ## pocketone upgrade
 
 Upgrades this executable to the latest release, keeping the old one as &lt;name&gt;-&lt;version&gt;
@@ -2844,4 +2633,42 @@ The newest release is offered, prereleases included. Moving from a stable releas
 | `-y`, `--yes` | bool | – | Move from a stable release to a prerelease without asking |
 
 From [Upgrade](/docs/extensions/upgrade).
+
+## pocketone vacuum
+
+Calls vacuum/v1
+
+### pocketone vacuum status
+
+Says who compacts the app's databases, whether and how often, and how the last run went (vacuum/v1)
+
+```
+pocketone vacuum status
+```
+
+Says who compacts the app's databases, whether and how often, and how the last run went.
+
+Calls GET /api/\_c/vacuum/v1/ (token scope: vacuum or vacuum:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [vacuum/v1](/docs/contracts/vacuum/v1) (generated).
+
+## pocketone whoami
+
+Shows who you are on the app in this folder, or on a linked one, and what it offers
+
+```
+pocketone whoami
+```
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [Remotes](/docs/extensions/remotes).
 

@@ -67,7 +67,7 @@ Names the extensions whose settings this app's admins can change.
 | | |
 |---|---|
 | REST | `GET /api/_c/settings/v1` |
-| CLI | `pocketone remote settings list` |
+| CLI | `pocketone settings list` |
 | MCP | `settings_list` |
 | Token scope | `settings` |
 
@@ -78,7 +78,7 @@ Returns one extension's settings. Secrets come back empty, with a flag saying th
 | | |
 |---|---|
 | REST | `GET /api/_c/settings/v1/get` |
-| CLI | `pocketone remote settings get --extension <value>` |
+| CLI | `pocketone settings get --extension <value>` |
 | MCP | `settings_get` |
 | Token scope | `settings` |
 
@@ -93,7 +93,7 @@ Replaces one extension's settings and applies them. A secret left empty keeps it
 | | |
 |---|---|
 | REST | `POST /api/_c/settings/v1/save` |
-| CLI | `pocketone remote settings save --extension <value> --values <json>` |
+| CLI | `pocketone settings save --extension <value> --values <json>` |
 | MCP | `settings_save` |
 | Token scope | `settings` |
 
@@ -109,7 +109,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | | |
 |---|---|
 | REST | `POST /api/_c/settings/v1/test` |
-| CLI | `pocketone remote settings test --extension <value> --values <json>` |
+| CLI | `pocketone settings test --extension <value> --values <json>` |
 | MCP | `settings_test` |
 | Token scope | `settings` |
 

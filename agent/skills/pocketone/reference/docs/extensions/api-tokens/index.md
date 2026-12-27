@@ -215,7 +215,7 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [verify](https://pocketone.dev/docs/contracts/api-tokens.verify/v1#verify) | `pocketone remote api-tokens verify --token <value> --ip <value>` | `POST /api/_c/api-tokens.verify/v1` | `api_tokens_verify` |
+| [verify](https://pocketone.dev/docs/contracts/api-tokens.verify/v1#verify) | `pocketone api-tokens verify --token <value> --ip <value>` | `POST /api/_c/api-tokens.verify/v1` | `api_tokens_verify` |
 
 ### [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1)
 

@@ -98,7 +98,7 @@ Is the app's embedding model and how far embedding has got across every bucket.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.search/v1/status` |
-| CLI | `pocketone remote llm search status` |
+| CLI | `pocketone llm search status` |
 | MCP | `llm_search_status` |
 | Token scope | `llm_search` |
 
@@ -109,7 +109,7 @@ Changes the app's embedding model ("provider/model" from llm.embed/v1's models; 
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/set-model` |
-| CLI | `pocketone remote llm search set-model --model <value>` |
+| CLI | `pocketone llm search set-model --model <value>` |
 | MCP | `llm_search_set_model` |
 | Token scope | `llm_search` |
 
@@ -124,7 +124,7 @@ Lists the app's buckets with their counts.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.search/v1/buckets` |
-| CLI | `pocketone remote llm search buckets` |
+| CLI | `pocketone llm search buckets` |
 | MCP | `llm_search_buckets` |
 | Token scope | `llm_search` |
 
@@ -135,7 +135,7 @@ Returns one bucket with its counts.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.search/v1/bucket` |
-| CLI | `pocketone remote llm search bucket --name <value>` |
+| CLI | `pocketone llm search bucket --name <value>` |
 | MCP | `llm_search_bucket` |
 | Token scope | `llm_search` |
 
@@ -150,7 +150,7 @@ Makes a bucket if it's missing and returns it. An existing bucket keeps its sett
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/ensure` |
-| CLI | `pocketone remote llm search ensure --name <value> --title <value> --description <value> --owner <value>` |
+| CLI | `pocketone llm search ensure --name <value> --title <value> --description <value> --owner <value>` |
 | MCP | `llm_search_ensure` |
 | Token scope | `llm_search` |
 
@@ -168,7 +168,7 @@ Changes a bucket's title, description or limits (fields left out stay).
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/update` |
-| CLI | `pocketone remote llm search update --name <value> --title <json> --description <json> --maxdocuments <json> --maxbytes <json>` |
+| CLI | `pocketone llm search update --name <value> --title <json> --description <json> --maxdocuments <json> --maxbytes <json>` |
 | MCP | `llm_search_update` |
 | Token scope | `llm_search` |
 
@@ -187,7 +187,7 @@ Removes a bucket and everything in it.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/delete` |
-| CLI | `pocketone remote llm search delete --name <value>` |
+| CLI | `pocketone llm search delete --name <value>` |
 | MCP | `llm_search_delete` |
 | Token scope | `llm_search` |
 
@@ -202,7 +202,7 @@ Lists a bucket's sources, by name.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.search/v1/sources` |
-| CLI | `pocketone remote llm search sources --bucket <value>` |
+| CLI | `pocketone llm search sources --bucket <value>` |
 | MCP | `llm_search_sources` |
 | Token scope | `llm_search` |
 
@@ -217,7 +217,7 @@ Puts a file or pasted text in a bucket as its own source (one document), replaci
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/add` |
-| CLI | `pocketone remote llm search add --bucket <value> --name <value> --text <value> --kind <value> --replace <value>` |
+| CLI | `pocketone llm search add --bucket <value> --name <value> --text <value> --kind <value> --replace <value>` |
 | MCP | `llm_search_add` |
 | Token scope | `llm_search` |
 
@@ -236,7 +236,7 @@ Adds a file sent as the request body: ?bucket=&lt;name&gt;&name=&lt;file name&gt
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/upload` |
-| CLI | `pocketone remote llm search upload --file <path>` |
+| CLI | `pocketone llm search upload --file <path>` |
 | Token scope | `llm_search` |
 | Body | the raw upload, not JSON |
 
@@ -247,7 +247,7 @@ Adds one file to a folder source (made on the first one), the way the dashboard 
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/put` |
-| CLI | `pocketone remote llm search put --bucket <value> --source <value> --path <value> --text <value> --replace <value>` |
+| CLI | `pocketone llm search put --bucket <value> --source <value> --path <value> --text <value> --replace <value>` |
 | MCP | `llm_search_put` |
 | Token scope | `llm_search` |
 
@@ -266,7 +266,7 @@ Removes the documents of a folder source that aren't in Keep: the files the fold
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/prune` |
-| CLI | `pocketone remote llm search prune --bucket <value> --source <value> --keep <a,b>` |
+| CLI | `pocketone llm search prune --bucket <value> --source <value> --keep <a,b>` |
 | MCP | `llm_search_prune` |
 | Token scope | `llm_search` |
 
@@ -283,7 +283,7 @@ Adds a web page or a Git repository as a source (named by its URL, replacing one
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/add-url` |
-| CLI | `pocketone remote llm search add-url --bucket <value> --url <value> --kind <value> --every <value> --commits <n> --exclude <a,b>` |
+| CLI | `pocketone llm search add-url --bucket <value> --url <value> --kind <value> --every <value> --commits <n> --exclude <a,b>` |
 | MCP | `llm_search_add_url` |
 | Token scope | `llm_search` |
 
@@ -303,7 +303,7 @@ Adds a folder of the app's own files on the server (named by its path, replacing
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/add-folder` |
-| CLI | `pocketone remote llm search add-folder --bucket <value> --path <value> --include <a,b> --exclude <a,b> --url <value>` |
+| CLI | `pocketone llm search add-folder --bucket <value> --path <value> --include <a,b> --exclude <a,b> --url <value>` |
 | MCP | `llm_search_add_folder` |
 | Token scope | `llm_search` |
 
@@ -322,7 +322,7 @@ Says how AddURL would read a URL: as a Git repository when its server answers th
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/detect-url` |
-| CLI | `pocketone remote llm search detect-url --url <value>` |
+| CLI | `pocketone llm search detect-url --url <value>` |
 | MCP | `llm_search_detect_url` |
 | Token scope | `llm_search` |
 
@@ -337,7 +337,7 @@ Adds one of the app's collections as a source (named by the collection): each re
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/follow` |
-| CLI | `pocketone remote llm search follow --bucket <value> --collection <value> --fields <a,b> --filter <value>` |
+| CLI | `pocketone llm search follow --bucket <value> --collection <value> --fields <a,b> --filter <value>` |
 | MCP | `llm_search_follow` |
 | Token scope | `llm_search` |
 
@@ -355,7 +355,7 @@ Reads a source again now: fetches a URL or repository, rereads a collection, res
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/refresh` |
-| CLI | `pocketone remote llm search refresh --bucket <value> --source <value>` |
+| CLI | `pocketone llm search refresh --bucket <value> --source <value>` |
 | MCP | `llm_search_refresh` |
 | Token scope | `llm_search` |
 
@@ -371,7 +371,7 @@ Takes sources out of a bucket, with their documents.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/remove` |
-| CLI | `pocketone remote llm search remove --bucket <value> --sources <a,b>` |
+| CLI | `pocketone llm search remove --bucket <value> --sources <a,b>` |
 | MCP | `llm_search_remove` |
 | Token scope | `llm_search` |
 
@@ -387,7 +387,7 @@ Lists a bucket's documents (or one source's), by source and name.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.search/v1/documents` |
-| CLI | `pocketone remote llm search documents --bucket <value> --source <value> --prefix <value>` |
+| CLI | `pocketone llm search documents --bucket <value> --source <value> --prefix <value>` |
 | MCP | `llm_search_documents` |
 | Token scope | `llm_search` |
 
@@ -404,7 +404,7 @@ Returns the chunks that best match a query across the buckets named, best first.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/search` |
-| CLI | `pocketone remote llm search --buckets <a,b> --bucket <value> --query <value> --limit <n> --prefix <value> --viewer <json>` |
+| CLI | `pocketone llm search --buckets <a,b> --bucket <value> --query <value> --limit <n> --prefix <value> --viewer <json>` |
 | MCP | `llm_search` |
 | Token scope | `llm_search` |
 
@@ -424,7 +424,7 @@ Returns chunks picked at random from the buckets named: material to draw from ("
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.search/v1/sample` |
-| CLI | `pocketone remote llm search sample --buckets <a,b> --bucket <value> --count <n> --prefix <value>` |
+| CLI | `pocketone llm search sample --buckets <a,b> --bucket <value> --count <n> --prefix <value>` |
 | MCP | `llm_search_sample` |
 | Token scope | `llm_search` |
 
@@ -1340,13 +1340,13 @@ type Search interface {
 	// AddURL adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads
 	// it in the background; Every keeps it current.
 	//
-	//op: POST add-url
+	//op: POST add-url serving
 	AddURL(ctx context.Context, a extkit.Auth, in URLInput) (Source, error)
 	// AddFolder adds a folder of the app's own files on the server (named by its path, replacing one of that name):
 	// every text file in it, read in the background and read again every few minutes, so changed files are embedded
 	// again and removed ones leave. With URL, each result from it links to the page that file is published at.
 	//
-	//op: POST add-folder
+	//op: POST add-folder serving
 	AddFolder(ctx context.Context, a extkit.Auth, in FolderInput) (Source, error)
 	// DetectURL says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any
 	// host, with or without .git), otherwise as a web page.
@@ -1356,11 +1356,11 @@ type Search interface {
 	// Follow adds one of the app's collections as a source (named by the collection): each record the filter keeps is
 	// a document, kept in sync as records are saved and deleted.
 	//
-	//op: POST follow
+	//op: POST follow serving
 	Follow(ctx context.Context, a extkit.Auth, in FollowInput) (Source, error)
 	// Refresh reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.
 	//
-	//op: POST refresh
+	//op: POST refresh serving
 	Refresh(ctx context.Context, a extkit.Auth, in SourceRef) (Source, error)
 	// Remove takes sources out of a bucket, with their documents.
 	//

@@ -117,7 +117,7 @@ with no record of the remote (a fresh checkout, CI) deploys without the check.
 ### `restart`
 
 ```bash
-pocketone restart prod
+pocketone restart --remote=prod
 ```
 
 Restarts the app so it applies new migrations and packages, and tells you if it fails to start. An app that isn't
@@ -199,8 +199,8 @@ them. A remote too old to list its files' hashes has no record, so there every f
 ### `logs`
 
 ```bash
-pocketone logs prod
-pocketone logs prod -n 20
+pocketone logs --remote=prod
+pocketone logs --remote=prod -n 20
 ```
 
 Replays the last 100 lines (`-n`, `--lines`, 0 to 1000), then follows. Requests show as `GET /url → 200 (1.2 ms)` and
@@ -220,9 +220,9 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 | [`pocketone clone <url> [dir]`](https://pocketone.dev/docs/reference/cli#pocketone-clone) | Starts a local project from a running app: makes the folder, links and signs in, and pulls its code |
 | [`pocketone deploy [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-deploy) | Deploys pb\_hooks, pb\_migrations, pb\_pages, pb\_public and packages to a remote |
 | [`pocketone dev [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-dev) | Keeps the project's code and a remote in step both ways (and streams the remote's logs) |
-| [`pocketone logs [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-logs) | Streams a remote's app logs |
+| [`pocketone logs`](https://pocketone.dev/docs/reference/cli#pocketone-logs) | Streams the logs of the running app in this folder, or of a linked one |
 | [`pocketone pull [remote] [paths...]`](https://pocketone.dev/docs/reference/cli#pocketone-pull) | Downloads files from a remote into the project (default: pb\_hooks, pb\_migrations, pb\_pages, pb\_public, pb\_templates, package.json, the lockfile, patches/) |
-| [`pocketone restart [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-restart) | Restarts a remote's app so it applies new migrations and packages |
+| [`pocketone restart`](https://pocketone.dev/docs/reference/cli#pocketone-restart) | Restarts the running app in this folder, or a linked one, so it applies new migrations and packages |
 
 ### [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1)
 

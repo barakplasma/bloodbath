@@ -1,8 +1,12 @@
 package litestream
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -93,5 +97,46 @@ func TestAttachWaitsForTheOwner(t *testing.T) {
 		if time.Now().After(end) {
 			t.Fatal("never attached")
 		}
+	}
+}
+
+// A lock held under this process's own id is waited for only when the app starts: in another container, the process that
+// has the data folder can have the same id.
+func TestOnlyTheStartWaitsForTheSameID(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, DirName), 0o755)
+	path := filepath.Join(dir, DirName, ownerLockName)
+	release, err := lockFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	if runtime.GOOS != "windows" {
+		if err := os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := time.Now()
+	if owner, err := claimOwner(dir, false); owner || err != nil {
+		t.Fatal(owner, err)
+	}
+	if d := time.Since(start); d > ownerWait/2 {
+		t.Errorf("waited %v", d)
+	}
+}
+
+// Nothing attaches once the app's work was told to stop.
+func TestNoAttachAfterTheEnd(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	a := &appHistory{p: New(Config{}), app: app, retention: time.Hour}
+	defer func() { a.detach(); releaseOwner(app.DataDir()) }()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := a.attach(ctx); !errors.Is(err, context.Canceled) || a.db != nil {
+		t.Fatalf("attached after the end: %v, %v", a.db != nil, err)
 	}
 }

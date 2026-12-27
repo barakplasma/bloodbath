@@ -385,13 +385,13 @@ func logoutCommand() *cobra.Command {
 			}
 			cr := creds.ByURL[r.Key()]
 			if cr == nil {
-				fmt.Fprintf(c.OutOrStdout(), "Not logged in to %s.\n", r.Where())
+				fmt.Fprintf(c.OutOrStdout(), "Not logged in to %s.\n", r.Title())
 				return nil
 			}
 			if cr.Via == "oauth" {
 				ctx, cancel := context.WithTimeout(c.Context(), 15*time.Second)
 				if err := remoteclient.RevokeOAuth(ctx, cl, cr); err != nil {
-					fmt.Fprintf(c.ErrOrStderr(), "Couldn't revoke the login on %s (%v); revoke it in the dashboard.\n", r.Where(), err)
+					fmt.Fprintf(c.ErrOrStderr(), "Couldn't revoke the login on %s (%v); revoke it in the dashboard.\n", r.Title(), err)
 				}
 				cancel()
 			}
@@ -399,7 +399,7 @@ func logoutCommand() *cobra.Command {
 			if err := creds.Save(); err != nil {
 				return err
 			}
-			fmt.Fprintf(c.OutOrStdout(), "Logged out of %s.\n", r.Where())
+			fmt.Fprintf(c.OutOrStdout(), "Logged out of %s.\n", r.Title())
 			return nil
 		},
 	})

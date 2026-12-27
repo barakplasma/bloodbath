@@ -142,6 +142,9 @@ operation's `//op:` line is one of:
 //op: METHOD [path] public proof=signature|link|none [identity]
 ```
 
+Either form also takes `serving` (the operation needs an app that keeps running, such as `restart`, so its command doesn't
+start one just for itself) and `nocommand` (it's for programs, such as a fleet's hosts, and gets no CLI command).
+
 - **Its scope** is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
   `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
   operations in their own group so a default that gives owners the namespace doesn't reach them.

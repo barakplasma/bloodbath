@@ -80,7 +80,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [status](https://pocketone.dev/docs/contracts/mail.feedback/v1#status) | `pocketone remote mail feedback status` | `GET /api/_c/mail.feedback/v1/status` | `mail_feedback_status` |
+| [status](https://pocketone.dev/docs/contracts/mail.feedback/v1#status) | `pocketone mail feedback status` | `GET /api/_c/mail.feedback/v1/status` | `mail_feedback_status` |
 
 ## Integrations
 

@@ -103,15 +103,15 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [new](/docs/contracts/llm.chat/v1#new) | `pocketone remote llm chat new --title <value> --meta <json>` | `POST /api/_c/llm.chat/v1/new` | `llm_chat_new` |
-| [send](/docs/contracts/llm.chat/v1#send) | `pocketone remote llm chat send --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` | `POST /api/_c/llm.chat/v1/send` | `llm_chat_send` |
-| [send_stream](/docs/contracts/llm.chat/v1#send_stream) | `pocketone remote llm chat send-stream --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` | `POST /api/_c/llm.chat/v1/send-stream` | `llm_chat_send_stream` |
-| [get](/docs/contracts/llm.chat/v1#get) | `pocketone remote llm chat get --id <value>` | `POST /api/_c/llm.chat/v1/get` | `llm_chat_get` |
-| [history](/docs/contracts/llm.chat/v1#history) | `pocketone remote llm chat history --id <value> --limit <n> --before <value>` | `POST /api/_c/llm.chat/v1/history` | `llm_chat_history` |
-| [update](/docs/contracts/llm.chat/v1#update) | `pocketone remote llm chat update --id <value> --title <json> --meta <json>` | `POST /api/_c/llm.chat/v1/update` | `llm_chat_update` |
-| [list](/docs/contracts/llm.chat/v1#list) | `pocketone remote llm chat list --meta <json> --limit <n> --offset <n>` | `POST /api/_c/llm.chat/v1/list` | `llm_chat_list` |
-| [forget](/docs/contracts/llm.chat/v1#forget) | `pocketone remote llm chat forget --id <value>` | `POST /api/_c/llm.chat/v1/forget` | `llm_chat_forget` |
-| [forget_where](/docs/contracts/llm.chat/v1#forget_where) | `pocketone remote llm chat forget-where --meta <json> --limit <n> --offset <n>` | `POST /api/_c/llm.chat/v1/forget-where` | `llm_chat_forget_where` |
+| [new](/docs/contracts/llm.chat/v1#new) | `pocketone llm chat new --title <value> --meta <json>` | `POST /api/_c/llm.chat/v1/new` | `llm_chat_new` |
+| [send](/docs/contracts/llm.chat/v1#send) | `pocketone llm chat send --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` | `POST /api/_c/llm.chat/v1/send` | `llm_chat_send` |
+| [send_stream](/docs/contracts/llm.chat/v1#send_stream) | `pocketone llm chat send-stream --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` | `POST /api/_c/llm.chat/v1/send-stream` | `llm_chat_send_stream` |
+| [get](/docs/contracts/llm.chat/v1#get) | `pocketone llm chat get --id <value>` | `POST /api/_c/llm.chat/v1/get` | `llm_chat_get` |
+| [history](/docs/contracts/llm.chat/v1#history) | `pocketone llm chat history --id <value> --limit <n> --before <value>` | `POST /api/_c/llm.chat/v1/history` | `llm_chat_history` |
+| [update](/docs/contracts/llm.chat/v1#update) | `pocketone llm chat update --id <value> --title <json> --meta <json>` | `POST /api/_c/llm.chat/v1/update` | `llm_chat_update` |
+| [list](/docs/contracts/llm.chat/v1#list) | `pocketone llm chat list --meta <json> --limit <n> --offset <n>` | `POST /api/_c/llm.chat/v1/list` | `llm_chat_list` |
+| [forget](/docs/contracts/llm.chat/v1#forget) | `pocketone llm chat forget --id <value>` | `POST /api/_c/llm.chat/v1/forget` | `llm_chat_forget` |
+| [forget_where](/docs/contracts/llm.chat/v1#forget_where) | `pocketone llm chat forget-where --meta <json> --limit <n> --offset <n>` | `POST /api/_c/llm.chat/v1/forget-where` | `llm_chat_forget_where` |
 
 ## Integrations
 

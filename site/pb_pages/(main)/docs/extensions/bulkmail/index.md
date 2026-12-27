@@ -341,22 +341,22 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [count](/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json> --transactional true --topic <value>` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
-| [start](/docs/contracts/bulkmail/v1#start) | `pocketone remote bulkmail start --campaign <value> --limit <n>` | `POST /api/_c/bulkmail/v1/start` | `bulkmail_start` |
-| [pause](/docs/contracts/bulkmail/v1#pause) | `pocketone remote bulkmail pause --campaign <value>` | `POST /api/_c/bulkmail/v1/pause` | `bulkmail_pause` |
-| [resume](/docs/contracts/bulkmail/v1#resume) | `pocketone remote bulkmail resume --campaign <value>` | `POST /api/_c/bulkmail/v1/resume` | `bulkmail_resume` |
-| [cancel](/docs/contracts/bulkmail/v1#cancel) | `pocketone remote bulkmail cancel --campaign <value>` | `POST /api/_c/bulkmail/v1/cancel` | `bulkmail_cancel` |
-| [preview](/docs/contracts/bulkmail/v1#preview) | `pocketone remote bulkmail preview --campaign <value> --email <value>` | `POST /api/_c/bulkmail/v1/preview` | `bulkmail_preview` |
-| [test](/docs/contracts/bulkmail/v1#test) | `pocketone remote bulkmail test --campaign <value> --to <value>` | `POST /api/_c/bulkmail/v1/test` | `bulkmail_test` |
-| [send](/docs/contracts/bulkmail/v1#send) | `pocketone remote bulkmail send --template <value> --to <json> --key <value> --vars <json> --hold <value>` | `POST /api/_c/bulkmail/v1/send` | `bulkmail_send` |
+| [count](/docs/contracts/bulkmail/v1#count) | `pocketone bulkmail count --audience <json> --transactional true --topic <value>` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
+| [start](/docs/contracts/bulkmail/v1#start) | `pocketone bulkmail start --campaign <value> --limit <n>` | `POST /api/_c/bulkmail/v1/start` | `bulkmail_start` |
+| [pause](/docs/contracts/bulkmail/v1#pause) | `pocketone bulkmail pause --campaign <value>` | `POST /api/_c/bulkmail/v1/pause` | `bulkmail_pause` |
+| [resume](/docs/contracts/bulkmail/v1#resume) | `pocketone bulkmail resume --campaign <value>` | `POST /api/_c/bulkmail/v1/resume` | `bulkmail_resume` |
+| [cancel](/docs/contracts/bulkmail/v1#cancel) | `pocketone bulkmail cancel --campaign <value>` | `POST /api/_c/bulkmail/v1/cancel` | `bulkmail_cancel` |
+| [preview](/docs/contracts/bulkmail/v1#preview) | `pocketone bulkmail preview --campaign <value> --email <value>` | `POST /api/_c/bulkmail/v1/preview` | `bulkmail_preview` |
+| [test](/docs/contracts/bulkmail/v1#test) | `pocketone bulkmail test --campaign <value> --to <value>` | `POST /api/_c/bulkmail/v1/test` | `bulkmail_test` |
+| [send](/docs/contracts/bulkmail/v1#send) | `pocketone bulkmail send --template <value> --to <json> --key <value> --vars <json> --hold <value>` | `POST /api/_c/bulkmail/v1/send` | `bulkmail_send` |
 
 ### [mail.suppression/v1](/docs/contracts/mail.suppression/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [check](/docs/contracts/mail.suppression/v1#check) | `pocketone remote mail suppression check --email <value> --topic <value>` | `GET /api/_c/mail.suppression/v1/check` | `mail_suppression_check` |
-| [suppress](/docs/contracts/mail.suppression/v1#suppress) | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value> --topic <value>` | `POST /api/_c/mail.suppression/v1/suppress` | `mail_suppression_suppress` |
-| [unsuppress](/docs/contracts/mail.suppression/v1#unsuppress) | `pocketone remote mail suppression unsuppress --email <value> --topic <value>` | `POST /api/_c/mail.suppression/v1/unsuppress` | `mail_suppression_unsuppress` |
+| [check](/docs/contracts/mail.suppression/v1#check) | `pocketone mail suppression check --email <value> --topic <value>` | `GET /api/_c/mail.suppression/v1/check` | `mail_suppression_check` |
+| [suppress](/docs/contracts/mail.suppression/v1#suppress) | `pocketone mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value> --topic <value>` | `POST /api/_c/mail.suppression/v1/suppress` | `mail_suppression_suppress` |
+| [unsuppress](/docs/contracts/mail.suppression/v1#unsuppress) | `pocketone mail suppression unsuppress --email <value> --topic <value>` | `POST /api/_c/mail.suppression/v1/unsuppress` | `mail_suppression_unsuppress` |
 | [unsubscribe_page](/docs/contracts/mail.suppression/v1#unsubscribe_page) | – | `GET /api/_c/mail.suppression/v1/unsubscribe` | – |
 | [unsubscribe](/docs/contracts/mail.suppression/v1#unsubscribe) | – | `POST /api/_c/mail.suppression/v1/unsubscribe` | – |
 | [manage_page](/docs/contracts/mail.suppression/v1#manage_page) | – | `GET /api/_c/mail.suppression/v1/manage` | – |

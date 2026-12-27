@@ -30,8 +30,9 @@ const DirName = ".server"
 
 const lockName = "lock"
 
-// idName holds a random id that the holder of the lock also writes into the link. Whoever takes the lock removes the old
-// one first, so a link from a crashed server, or from a file someone else put there, is never followed.
+// idName holds a random id, which the holder of the lock also writes into the link, and the server's URL. Whoever takes
+// the lock removes the old one first, so the link of a crashed server isn't followed. Others may be able to write the
+// link's file but not this one, so neither is a link to any other URL, even with the id copied.
 const idName = "id"
 
 // Info is what a running server records.
@@ -77,7 +78,7 @@ func Find(dataDir string) (*Info, error) {
 		if err != nil {
 			return nil, err
 		}
-		if id == "" || id != info.ID {
+		if info.ID == "" || id != idRecord(info.ID, info.URL) {
 			return nil, ErrNoAddress
 		}
 		return &info, nil
@@ -264,7 +265,7 @@ func (a *announcer) write() error {
 		return err
 	}
 	defer p.root.Close()
-	if a.info.ID, err = a.folder.newID(); err != nil {
+	if a.info.ID, err = a.folder.newID(a.info.URL); err != nil {
 		return err
 	}
 	if err := p.set(a.info); err != nil {

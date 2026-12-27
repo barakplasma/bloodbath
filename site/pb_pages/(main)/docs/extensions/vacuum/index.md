@@ -64,7 +64,7 @@ little free space like a scheduled run does.
 The status is [vacuum/v1](/docs/contracts/vacuum/v1), also on the command line:
 
 ```sh
-pocketone remote vacuum status
+pocketone vacuum status
 ```
 
 ## Commands and APIs
@@ -75,7 +75,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [status](/docs/contracts/vacuum/v1#status) | `pocketone remote vacuum status` | `GET /api/_c/vacuum/v1` | `vacuum_status` |
+| [status](/docs/contracts/vacuum/v1#status) | `pocketone vacuum status` | `GET /api/_c/vacuum/v1` | `vacuum_status` |
 
 ## Integrations
 

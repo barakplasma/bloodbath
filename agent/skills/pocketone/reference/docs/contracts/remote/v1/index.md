@@ -17,7 +17,7 @@ instances running stock PocketBase images.
 | Restart | `POST /api/_c/remote/v1/restart` | `remote` |
 | Logs | `GET /api/_c/remote/v1/logs?n=100` (server-sent events) | `remote:read` |
 
-- **CLI:** `pocketone remote whoami | status | restart | logs`.
+- **CLI:** `pocketone whoami`, `status`, `restart` and `logs`.
 - **Go:** `remotev1.Contract.Must(app)` in the app, or `remotev1.NewClient(url, token, http)` from outside. The
   command-line client (linked remotes, saved logins, sign-in) is [remoteclient](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/remote/v1/remoteclient).
 - **Hooks:** `remotev1.OnRestart(app)` in Go, `onRemoteRestart` in `pb_hooks`, for every operation.
@@ -47,7 +47,7 @@ Says who the credential is, the app's name and URL, and the contracts it offers.
 | | |
 |---|---|
 | REST | `GET /api/_c/remote/v1` |
-| CLI | `pocketone remote whoami` |
+| CLI | `pocketone whoami` |
 | MCP | `remote_whoami` |
 | Token scope | public |
 
@@ -58,7 +58,7 @@ Reports whether the app is running, its versions, uptime and mode.
 | | |
 |---|---|
 | REST | `GET /api/_c/remote/v1/status` |
-| CLI | `pocketone remote status` |
+| CLI | `pocketone status` |
 | MCP | `remote_status` |
 | Token scope | `remote` |
 
@@ -69,7 +69,7 @@ Restarts the app; requests in flight finish first.
 | | |
 |---|---|
 | REST | `POST /api/_c/remote/v1/restart` |
-| CLI | `pocketone remote restart` |
+| CLI | `pocketone restart` |
 | MCP | `remote_restart` |
 | Token scope | `remote` |
 
@@ -80,7 +80,7 @@ Streams the app's log: the last entries, then new ones as they're written.
 | | |
 |---|---|
 | REST | `GET /api/_c/remote/v1/logs` |
-| CLI | `pocketone remote logs --n <n>` |
+| CLI | `pocketone logs --n <n>` |
 | MCP | `remote_logs` |
 | Token scope | `remote` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
@@ -298,12 +298,12 @@ type Remote interface {
 
 	// Restart restarts the app; requests in flight finish first.
 	//
-	//op: POST restart
+	//op: POST restart serving
 	Restart(ctx context.Context, a extkit.Auth) (RestartResult, error)
 
 	// Logs streams the app's log: the last entries, then new ones as they're written.
 	//
-	//op: GET logs
+	//op: GET logs serving
 	Logs(ctx context.Context, a extkit.Auth, in LogsInput) (extkit.Stream, error)
 }
 ```

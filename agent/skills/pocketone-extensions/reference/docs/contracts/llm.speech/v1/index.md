@@ -65,7 +65,7 @@ Reads the text aloud and returns the audio.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.speech/v1/speak` |
-| CLI | `pocketone remote llm speech speak --model <value> --text <value> --voice <value> --format <value> --speed <n> --instructions <value> --reference <json> --options <json>` |
+| CLI | `pocketone llm speech speak --model <value> --text <value> --voice <value> --format <value> --speed <n> --instructions <value> --reference <json> --options <json>` |
 | MCP | `llm_speech_speak` |
 | Token scope | `llm` |
 
@@ -87,7 +87,7 @@ Lists a model's voices, when the provider says.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.speech/v1/voices` |
-| CLI | `pocketone remote llm speech voices --model <value>` |
+| CLI | `pocketone llm speech voices --model <value>` |
 | MCP | `llm_speech_voices` |
 | Token scope | `llm` |
 
@@ -102,7 +102,7 @@ Lists the speech models of every provider in Settings → AI → Providers.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.speech/v1/models` |
-| CLI | `pocketone remote llm speech models --provider <value>` |
+| CLI | `pocketone llm speech models --provider <value>` |
 | MCP | `llm_speech_models` |
 | Token scope | `llm` |
 

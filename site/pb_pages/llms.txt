@@ -64,7 +64,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 - [Configuration](https://pocketone.dev/docs/pocketone-yaml): Put your app's settings in one file instead of a line of flags, keep secrets in a .env beside it, and set any extension's options.
 - [Deploy and live sync](https://pocketone.dev/docs/deploy): Send your app's hooks, migrations, pages and public files to a running PocketOne app with one command, and keep a folder in step while you work.
-- [Remote CLI](https://pocketone.dev/docs/remote): Manage any PocketOne app from your terminal, a script or an agent. Every extension API is a command, a REST endpoint and an MCP tool at once.
+- [Remote CLI](https://pocketone.dev/docs/remote): Run commands on the app in your folder, or on any app you've linked, from your terminal, a script or an agent.
 - [Run on a Linux server](https://pocketone.dev/docs/guides/linux-server): Install PocketOne on a Linux server as a .deb, .rpm or .apk package, run it as a systemd service with its own HTTPS or behind a proxy, deploy your app, upgrade and uninstall.
 - [Move checks](https://pocketone.dev/docs/move-checks): What each pocketone check finding means and how to fix it, before an app runs on PocketOne and the newest PocketBase.
 - [Desktop apps](https://pocketone.dev/docs/desktop): Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker.
@@ -130,7 +130,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1): Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template.
 - [cache.clear/v1](https://pocketone.dev/docs/contracts/cache.clear/v1): Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent.
 - [cache/v1](https://pocketone.dev/docs/contracts/cache/v1): Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it.
-- [cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1): The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands.
+- [cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1): The pocketone command tree: every contract operation as a command by default; extensions replace or add commands.
 - [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1): A project's code files on an app: check, upload, commit, list, read, write, delete, tree.
 - [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1): The requests a fleet's edges serve: each edge's latest counts, and a live sample of its requests while someone is watching.
 - [gate/v1](https://pocketone.dev/docs/contracts/gate/v1): What admits requests on a multisite host: peer checks, client IPs and rate limits, in order.

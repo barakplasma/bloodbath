@@ -61,7 +61,7 @@ Returns one vector per input text, in order.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.embed/v1/embed` |
-| CLI | `pocketone remote llm embed --model <value> --input <a,b> --dimensions <n> --options <json>` |
+| CLI | `pocketone llm embed --model <value> --input <a,b> --dimensions <n> --options <json>` |
 | MCP | `llm_embed` |
 | Token scope | `llm` |
 
@@ -79,7 +79,7 @@ Lists the embedding models of every provider in Settings → AI → Providers.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.embed/v1/models` |
-| CLI | `pocketone remote llm embed models --provider <value>` |
+| CLI | `pocketone llm embed models --provider <value>` |
 | MCP | `llm_embed_models` |
 | Token scope | `llm` |
 

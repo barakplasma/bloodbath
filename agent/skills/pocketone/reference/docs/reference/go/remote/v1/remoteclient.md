@@ -9,11 +9,10 @@ Package remoteclient is remote/v1's CLI client: the remotes a project links (.po
 
 Package remotes gives the command named remotes: other PocketBase instances (or PocketHost instances) a project deploys to, signed in once with \`pocketone login\`.
 
-	pocketone remote add prod https://myapp.example.com
-	pocketone login prod
+	pocketone link https://myapp.example.com --name prod
 	pocketone deploy prod
 
-Remote names and URLs live in the project's .pocketbase/remotes.json (commit it); secrets live in the user's ~/.config/pocketone/credentials.json (0600), keyed by URL. P1\_TOKEN overrides the saved login (CI sets it). The folder is named after [extkit.Command](/pocketone.dev/ext/extkit#Command) (~/.config/pockethost in that build); the variables are PocketOne's (P1\_) in every build.
+Remote names and URLs live in the project's .pocketbase/remotes.json (commit it), and a machine's own ones in remotes.local.json beside it (git ignores it), which wins for a name both have. \`serve\` puts the app in this folder there as \_\_local\_\_ (ext/extkit/locallink). Secrets live in the user's ~/.config/pocketone/credentials.json (0600), keyed by URL. P1\_TOKEN overrides the saved login (CI sets it). The folder is named after [extkit.Command](/pocketone.dev/ext/extkit#Command) (~/.config/pockethost in that build); the variables are PocketOne's (P1\_) in every build.
 
 The server half is remote/v1's whoami (GET /api/\_c/remote/v1): who the request's token is, its scopes, and which contracts the app offers (deploy/v1, oauth/v1, api-tokens/v1, ...), so clients discover what a remote supports.
 
@@ -41,6 +40,14 @@ const AccountSuperusers = "_superusers"
 ```
 
 AccountSuperusers is the account the CLI signs in as by default: an app's superusers.
+
+<a id="localname"></a>
+
+```go
+const LocalName = locallink.Remote
+```
+
+LocalName is the remote for the app in this folder. \`serve\` links it; no other remote can have the name.
 
 <a id="oauthclientid"></a>
 
@@ -164,7 +171,7 @@ EnvVar is PocketOne's environment variable for suffix ([extkit.EnvVar](/pocketon
 func FindProjectRoot(dir string) string
 ```
 
-FindProjectRoot walks up from dir to the nearest folder with .pocketbase/remotes.json. None: dir itself.
+FindProjectRoot walks up from dir to the nearest folder with .pocketbase/remotes.json. None: the nearest one whose remotes.local.json has a remote of the user's, else dir itself. One with only \_\_local\_\_ doesn't count: \`serve\` makes and removes it, and what \`deploy\` uploads mustn't depend on whether a server runs.
 
 ### IsStatus
 
@@ -173,6 +180,14 @@ func IsStatus(err error, status int) bool
 ```
 
 IsStatus reports whether err is an [APIError](#apierror) with this status.
+
+### IsTerminal
+
+```go
+func IsTerminal(r io.Reader) bool
+```
+
+IsTerminal reports whether r is a terminal someone can answer in.
 
 ### NewHTTPClient
 
@@ -275,6 +290,14 @@ func Open(dir, name string) (*Client, error)
 
 Open resolves a remote of the project containing dir (name may be empty or a URL, see [Project.Resolve](#projectresolve)) and its credential: the CI environment first ([EnvToken](#envtoken)), then the saved login. With no credential it returns the client and an error wrapping [ErrNotLoggedIn](#errnotloggedin).
 
+### OpenRemote
+
+```go
+func OpenRemote(r *Remote) (*Client, error)
+```
+
+OpenRemote is [Open](#open) for a remote that's resolved already. P1\_TOKEN is another app's, so it isn't sent to the app in this folder.
+
 ### Client.Do
 
 ```go
@@ -356,7 +379,7 @@ type Credentials struct {
 }
 ```
 
-Credentials is the user's credential store.
+Credentials is the user's credential store: by URL, and for the app in a folder by its data folder ([Remote.Key](#remotekey)).
 
 ### LoadCredentials
 
@@ -406,6 +429,14 @@ type LoginOptions struct {
 ```
 
 LoginOptions configure [Login](#login).
+
+### LoginOptions.AskIn
+
+```go
+func (o LoginOptions) AskIn(in io.Reader, out io.Writer) LoginOptions
+```
+
+AskIn lets a sign-in ask its questions on in, when that's a terminal, and write to out.
 
 ### LoginResult
 
@@ -482,6 +513,9 @@ type Project struct {
 	Default string             `json:"default,omitempty"`
 	Remotes map[string]*Remote `json:"remotes"`
 
+	// Local are the remotes of remotes.local.json, without __local__. [Project.Save] doesn't write them.
+	Local map[string]*Remote `json:"-"`
+
 	// Root is the project folder (where .pocketbase/ is, or will be created).
 	Root string `json:"-"`
 }
@@ -504,6 +538,14 @@ func (p *Project) Add(name, rawURL string) (*Remote, error)
 ```
 
 Add adds or replaces a remote. The first remote becomes the default.
+
+### Project.Get
+
+```go
+func (p *Project) Get(name string) *Remote
+```
+
+Get returns the remote named name, or nil.
 
 ### Project.Names
 
@@ -543,10 +585,51 @@ Save writes the remotes file.
 type Remote struct {
 	Name string `json:"-"`
 	URL  string `json:"url"`
+	// contains filtered or unexported fields
 }
 ```
 
 Remote is one named remote.
+
+### LocalRemote
+
+```go
+func LocalRemote(dataDir, url string, started bool) *Remote
+```
+
+LocalRemote is the app that uses dataDir, serving at url. started: a command started it for itself.
+
+### Remote.Key
+
+```go
+func (r *Remote) Key() string
+```
+
+Key is what the remote's login is saved under.
+
+### Remote.Started
+
+```go
+func (r *Remote) Started() bool
+```
+
+Started reports whether a command started the app in this folder for itself, so it stops when the command ends.
+
+### Remote.Title
+
+```go
+func (r *Remote) Title() string
+```
+
+Title is the remote in a sentence.
+
+### Remote.Where
+
+```go
+func (r *Remote) Where() string
+```
+
+Where is the remote's URL for people: a server a command started for itself has none worth showing.
 
 ### Whoami
 

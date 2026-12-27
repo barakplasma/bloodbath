@@ -66,7 +66,7 @@ Starts a chat and returns it; its id is how the app finds it again.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/new` |
-| CLI | `pocketone remote llm chat new --title <value> --meta <json>` |
+| CLI | `pocketone llm chat new --title <value> --meta <json>` |
 | MCP | `llm_chat_new` |
 | Token scope | `llm_chat` |
 
@@ -82,7 +82,7 @@ Asks the chat a question: the provider sends the system text, the chat's summary
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/send` |
-| CLI | `pocketone remote llm chat send --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` |
+| CLI | `pocketone llm chat send --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` |
 | MCP | `llm_chat_send` |
 | Token scope | `llm_chat` |
 
@@ -108,7 +108,7 @@ Is Send with the answer as it's written: llm.text/v1 chunks, the last one with d
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/send-stream` |
-| CLI | `pocketone remote llm chat send-stream --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` |
+| CLI | `pocketone llm chat send-stream --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` |
 | MCP | `llm_chat_send_stream` |
 | Token scope | `llm_chat` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
@@ -135,7 +135,7 @@ Returns a chat.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/get` |
-| CLI | `pocketone remote llm chat get --id <value>` |
+| CLI | `pocketone llm chat get --id <value>` |
 | MCP | `llm_chat_get` |
 | Token scope | `llm_chat` |
 
@@ -150,7 +150,7 @@ Returns a chat's messages, oldest first: the last Limit before the message Befor
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/history` |
-| CLI | `pocketone remote llm chat history --id <value> --limit <n> --before <value>` |
+| CLI | `pocketone llm chat history --id <value> --limit <n> --before <value>` |
 | MCP | `llm_chat_history` |
 | Token scope | `llm_chat` |
 
@@ -167,7 +167,7 @@ Sets a chat's title or meta (fields left out stay).
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/update` |
-| CLI | `pocketone remote llm chat update --id <value> --title <json> --meta <json>` |
+| CLI | `pocketone llm chat update --id <value> --title <json> --meta <json>` |
 | MCP | `llm_chat_update` |
 | Token scope | `llm_chat` |
 
@@ -184,7 +184,7 @@ Returns chats, most recently updated first; Meta keeps those whose meta has each
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/list` |
-| CLI | `pocketone remote llm chat list --meta <json> --limit <n> --offset <n>` |
+| CLI | `pocketone llm chat list --meta <json> --limit <n> --offset <n>` |
 | MCP | `llm_chat_list` |
 | Token scope | `llm_chat` |
 
@@ -201,7 +201,7 @@ Deletes a chat, its messages and the model's state for it.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/forget` |
-| CLI | `pocketone remote llm chat forget --id <value>` |
+| CLI | `pocketone llm chat forget --id <value>` |
 | MCP | `llm_chat_forget` |
 | Token scope | `llm_chat` |
 
@@ -216,7 +216,7 @@ Deletes every chat whose meta matches (as in List), e.g. all of a user the app d
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.chat/v1/forget-where` |
-| CLI | `pocketone remote llm chat forget-where --meta <json> --limit <n> --offset <n>` |
+| CLI | `pocketone llm chat forget-where --meta <json> --limit <n> --offset <n>` |
 | MCP | `llm_chat_forget_where` |
 | Token scope | `llm_chat` |
 

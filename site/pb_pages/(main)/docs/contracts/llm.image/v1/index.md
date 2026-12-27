@@ -86,7 +86,7 @@ Makes pictures from a prompt, and from the reference pictures it's given.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.image/v1/generate` |
-| CLI | `pocketone remote llm image generate --model <value> --prompt <value> --n <n> --size <value> --aspectratio <value> --references <json> --options <json>` |
+| CLI | `pocketone llm image generate --model <value> --prompt <value> --n <n> --size <value> --aspectratio <value> --references <json> --options <json>` |
 | MCP | `llm_image_generate` |
 | Token scope | `llm` |
 
@@ -107,7 +107,7 @@ Lists the image models of every provider in Settings → AI → Providers.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.image/v1/models` |
-| CLI | `pocketone remote llm image models --provider <value>` |
+| CLI | `pocketone llm image models --provider <value>` |
 | MCP | `llm_image_models` |
 | Token scope | `llm` |
 

@@ -154,7 +154,7 @@ func (a *appHistory) Stage(ctx context.Context, at time.Time) error {
 // in the background after a short delay, so a request that asked for it can still be answered.
 func (a *appHistory) Restore(ctx context.Context, at time.Time) error {
 	// with another server on the folder, the swap would replace data.db while that one has it open
-	if owner, err := claimOwner(a.app.DataDir()); err == nil && !owner {
+	if owner, err := claimOwner(a.app.DataDir(), false); err == nil && !owner {
 		return errors.New("another server is running on this data folder: stop it first, or restore from its dashboard")
 	}
 	a.mu.Lock()

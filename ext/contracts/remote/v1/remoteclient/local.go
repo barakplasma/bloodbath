@@ -50,8 +50,8 @@ func (r *Remote) Where() string {
 	return r.URL
 }
 
-// title is the remote in a sentence.
-func (r *Remote) title() string {
+// Title is the remote in a sentence.
+func (r *Remote) Title() string {
 	if r.local != "" {
 		return "the app in this folder"
 	}

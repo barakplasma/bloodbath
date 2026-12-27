@@ -70,8 +70,8 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 - `pocketone deploy`, `dev`, `pull` and `logs`: ship `pb_hooks`, `pb_migrations` and `pb_public` to an app and
   watch it.
 - `pocketone upgrade`: move to the latest release, keeping the old executable.
-- `pocketone remote …`: every operation of every contract an app offers is a command, such as
-  `pocketone remote litestream restore --at -2h`. The same operations are REST endpoints and MCP tools.
+- Every operation of every contract an app offers is a `pocketone` command, such as
+  `pocketone litestream restore --at -2h`. The same operations are REST endpoints and MCP tools.
   [Remote CLI](https://pocketone.dev/docs/remote) explains it, and the [CLI reference](https://pocketone.dev/docs/reference/cli) lists every command.
 
 ### Agents and API tokens

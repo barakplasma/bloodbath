@@ -65,16 +65,17 @@ var nameRE = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$`)
 // ValidName reports whether s can name a remote.
 func ValidName(s string) bool { return nameRE.MatchString(s) }
 
-// FindProjectRoot walks up from dir to the nearest folder with .pocketbase/remotes.json. None: the nearest one with a
-// remotes.local.json, else dir itself. The local file comes second since `serve` makes one, which mustn't move the project.
+// FindProjectRoot walks up from dir to the nearest folder with .pocketbase/remotes.json. None: the nearest one whose
+// remotes.local.json has a remote of the user's, else dir itself. One with only __local__ doesn't count: `serve` makes and
+// removes it, and what `deploy` uploads mustn't depend on whether a server runs.
 func FindProjectRoot(dir string) string {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return dir
 	}
-	for _, name := range []string{ProjectFile, locallink.FileName} {
+	for _, isRoot := range []func(dir string) bool{hasRemotes, hasOwnLocalRemotes} {
 		for d := abs; ; {
-			if exists(filepath.Join(d, ProjectDir, name)) {
+			if isRoot(filepath.Join(d, ProjectDir)) {
 				return d
 			}
 			parent := filepath.Dir(d)
@@ -87,9 +88,23 @@ func FindProjectRoot(dir string) string {
 	return abs
 }
 
-func exists(p string) bool {
-	_, err := os.Stat(p)
+func hasRemotes(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, ProjectFile))
 	return err == nil
+}
+
+// hasOwnLocalRemotes also reports true for a file with a mistake in it, so [LoadProject] says what's wrong.
+func hasOwnLocalRemotes(dir string) bool {
+	b, err := os.ReadFile(filepath.Join(dir, locallink.FileName))
+	if err != nil {
+		return false
+	}
+	var p Project
+	if json.Unmarshal(b, &p) != nil {
+		return true
+	}
+	delete(p.Remotes, LocalName)
+	return len(p.Remotes) > 0
 }
 
 // LoadProject reads the remotes file of the project containing dir (see [FindProjectRoot]). A project with no file

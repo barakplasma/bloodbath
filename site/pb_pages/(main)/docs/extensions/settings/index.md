@@ -47,10 +47,10 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [list](/docs/contracts/settings/v1#list) | `pocketone remote settings list` | `GET /api/_c/settings/v1` | `settings_list` |
-| [get](/docs/contracts/settings/v1#get) | `pocketone remote settings get --extension <value>` | `GET /api/_c/settings/v1/get` | `settings_get` |
-| [save](/docs/contracts/settings/v1#save) | `pocketone remote settings save --extension <value> --values <json>` | `POST /api/_c/settings/v1/save` | `settings_save` |
-| [test](/docs/contracts/settings/v1#test) | `pocketone remote settings test --extension <value> --values <json>` | `POST /api/_c/settings/v1/test` | `settings_test` |
+| [list](/docs/contracts/settings/v1#list) | `pocketone settings list` | `GET /api/_c/settings/v1` | `settings_list` |
+| [get](/docs/contracts/settings/v1#get) | `pocketone settings get --extension <value>` | `GET /api/_c/settings/v1/get` | `settings_get` |
+| [save](/docs/contracts/settings/v1#save) | `pocketone settings save --extension <value> --values <json>` | `POST /api/_c/settings/v1/save` | `settings_save` |
+| [test](/docs/contracts/settings/v1#test) | `pocketone settings test --extension <value> --values <json>` | `POST /api/_c/settings/v1/test` | `settings_test` |
 
 ## Integrations
 

@@ -71,7 +71,7 @@ Each bucket (`defaults` and `buckets.<name>`), its own budget:
 Sizes take `KiB`, `MiB`, `GiB` (or `KB`, `MB`, `GB`); durations take `s`, `m`, `h`.
 
 The disk tier is [`pb_cache`](https://pocketone.dev/docs/running#pb_cache): never backed up or deployed, and emptied when the
-process starts. `pocketone cache clear cache` empties it by hand.
+process starts. `pocketone extensions cache clear cache` empties it by hand.
 
 ### pocketone.yaml reference
 
@@ -100,8 +100,8 @@ Nothing to click. A bucket that's full moves its values to the disk tier when th
 back. The cache, disk tier included, starts empty with the process. On a multisite host, an instance that restarts or sleeps keeps its entries: the store
 belongs to the host.
 
-To empty an app's cache, as a superuser: `pocketone remote cache clear` (every bucket) or
-`pocketone remote cache clear --bucket pages.compiled` (one), through [cache.clear/v1](https://pocketone.dev/docs/contracts/cache.clear/v1).
+To empty an app's cache, as a superuser: `pocketone cache clear` (every bucket) or
+`pocketone cache clear --bucket pages.compiled` (one), through [cache.clear/v1](https://pocketone.dev/docs/contracts/cache.clear/v1).
 
 ## Commands and APIs
 
@@ -111,7 +111,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [clear](https://pocketone.dev/docs/contracts/cache.clear/v1#clear) | `pocketone remote cache clear --bucket <value>` | `POST /api/_c/cache.clear/v1` | `cache_clear` |
+| [clear](https://pocketone.dev/docs/contracts/cache.clear/v1#clear) | `pocketone cache clear --bucket <value>` | `POST /api/_c/cache.clear/v1` | `cache_clear` |
 
 ## Integrations
 

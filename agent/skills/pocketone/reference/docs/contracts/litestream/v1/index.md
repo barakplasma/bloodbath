@@ -18,7 +18,7 @@ A wire contract ([litestream.go](https://github.com/pocketonehq/pocketone/blob/m
 `409 busy` while another restore runs. Only superusers may call either.
 
 - **Dashboard:** Backups → Point-in-time restore.
-- **CLI:** `pocketone remote litestream status`, `pocketone remote litestream restore --at -2h`.
+- **CLI:** `pocketone litestream status`, `pocketone litestream restore --at -2h`.
 - **Go:** `litestreamv1.Contract.Must(app).Restore(ctx, auth, litestreamv1.RestoreInput{At: t})`, or
   `litestreamv1.NewClient(url, token, http)` from outside.
 - **Hooks:** `litestreamv1.OnRestore(app, fn)` in Go, `onLitestreamRestore` in `pb_hooks`: refuse or log a restore.
@@ -40,7 +40,7 @@ Says how far back the database can be restored, where its history is kept and ho
 | | |
 |---|---|
 | REST | `GET /api/_c/litestream/v1` |
-| CLI | `pocketone remote litestream status` |
+| CLI | `pocketone litestream status` |
 | MCP | `litestream_status` |
 | Token scope | `litestream` |
 
@@ -51,7 +51,7 @@ Puts the database back as it was at the given moment, which has to be inside the
 | | |
 |---|---|
 | REST | `POST /api/_c/litestream/v1/restore` |
-| CLI | `pocketone remote litestream restore --at <time>` |
+| CLI | `pocketone litestream restore --at <time>` |
 | MCP | `litestream_restore` |
 | Token scope | `litestream` |
 

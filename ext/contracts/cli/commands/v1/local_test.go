@@ -32,6 +32,7 @@ func (d whoDeployer) Upload(_ context.Context, a extkit.Auth, in examplev1.Uploa
 	by := a.Email
 	if extkit.OneCommand(d.app) {
 		by += " (one command)"
+		time.Sleep(20 * time.Millisecond)
 		if d.app.Cron().HasStarted() {
 			by += " with cron"
 		}
@@ -55,7 +56,9 @@ func folderApp(t *testing.T, dir string) core.App {
 func runIn(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	root := &cobra.Command{Use: "pocketone", SilenceErrors: true}
-	clicmdv1.Mount(folderApp(t, dir), root)
+	app := folderApp(t, dir)
+	app.Cron().SetInterval(time.Millisecond) // it reports itself started only at the next interval
+	clicmdv1.Mount(app, root)
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetIn(strings.NewReader(""))

@@ -104,18 +104,18 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [report](/docs/contracts/edge.traffic/v1#report) | `pocketone remote edge traffic report --edge <value> --since <time> --until <time> --requests <n> --errors <n> --hosts <json> --ips <json> --countries <json>` | `POST /api/_c/edge.traffic/v1/report` | `edge_traffic_report` |
-| [sample](/docs/contracts/edge.traffic/v1#sample) | `pocketone remote edge traffic sample --edge <value> --since <time> --until <time> --total <n> --served-by <json> --requests <json>` | `POST /api/_c/edge.traffic/v1/sample` | `edge_traffic_sample` |
-| [edges](/docs/contracts/edge.traffic/v1#edges) | `pocketone remote edge traffic edges` | `GET /api/_c/edge.traffic/v1/edges` | `edge_traffic_edges` |
-| [stream](/docs/contracts/edge.traffic/v1#stream) | `pocketone remote edge traffic stream` | `GET /api/_c/edge.traffic/v1/stream` | `edge_traffic_stream` |
+| [report](/docs/contracts/edge.traffic/v1#report) | – | `POST /api/_c/edge.traffic/v1/report` | `edge_traffic_report` |
+| [sample](/docs/contracts/edge.traffic/v1#sample) | – | `POST /api/_c/edge.traffic/v1/sample` | `edge_traffic_sample` |
+| [edges](/docs/contracts/edge.traffic/v1#edges) | – | `GET /api/_c/edge.traffic/v1/edges` | `edge_traffic_edges` |
+| [stream](/docs/contracts/edge.traffic/v1#stream) | – | `GET /api/_c/edge.traffic/v1/stream` | `edge_traffic_stream` |
 
 ### [instance.watch/v1](/docs/contracts/instance.watch/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [stream](/docs/contracts/instance.watch/v1#stream) | `pocketone remote instance watch stream --edge <value>` | `GET /api/_c/instance.watch/v1/stream` | `instance_watch_stream` |
-| [watch](/docs/contracts/instance.watch/v1#watch) | `pocketone remote instance watch --conn <value> --edge <value> --host <value>` | `POST /api/_c/instance.watch/v1/watch` | `instance_watch` |
-| [unwatch](/docs/contracts/instance.watch/v1#unwatch) | `pocketone remote instance watch unwatch --conn <value> --host <value> --watch <n>` | `POST /api/_c/instance.watch/v1/unwatch` | `instance_watch_unwatch` |
+| [stream](/docs/contracts/instance.watch/v1#stream) | – | `GET /api/_c/instance.watch/v1/stream` | `instance_watch_stream` |
+| [watch](/docs/contracts/instance.watch/v1#watch) | – | `POST /api/_c/instance.watch/v1/watch` | `instance_watch` |
+| [unwatch](/docs/contracts/instance.watch/v1#unwatch) | – | `POST /api/_c/instance.watch/v1/unwatch` | `instance_watch_unwatch` |
 
 ## Integrations
 

@@ -48,7 +48,6 @@ Opens this edge's stream: a hello first, then answers and changes for the hostna
 | | |
 |---|---|
 | REST | `GET /api/_c/instance.watch/v1/stream` |
-| CLI | `pocketone remote instance watch stream --edge <value>` |
 | MCP | `instance_watch_stream` |
 | Token scope | `instance_watch` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
@@ -64,7 +63,6 @@ Registers a hostname on a stream and sends its answer there (or, with no live st
 | | |
 |---|---|
 | REST | `POST /api/_c/instance.watch/v1/watch` |
-| CLI | `pocketone remote instance watch --conn <value> --edge <value> --host <value>` |
 | MCP | `instance_watch` |
 | Token scope | `instance_watch` |
 
@@ -81,7 +79,6 @@ Stops changes for a hostname on a stream.
 | | |
 |---|---|
 | REST | `POST /api/_c/instance.watch/v1/unwatch` |
-| CLI | `pocketone remote instance watch unwatch --conn <value> --host <value> --watch <n>` |
 | MCP | `instance_watch_unwatch` |
 | Token scope | `instance_watch` |
 
@@ -351,17 +348,17 @@ type Watcher interface {
 	// Stream opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the
 	// edges list when it changes, and its standing set when that changes.
 	//
-	//op: GET stream
+	//op: GET stream nocommand
 	Stream(ctx context.Context, a extkit.Auth, in StreamInput) (extkit.Stream, error)
 
 	// Watch registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply).
 	//
-	//op: POST watch
+	//op: POST watch nocommand
 	Watch(ctx context.Context, a extkit.Auth, in WatchInput) (WatchResult, error)
 
 	// Unwatch stops changes for a hostname on a stream.
 	//
-	//op: POST unwatch
+	//op: POST unwatch nocommand
 	Unwatch(ctx context.Context, a extkit.Auth, in UnwatchInput) (UnwatchResult, error)
 }
 ```

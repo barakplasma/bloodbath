@@ -36,7 +36,7 @@ pocketone deploy prod                   # to the remote named prod
 pocketone deploy --dry-run              # list what would be sent, send nothing
 pocketone deploy --restart              # restart afterwards if migrations or packages changed
 pocketone deploy --force                # overwrite files that changed on the server since your last deploy
-pocketone restart                       # restart later instead
+pocketone restart --remote              # restart later instead
 ```
 
 Every command takes a remote's name or a URL. Without one, it uses the project's default remote. It prints the app it's
@@ -48,7 +48,7 @@ about to talk to first, such as `→ default  https://myapp.example.com (admin@e
 - **Right away:** `pb_hooks`, `pb_pages` and `pb_public`. Hooks reload by themselves, and pages and public files are
   read fresh on the next request.
 - **After a restart:** migrations and npm packages. The deploy tells you `Migrations or packages changed` and leaves
-  the restart to you: pass `--restart`, or run `pocketone restart`. Your first deploy that creates `pb_hooks` needs a
+  the restart to you: pass `--restart`, or run `pocketone restart --remote`. Your first deploy that creates `pb_hooks` needs a
   restart too.
 
 A deploy never restarts the app on its own.
@@ -96,7 +96,7 @@ keeps both sides in step: a save is live on the app's next request.
 pocketone pull                         # download pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/
 pocketone pull pb_hooks pb_public/index.html
 pocketone pull --force                 # overwrite files you edited here too
-pocketone logs                         # the last 100 lines, then follow
+pocketone logs --remote                # the last 100 lines, then follow
 ```
 
 A pull stops when it would overwrite files you edited since your last deploy, pull or `dev`. It lists them and downloads

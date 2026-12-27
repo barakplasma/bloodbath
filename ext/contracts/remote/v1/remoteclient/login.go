@@ -143,7 +143,7 @@ func Login(ctx context.Context, c *Client, opts LoginOptions) (*LoginResult, err
 			if opts.Prompt == nil {
 				return nil, errors.New("no terminal to prompt in: pass --token, --token-stdin, or set " + EnvVar("TOKEN"))
 			}
-			fmt.Fprintf(out, "Sign in to %s as one of its superusers.\nEmail (or paste an API token): ", c.Remote.title())
+			fmt.Fprintf(out, "Sign in to %s as one of its superusers.\nEmail (or paste an API token): ", c.Remote.Title())
 			line, rerr := readLine(opts.Prompt)
 			if rerr != nil {
 				return nil, rerr
@@ -180,7 +180,7 @@ func Login(ctx context.Context, c *Client, opts LoginOptions) (*LoginResult, err
 	if who == "" {
 		who = "token"
 	}
-	fmt.Fprintf(out, "Logged in to %s as %s (%s).\n", c.Remote.title(), who, res.Credential.Via)
+	fmt.Fprintf(out, "Logged in to %s as %s (%s).\n", c.Remote.Title(), who, res.Credential.Via)
 	if res.Warning != "" {
 		fmt.Fprintln(out, "Note: "+res.Warning)
 	}

@@ -55,7 +55,7 @@ Writes down what's said in the audio.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.transcribe/v1/transcribe` |
-| CLI | `pocketone remote llm transcribe --model <value> --audio <json> --language <value> --prompt <value> --options <json>` |
+| CLI | `pocketone llm transcribe --model <value> --audio <json> --language <value> --prompt <value> --options <json>` |
 | MCP | `llm_transcribe` |
 | Token scope | `llm` |
 
@@ -74,7 +74,7 @@ Lists the transcription models of every provider in Settings → AI → Provider
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.transcribe/v1/models` |
-| CLI | `pocketone remote llm transcribe models --provider <value>` |
+| CLI | `pocketone llm transcribe models --provider <value>` |
 | MCP | `llm_transcribe_models` |
 | Token scope | `llm` |
 

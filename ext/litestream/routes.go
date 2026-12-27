@@ -13,7 +13,7 @@ import (
 
 // Litestream has no routes of its own: restores go through litestream/v1 and its S3 destination through settings/v1.
 func (a *appHistory) onServe(se *core.ServeEvent) error {
-	err := a.attach()
+	err := a.attach(context.Background())
 	if errors.Is(err, errNotOwner) {
 		extkit.Go(a.app, "litestream: wait for the history", a.attachLater)
 		err = nil
@@ -32,9 +32,9 @@ func (a *appHistory) attachLater(ctx context.Context) {
 			return
 		case <-time.After(250 * time.Millisecond):
 		}
-		if err := a.attach(); errors.Is(err, errNotOwner) {
+		if err := a.attach(ctx); errors.Is(err, errNotOwner) {
 			continue
-		} else if err != nil {
+		} else if err != nil && ctx.Err() == nil {
 			a.logger().Error("litestream: no history is being kept", "error", err)
 		}
 		return

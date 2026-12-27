@@ -178,73 +178,73 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [align](https://pocketone.dev/docs/contracts/llm.align/v1#align) | `pocketone remote llm align --model <value> --audio <json> --text <value> --mode <value> --language <value> --options <json>` | `POST /api/_c/llm.align/v1/align` | `llm_align` |
-| [models](https://pocketone.dev/docs/contracts/llm.align/v1#models) | `pocketone remote llm align models --provider <value>` | `GET /api/_c/llm.align/v1/models` | `llm_align_models` |
+| [align](https://pocketone.dev/docs/contracts/llm.align/v1#align) | `pocketone llm align --model <value> --audio <json> --text <value> --mode <value> --language <value> --options <json>` | `POST /api/_c/llm.align/v1/align` | `llm_align` |
+| [models](https://pocketone.dev/docs/contracts/llm.align/v1#models) | `pocketone llm align models --provider <value>` | `GET /api/_c/llm.align/v1/models` | `llm_align_models` |
 
 ### [llm.embed/v1](https://pocketone.dev/docs/contracts/llm.embed/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [embed](https://pocketone.dev/docs/contracts/llm.embed/v1#embed) | `pocketone remote llm embed --model <value> --input <a,b> --dimensions <n> --options <json>` | `POST /api/_c/llm.embed/v1/embed` | `llm_embed` |
-| [models](https://pocketone.dev/docs/contracts/llm.embed/v1#models) | `pocketone remote llm embed models --provider <value>` | `GET /api/_c/llm.embed/v1/models` | `llm_embed_models` |
+| [embed](https://pocketone.dev/docs/contracts/llm.embed/v1#embed) | `pocketone llm embed --model <value> --input <a,b> --dimensions <n> --options <json>` | `POST /api/_c/llm.embed/v1/embed` | `llm_embed` |
+| [models](https://pocketone.dev/docs/contracts/llm.embed/v1#models) | `pocketone llm embed models --provider <value>` | `GET /api/_c/llm.embed/v1/models` | `llm_embed_models` |
 
 ### [llm.image/v1](https://pocketone.dev/docs/contracts/llm.image/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [generate](https://pocketone.dev/docs/contracts/llm.image/v1#generate) | `pocketone remote llm image generate --model <value> --prompt <value> --n <n> --size <value> --aspectratio <value> --references <json> --options <json>` | `POST /api/_c/llm.image/v1/generate` | `llm_image_generate` |
-| [models](https://pocketone.dev/docs/contracts/llm.image/v1#models) | `pocketone remote llm image models --provider <value>` | `GET /api/_c/llm.image/v1/models` | `llm_image_models` |
+| [generate](https://pocketone.dev/docs/contracts/llm.image/v1#generate) | `pocketone llm image generate --model <value> --prompt <value> --n <n> --size <value> --aspectratio <value> --references <json> --options <json>` | `POST /api/_c/llm.image/v1/generate` | `llm_image_generate` |
+| [models](https://pocketone.dev/docs/contracts/llm.image/v1#models) | `pocketone llm image models --provider <value>` | `GET /api/_c/llm.image/v1/models` | `llm_image_models` |
 
 ### [llm.ledger/v1](https://pocketone.dev/docs/contracts/llm.ledger/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [remaining](https://pocketone.dev/docs/contracts/llm.ledger/v1#remaining) | `pocketone remote llm ledger remaining --subject <value>` | `GET /api/_c/llm.ledger/v1/remaining` | `llm_ledger_remaining` |
-| [spent](https://pocketone.dev/docs/contracts/llm.ledger/v1#spent) | `pocketone remote llm ledger spent --subject <value> --window <value> --since <value> --until <value> --kind <value> --model <value>` | `GET /api/_c/llm.ledger/v1/spent` | `llm_ledger_spent` |
-| [summary](https://pocketone.dev/docs/contracts/llm.ledger/v1#summary) | `pocketone remote llm ledger summary --by <value> --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --limit <n>` | `GET /api/_c/llm.ledger/v1/summary` | `llm_ledger_summary` |
-| [calls](https://pocketone.dev/docs/contracts/llm.ledger/v1#calls) | `pocketone remote llm ledger calls --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --status <value> --limit <n> --offset <n>` | `GET /api/_c/llm.ledger/v1/calls` | `llm_ledger_calls` |
+| [remaining](https://pocketone.dev/docs/contracts/llm.ledger/v1#remaining) | `pocketone llm ledger remaining --subject <value>` | `GET /api/_c/llm.ledger/v1/remaining` | `llm_ledger_remaining` |
+| [spent](https://pocketone.dev/docs/contracts/llm.ledger/v1#spent) | `pocketone llm ledger spent --subject <value> --window <value> --since <value> --until <value> --kind <value> --model <value>` | `GET /api/_c/llm.ledger/v1/spent` | `llm_ledger_spent` |
+| [summary](https://pocketone.dev/docs/contracts/llm.ledger/v1#summary) | `pocketone llm ledger summary --by <value> --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --limit <n>` | `GET /api/_c/llm.ledger/v1/summary` | `llm_ledger_summary` |
+| [calls](https://pocketone.dev/docs/contracts/llm.ledger/v1#calls) | `pocketone llm ledger calls --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --status <value> --limit <n> --offset <n>` | `GET /api/_c/llm.ledger/v1/calls` | `llm_ledger_calls` |
 
 ### [llm.music/v1](https://pocketone.dev/docs/contracts/llm.music/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [create](https://pocketone.dev/docs/contracts/llm.music/v1#create) | `pocketone remote llm music create --model <value> --prompt <value> --lyrics <value> --seconds <n> --wait <value> --options <json>` | `POST /api/_c/llm.music/v1/create` | `llm_music_create` |
-| [get](https://pocketone.dev/docs/contracts/llm.music/v1#get) | `pocketone remote llm music get --id <value>` | `POST /api/_c/llm.music/v1/get` | `llm_music_get` |
-| [content](https://pocketone.dev/docs/contracts/llm.music/v1#content) | `pocketone remote llm music content --id <value> --index <n>` | `POST /api/_c/llm.music/v1/content` | `llm_music_content` |
-| [models](https://pocketone.dev/docs/contracts/llm.music/v1#models) | `pocketone remote llm music models --provider <value>` | `GET /api/_c/llm.music/v1/models` | `llm_music_models` |
+| [create](https://pocketone.dev/docs/contracts/llm.music/v1#create) | `pocketone llm music create --model <value> --prompt <value> --lyrics <value> --seconds <n> --wait <value> --options <json>` | `POST /api/_c/llm.music/v1/create` | `llm_music_create` |
+| [get](https://pocketone.dev/docs/contracts/llm.music/v1#get) | `pocketone llm music get --id <value>` | `POST /api/_c/llm.music/v1/get` | `llm_music_get` |
+| [content](https://pocketone.dev/docs/contracts/llm.music/v1#content) | `pocketone llm music content --id <value> --index <n>` | `POST /api/_c/llm.music/v1/content` | `llm_music_content` |
+| [models](https://pocketone.dev/docs/contracts/llm.music/v1#models) | `pocketone llm music models --provider <value>` | `GET /api/_c/llm.music/v1/models` | `llm_music_models` |
 
 ### [llm.speech/v1](https://pocketone.dev/docs/contracts/llm.speech/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [speak](https://pocketone.dev/docs/contracts/llm.speech/v1#speak) | `pocketone remote llm speech speak --model <value> --text <value> --voice <value> --format <value> --speed <n> --instructions <value> --reference <json> --options <json>` | `POST /api/_c/llm.speech/v1/speak` | `llm_speech_speak` |
-| [voices](https://pocketone.dev/docs/contracts/llm.speech/v1#voices) | `pocketone remote llm speech voices --model <value>` | `POST /api/_c/llm.speech/v1/voices` | `llm_speech_voices` |
-| [models](https://pocketone.dev/docs/contracts/llm.speech/v1#models) | `pocketone remote llm speech models --provider <value>` | `GET /api/_c/llm.speech/v1/models` | `llm_speech_models` |
+| [speak](https://pocketone.dev/docs/contracts/llm.speech/v1#speak) | `pocketone llm speech speak --model <value> --text <value> --voice <value> --format <value> --speed <n> --instructions <value> --reference <json> --options <json>` | `POST /api/_c/llm.speech/v1/speak` | `llm_speech_speak` |
+| [voices](https://pocketone.dev/docs/contracts/llm.speech/v1#voices) | `pocketone llm speech voices --model <value>` | `POST /api/_c/llm.speech/v1/voices` | `llm_speech_voices` |
+| [models](https://pocketone.dev/docs/contracts/llm.speech/v1#models) | `pocketone llm speech models --provider <value>` | `GET /api/_c/llm.speech/v1/models` | `llm_speech_models` |
 
 ### [llm.text/v1](https://pocketone.dev/docs/contracts/llm.text/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [complete](https://pocketone.dev/docs/contracts/llm.text/v1#complete) | `pocketone remote llm text complete --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` | `POST /api/_c/llm.text/v1/complete` | `llm_text_complete` |
-| [stream](https://pocketone.dev/docs/contracts/llm.text/v1#stream) | `pocketone remote llm text stream --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` | `POST /api/_c/llm.text/v1/stream` | `llm_text_stream` |
-| [count](https://pocketone.dev/docs/contracts/llm.text/v1#count) | `pocketone remote llm text count --model <value> --text <value> --system <value> --messages <json>` | `POST /api/_c/llm.text/v1/count` | `llm_text_count` |
-| [models](https://pocketone.dev/docs/contracts/llm.text/v1#models) | `pocketone remote llm text models --provider <value>` | `GET /api/_c/llm.text/v1/models` | `llm_text_models` |
+| [complete](https://pocketone.dev/docs/contracts/llm.text/v1#complete) | `pocketone llm text complete --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` | `POST /api/_c/llm.text/v1/complete` | `llm_text_complete` |
+| [stream](https://pocketone.dev/docs/contracts/llm.text/v1#stream) | `pocketone llm text stream --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` | `POST /api/_c/llm.text/v1/stream` | `llm_text_stream` |
+| [count](https://pocketone.dev/docs/contracts/llm.text/v1#count) | `pocketone llm text count --model <value> --text <value> --system <value> --messages <json>` | `POST /api/_c/llm.text/v1/count` | `llm_text_count` |
+| [models](https://pocketone.dev/docs/contracts/llm.text/v1#models) | `pocketone llm text models --provider <value>` | `GET /api/_c/llm.text/v1/models` | `llm_text_models` |
 
 ### [llm.transcribe/v1](https://pocketone.dev/docs/contracts/llm.transcribe/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [transcribe](https://pocketone.dev/docs/contracts/llm.transcribe/v1#transcribe) | `pocketone remote llm transcribe --model <value> --audio <json> --language <value> --prompt <value> --options <json>` | `POST /api/_c/llm.transcribe/v1/transcribe` | `llm_transcribe` |
-| [models](https://pocketone.dev/docs/contracts/llm.transcribe/v1#models) | `pocketone remote llm transcribe models --provider <value>` | `GET /api/_c/llm.transcribe/v1/models` | `llm_transcribe_models` |
+| [transcribe](https://pocketone.dev/docs/contracts/llm.transcribe/v1#transcribe) | `pocketone llm transcribe --model <value> --audio <json> --language <value> --prompt <value> --options <json>` | `POST /api/_c/llm.transcribe/v1/transcribe` | `llm_transcribe` |
+| [models](https://pocketone.dev/docs/contracts/llm.transcribe/v1#models) | `pocketone llm transcribe models --provider <value>` | `GET /api/_c/llm.transcribe/v1/models` | `llm_transcribe_models` |
 
 ### [llm.video/v1](https://pocketone.dev/docs/contracts/llm.video/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [create](https://pocketone.dev/docs/contracts/llm.video/v1#create) | `pocketone remote llm video create --model <value> --prompt <value> --image <json> --seconds <n> --size <value> --aspectratio <value> --wait <value> --options <json>` | `POST /api/_c/llm.video/v1/create` | `llm_video_create` |
-| [get](https://pocketone.dev/docs/contracts/llm.video/v1#get) | `pocketone remote llm video get --id <value>` | `POST /api/_c/llm.video/v1/get` | `llm_video_get` |
-| [content](https://pocketone.dev/docs/contracts/llm.video/v1#content) | `pocketone remote llm video content --id <value> --index <n>` | `POST /api/_c/llm.video/v1/content` | `llm_video_content` |
-| [models](https://pocketone.dev/docs/contracts/llm.video/v1#models) | `pocketone remote llm video models --provider <value>` | `GET /api/_c/llm.video/v1/models` | `llm_video_models` |
+| [create](https://pocketone.dev/docs/contracts/llm.video/v1#create) | `pocketone llm video create --model <value> --prompt <value> --image <json> --seconds <n> --size <value> --aspectratio <value> --wait <value> --options <json>` | `POST /api/_c/llm.video/v1/create` | `llm_video_create` |
+| [get](https://pocketone.dev/docs/contracts/llm.video/v1#get) | `pocketone llm video get --id <value>` | `POST /api/_c/llm.video/v1/get` | `llm_video_get` |
+| [content](https://pocketone.dev/docs/contracts/llm.video/v1#content) | `pocketone llm video content --id <value> --index <n>` | `POST /api/_c/llm.video/v1/content` | `llm_video_content` |
+| [models](https://pocketone.dev/docs/contracts/llm.video/v1#models) | `pocketone llm video models --provider <value>` | `GET /api/_c/llm.video/v1/models` | `llm_video_models` |
 
 ### JavaScript API
 

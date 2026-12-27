@@ -61,7 +61,7 @@ Checks an API token and says who it acts as and what it may do (its scopes, with
 | | |
 |---|---|
 | REST | `POST /api/_c/api-tokens.verify/v1` |
-| CLI | `pocketone remote api-tokens verify --token <value> --ip <value>` |
+| CLI | `pocketone api-tokens verify --token <value> --ip <value>` |
 | MCP | `api_tokens_verify` |
 | Token scope | `api_tokens_verify` |
 

@@ -363,6 +363,21 @@ func TestLinkKeepsProjectRoot(t *testing.T) {
 	if got := remoteclient.FindProjectRoot(app); got != dir {
 		t.Fatalf("root %s, want %s", got, dir)
 	}
+
+	// nor does it make the app's folder the project of a folder inside it; a remote of the user's own does
+	os.RemoveAll(filepath.Join(dir, remoteclient.ProjectDir))
+	site := filepath.Join(app, "site")
+	os.MkdirAll(site, 0o755)
+	if got := remoteclient.FindProjectRoot(site); got != site {
+		t.Errorf("with only serve's link above: root %s, want %s", got, site)
+	}
+	local := filepath.Join(app, remoteclient.ProjectDir, "remotes.local.json")
+	for _, body := range []string{`{"remotes":{"box":{"url":"http://box.test"}}}`, "{oops"} {
+		os.WriteFile(local, []byte(body), 0o644)
+		if got := remoteclient.FindProjectRoot(site); got != app {
+			t.Errorf("with %s above: root %s, want %s", body, got, app)
+		}
+	}
 }
 
 func TestNewForm(t *testing.T) {

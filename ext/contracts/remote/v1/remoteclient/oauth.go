@@ -200,7 +200,7 @@ func loopbackFlow(ctx context.Context, c *Client, md *OAuthMetadata, opts Browse
 	}()
 	defer srv.Close()
 
-	fmt.Fprintf(out, "Opening the browser to sign in to %s.\nIf it doesn't open, visit:\n  %s\n", c.Remote.title(), authURL)
+	fmt.Fprintf(out, "Opening the browser to sign in to %s.\nIf it doesn't open, visit:\n  %s\n", c.Remote.Title(), authURL)
 	if !opts.NoBrowser {
 		_ = OpenBrowser(authURL)
 	}
@@ -241,7 +241,7 @@ func deviceFlow(ctx context.Context, c *Client, md *OAuthMetadata, account strin
 	if err := postForm(ctx, c, md.DeviceAuthorizationEndpoint, form, &da); err != nil {
 		return nil, fmt.Errorf("device sign-in: %w", err)
 	}
-	fmt.Fprintf(out, "To sign in to %s, open\n  %s\non any device and enter the code  %s\n", c.Remote.title(), da.VerificationURI, da.UserCode)
+	fmt.Fprintf(out, "To sign in to %s, open\n  %s\non any device and enter the code  %s\n", c.Remote.Title(), da.VerificationURI, da.UserCode)
 	if da.VerificationURIComplete != "" {
 		fmt.Fprintf(out, "(or open %s)\n", da.VerificationURIComplete)
 	}
