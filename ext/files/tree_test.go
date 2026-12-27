@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -51,6 +52,9 @@ func appFolder(t *testing.T) tree {
 		"pb_hooks/lib/.ENV.production":     secret,
 		"pb_hooks/lib/.git/config":         secret,
 		"pb_hooks/lib/pocketone.yaml":      secret,
+		"pb_hooks/lib/prod.env":            secret,
+		"pb_hooks/lib/pb_data/data.db":     secret,
+		"pb_public/PB_Data_copy/data.db":   secret,
 		"pb_public/index.html":             "<script>alert(1)</script>",
 		"pb_migrations/1_init.js":          "// migration",
 		"node_modules/left-pad/index.js":   "// pad",
@@ -71,7 +75,7 @@ func appFolder(t *testing.T) tree {
 	} {
 		write(t, filepath.Join(dir, name), text)
 	}
-	return tree{dir: dir, data: filepath.Join(dir, "pb_data")}
+	return newTree(dir, filepath.Join(dir, "pb_data"))
 }
 
 func names(l filesv1.List) []string {
@@ -433,5 +437,62 @@ func TestZIPLimits(t *testing.T) {
 	}
 	if _, err := zipOf(t, tr, "pb_empty"); err == nil {
 		t.Error("an empty folder")
+	}
+}
+
+// The databases and .env stay closed under another name.
+func TestHardLinks(t *testing.T) {
+	tr := appFolder(t)
+	for from, to := range map[string]string{"pb_data/data.db": "pb_public/a.db", ".env": "pb_public/b.txt", "pb_public/index.html": "pb_public/c.html"} {
+		if err := os.Link(filepath.Join(tr.dir, from), filepath.Join(tr.dir, to)); err != nil {
+			t.Skip(err)
+		}
+	}
+	tr = newTree(tr.dir, tr.data)
+	for _, p := range []string{"pb_public/a.db", "pb_public/b.txt"} {
+		if _, _, err := tr.openFile(p); !errors.Is(err, filesv1.ErrClosed) {
+			t.Errorf("%s: %v", p, err)
+		}
+		if entryOf(t, mustList(t, tr, "pb_public"), filepath.Base(p)).Open {
+			t.Errorf("%s is listed as open", p)
+		}
+	}
+	got, err := zipOf(t, tr, "pb_public")
+	if err != nil || len(got) != 2 || got["pb_public/c.html"] == "" { // a deploy hard-links the files it puts in place
+		t.Errorf("%v %v", got, err)
+	}
+}
+
+func TestWalkLimits(t *testing.T) {
+	tr := appFolder(t)
+	if err := os.MkdirAll(filepath.Join(tr.dir, "pb_deep"+strings.Repeat("/d", maxZIPDepth+5)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tr.choose(context.Background(), []string{"pb_deep"}); !errors.Is(err, filesv1.ErrTooLarge) {
+		t.Errorf("too deep: %v", err)
+	}
+	files := maxZIPFiles
+	defer func() { maxZIPFiles = files }()
+	maxZIPFiles = 3
+	for i := range 5 {
+		if err := os.MkdirAll(filepath.Join(tr.dir, "pb_wide", strconv.Itoa(i)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := tr.choose(context.Background(), []string{"pb_wide"}); !errors.Is(err, filesv1.ErrTooLarge) {
+		t.Errorf("too many folders: %v", err)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	stop()
+	if _, err := tr.choose(ctx, []string{"pb_hooks/main.pb.js", "pb_public/index.html"}); !errors.Is(err, context.Canceled) {
+		t.Errorf("nobody waits for it: %v", err)
+	}
+}
+
+func TestPositionKeepsEveryByte(t *testing.T) {
+	for _, p := range []position{{true, "a/b"}, {false, "\xff\xfe"}, {false, "é"}} {
+		if got, ok := parsePosition(p.String()); !ok || got != p {
+			t.Errorf("%q: %q %v", p.name, got.name, ok)
+		}
 	}
 }

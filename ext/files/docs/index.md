@@ -25,7 +25,7 @@ Sign in at `https://<your app>/_/` as a superuser and open **Files**. It's in Po
 | Code folders such as `pb_hooks`, `pb_migrations`, `pb_pages` and `pb_public`, and the app's `package.json` and similar files | Read and download |
 | `logs`, where the host keeps the app's log files (PocketHost and other multisite hosts) | Read and download |
 | `pb_data` | Names, sizes and dates. To get the data, [make a backup](/docs/going-to-production). |
-| `.env` files, and names that start with `.git` or `pocketone.yaml`, in any folder | Listed, can't be opened |
+| `.env` files (`prod.env` too), and names that start with `.git` or `pocketone.yaml`, in any folder | Listed, can't be opened |
 
 Anything else in the app's folder isn't listed. Symbolic links are listed and never followed. A ZIP leaves out what
 can't be opened, and holds up to 1 GB and 50,000 files.

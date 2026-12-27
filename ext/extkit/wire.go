@@ -997,7 +997,7 @@ func writeOut(rw http.ResponseWriter, r *http.Request, op string, kind OutKind, 
 			rw.WriteHeader(http.StatusNoContent)
 			return nil
 		}
-		return writeRaw(rw, ro)
+		return writeRaw(rw, r, ro)
 	case OutStream:
 		s, _ := out.(Stream)
 		return writeStream(rw, r, op, s)
@@ -1006,7 +1006,7 @@ func writeOut(rw http.ResponseWriter, r *http.Request, op string, kind OutKind, 
 	return json.NewEncoder(rw).Encode(out)
 }
 
-func writeRaw(rw http.ResponseWriter, ro RawOut) error {
+func writeRaw(rw http.ResponseWriter, r *http.Request, ro RawOut) error {
 	defer ro.Body.Close()
 	h := rw.Header()
 	if ro.ContentType != "" {
@@ -1028,13 +1028,22 @@ func writeRaw(rw http.ResponseWriter, ro RawOut) error {
 	if ro.Status != 0 {
 		rw.WriteHeader(ro.Status)
 	}
+	if r.Method == http.MethodHead { // the headers are the answer
+		return nil
+	}
 	rc := http.NewResponseController(rw)
 	if _, err := io.Copy(&patientWriter{rw, rc}, ro.Body); err != nil {
 		// the status is sent, so the client can't be told; end the connection, or a cut body would look complete
 		_ = rc.SetWriteDeadline(time.Unix(1, 0))
 		return err
 	}
-	_ = rc.SetWriteDeadline(time.Time{})
+	// The server sends what it still holds once this returns, so that has a limit too. A server with a WriteTimeout sets a
+	// new one for the connection's next request; on one without, this one would cut it.
+	last := time.Time{}
+	if srv, ok := r.Context().Value(http.ServerContextKey).(*http.Server); ok && srv.WriteTimeout > 0 {
+		last = time.Now().Add(RawStall)
+	}
+	_ = rc.SetWriteDeadline(last)
 	return nil
 }
 

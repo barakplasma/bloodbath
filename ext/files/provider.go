@@ -27,14 +27,16 @@ const (
 	maxText     = 1 << 20
 
 	linkLife = 5 * time.Minute
-	maxLinks = 100 // waiting to be used
-	maxZIPs  = 2   // being sent at once
+	maxLinks = 100      // waiting to be used
+	maxZIPs  = 2        // being sent at once
+	slowest  = 50 << 10 // bytes a second a ZIP is taken at, give or take ten minutes
 )
 
 // provider is files/v1 for an app.
 type provider struct {
 	app  core.App
 	zips chan struct{}
+	look chan struct{} // walks to see what was picked, one at a time
 
 	mu    sync.Mutex
 	links map[string]link
@@ -43,13 +45,14 @@ type provider struct {
 type link struct {
 	selection
 	superuser string // the record's id; "" when code in the app made the link
+	token     string // the record's token key: a new password makes a new one
 	until     time.Time
 }
 
 var _ filesv1.Files = (*provider)(nil)
 
 func newProvider(app core.App) *provider {
-	return &provider{app: app, zips: make(chan struct{}, maxZIPs), links: map[string]link{}}
+	return &provider{app: app, zips: make(chan struct{}, maxZIPs), look: make(chan struct{}, 1), links: map[string]link{}}
 }
 
 // allow lets superusers in, and API tokens they own; the scope was checked before.
@@ -135,11 +138,22 @@ func (p *provider) Download(ctx context.Context, a extkit.Auth, in filesv1.Downl
 	if err != nil {
 		return extkit.RawOut{}, err
 	}
-	s, err := t.choose(ctx, in.Paths)
+	s, err := p.choose(ctx, t, in.Paths)
 	if err != nil {
 		return extkit.RawOut{}, err
 	}
 	return p.send(ctx, t, s)
+}
+
+// choose looks at what was picked.
+func (p *provider) choose(ctx context.Context, t tree, paths []string) (selection, error) {
+	select {
+	case p.look <- struct{}{}:
+		defer func() { <-p.look }()
+	case <-ctx.Done():
+		return selection{}, ctx.Err()
+	}
+	return t.choose(ctx, paths)
 }
 
 func (p *provider) Link(ctx context.Context, a extkit.Auth, in filesv1.DownloadInput) (filesv1.Link, error) {
@@ -147,12 +161,19 @@ func (p *provider) Link(ctx context.Context, a extkit.Auth, in filesv1.DownloadI
 	if err != nil {
 		return filesv1.Link{}, err
 	}
-	s, err := t.choose(ctx, in.Paths)
+	s, err := p.choose(ctx, t, in.Paths)
 	if err != nil {
 		return filesv1.Link{}, err
 	}
 	key, now := security.RandomString(40), time.Now()
 	l := link{selection: s, superuser: a.RecordID, until: now.Add(linkLife)}
+	if l.superuser != "" {
+		r, err := p.app.FindRecordById(core.CollectionNameSuperusers, l.superuser)
+		if err != nil {
+			return filesv1.Link{}, extkit.ErrNotSuperuser
+		}
+		l.token = r.TokenKey()
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for k, old := range p.links {
@@ -185,7 +206,7 @@ func (p *provider) Fetch(ctx context.Context, a extkit.Auth, in filesv1.FetchInp
 		return extkit.RawOut{}, gone
 	}
 	if l.superuser != "" {
-		if _, err := p.app.FindRecordById(core.CollectionNameSuperusers, l.superuser); err != nil {
+		if r, err := p.app.FindRecordById(core.CollectionNameSuperusers, l.superuser); err != nil || r.TokenKey() != l.token {
 			return extkit.RawOut{}, gone
 		}
 	}
@@ -233,10 +254,13 @@ func (p *provider) send(ctx context.Context, t tree, s selection) (extkit.RawOut
 	default:
 		return extkit.RawOut{}, refuse(http.StatusTooManyRequests, "busy", "%d ZIPs are being downloaded already. Try again when one is done.", maxZIPs)
 	}
+	// a client that takes it a little at a time doesn't keep its place for good
+	ctx, done := context.WithTimeout(ctx, 10*time.Minute+time.Duration(s.bytes/slowest)*time.Second)
 	r, w := io.Pipe()
 	stop := context.AfterFunc(ctx, func() { r.CloseWithError(ctx.Err()) })
 	go func() {
 		defer func() { <-p.zips }()
+		defer done()
 		defer stop()
 		defer w.CloseWithError(io.ErrUnexpectedEOF) // after a panic; the first close counts
 		defer extkit.Recover(p.app, "files: ZIP")

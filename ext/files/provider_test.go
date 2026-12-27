@@ -360,6 +360,9 @@ func TestLinks(t *testing.T) {
 	if l.Name != "index.html" || l.Files != 1 || l.Size != 25 || time.Until(l.Expires) > 6*time.Minute || time.Until(l.Expires) < 4*time.Minute {
 		t.Errorf("%+v", l)
 	}
+	if a := s.do("HEAD", l.URL, "", nil); a.StatusCode != 405 {
+		t.Errorf("HEAD: %d", a.StatusCode)
+	}
 	safeDownload(t, s.do("GET", l.URL, "", nil), "index.html")
 	if a := s.do("GET", l.URL, "", nil); a.StatusCode != 404 {
 		t.Errorf("a second time: %d", a.StatusCode)
@@ -408,6 +411,14 @@ func TestLinkEndsWithItsSuperuser(t *testing.T) {
 		t.Fatal(err)
 	}
 	first, _ := other.FindAuthRecordByEmail(core.CollectionNameSuperusers, "someone@example.com")
+	first.SetPassword("another-password")
+	if err := other.Save(first); err != nil {
+		t.Fatal(err)
+	}
+	if a := s.do("GET", l.URL, "", nil); a.StatusCode != 404 {
+		t.Errorf("after a new password: %d", a.StatusCode)
+	}
+	l = s.link(s.jwt(first), "pb_public/index.html")
 	if err := other.Delete(first); err != nil {
 		t.Fatal(err)
 	}

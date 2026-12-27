@@ -26,6 +26,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
@@ -267,22 +269,39 @@ func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, in any) error {
 }
 
 // save writes a download to output, or under its own name in the current folder. It never replaces a file by itself: the
-// name is the server's.
+// name is the server's. A file named with --output is replaced once the whole download is here.
 func save(stdout io.Writer, ro extkit.RawOut, output string) error {
 	if output == "-" || output == "" && ro.Name == "" {
 		_, err := io.Copy(stdout, ro.Body)
 		return err
 	}
-	flags := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	part := output // what's written to
+	flags := os.O_WRONLY | os.O_CREATE | os.O_EXCL
+	mode := fs.FileMode(0o644)
 	if output == "" {
-		if output = ro.Name; !filepath.IsLocal(output) || strings.ContainsAny(output, `/\:`) || strings.HasPrefix(output, ".") {
+		if !safeName(ro.Name) {
 			return fmt.Errorf("the download's name is %q; name the file to write with --output", ro.Name)
 		}
-		flags = os.O_WRONLY | os.O_CREATE | os.O_EXCL
+		output, part = ro.Name, ro.Name
+	} else if info, err := os.Stat(output); err == nil && !info.Mode().IsRegular() { // /dev/null, a pipe
+		f, err := os.OpenFile(output, os.O_WRONLY, 0)
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(f, ro.Body)
+		return errors.Join(err, f.Close())
+	} else {
+		if err == nil {
+			mode = info.Mode().Perm()
+			if output, err = filepath.EvalSymlinks(output); err != nil { // a link stays one
+				return err
+			}
+		}
+		part = fmt.Sprintf("%s.%d.part", output, os.Getpid())
 	}
-	f, err := os.OpenFile(output, flags, 0o644)
+	f, err := os.OpenFile(part, flags, mode)
 	if errors.Is(err, fs.ErrExist) {
-		return fmt.Errorf("%s is already here; name another file with --output", output)
+		return fmt.Errorf("%s is already here; name another file with --output", part)
 	}
 	if err != nil {
 		return err
@@ -291,12 +310,23 @@ func save(stdout io.Writer, ro extkit.RawOut, output string) error {
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
+	if err == nil && part != output {
+		err = os.Rename(part, output)
+	}
 	if err != nil {
-		os.Remove(output)
+		os.Remove(part)
 		return fmt.Errorf("the download stopped: %w", err)
 	}
 	_, err = fmt.Fprintf(stdout, "%s (%d bytes)\n", output, n)
 	return err
+}
+
+// safeName reports whether a server's name for a download may be used here: a plain name, that shows as what it is, and
+// that no program reads as an option or as PocketOne's configuration.
+func safeName(name string) bool {
+	return filepath.IsLocal(name) && !strings.ContainsAny(name, `/\:`) && !strings.HasPrefix(name, ".") && !strings.HasPrefix(name, "-") &&
+		utf8.ValidString(name) && !strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) &&
+		!strings.HasPrefix(strings.ToLower(name), "pocketone.y")
 }
 
 // explain turns a contract error into a message for people.

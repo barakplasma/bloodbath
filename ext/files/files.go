@@ -10,7 +10,9 @@ import (
 	"context"
 	"embed"
 	"io/fs"
+	"net/http"
 	"path/filepath"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
@@ -51,6 +53,14 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: screen})
+		// a preview or a virus scanner asks what a link leads to first; that doesn't use it up
+		se.Router.BindFunc(func(e *core.RequestEvent) error {
+			if e.Request.Method == http.MethodHead && strings.HasPrefix(e.Request.URL.Path, linkPath) {
+				e.Response.Header().Set("Allow", http.MethodGet)
+				return e.NoContent(http.StatusMethodNotAllowed)
+			}
+			return e.Next()
+		})
 		return se.Next()
 	})
 	return nil
@@ -63,7 +73,7 @@ func treeOf(app core.App) (tree, error) {
 		return tree{}, err
 	}
 	data, err := filepath.Abs(app.DataDir())
-	return tree{dir: dir, data: data}, err
+	return newTree(dir, data), err
 }
 
 func folder(app core.App) (string, error) {

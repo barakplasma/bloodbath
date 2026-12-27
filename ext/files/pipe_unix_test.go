@@ -24,4 +24,17 @@ func TestPipeDoesNotBlock(t *testing.T) {
 	if _, err := zipOf(t, tr, "pb_hooks"); err != nil {
 		t.Fatal(err)
 	}
+	// it was a file when it was looked up
+	at, err := tr.openFolder("pb_hooks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer at.Close()
+	info, err := at.Lstat("main.pb.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := tr.read(at, "pipe", info); err == nil {
+		t.Fatal("read a pipe")
+	}
 }

@@ -2,6 +2,7 @@ package files
 
 import (
 	"container/heap"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -38,6 +40,32 @@ const logsDir = "logs"
 type tree struct {
 	dir  string // the app's folder
 	data string // its data folder, usually dir/pb_data
+
+	kept []fs.FileInfo // the databases and secrets, to know them under another name (a hard link)
+}
+
+func newTree(dir, data string) tree {
+	t := tree{dir: dir, data: data}
+	for _, folder := range []string{data, dir} {
+		entries, err := os.ReadDir(folder)
+		if err != nil {
+			continue // it isn't there, and neither is what it would hold
+		}
+		for _, d := range entries {
+			if !d.Type().IsRegular() || folder == dir && !closedName(d.Name()) {
+				continue
+			}
+			if info, err := os.Lstat(filepath.Join(folder, d.Name())); err == nil {
+				t.kept = append(t.kept, info)
+			}
+		}
+	}
+	return t
+}
+
+// isKept reports whether a file is one of the databases or secrets, whatever it's called.
+func (t tree) isKept(info fs.FileInfo) bool {
+	return slices.ContainsFunc(t.kept, func(k fs.FileInfo) bool { return os.SameFile(k, info) })
 }
 
 func refuse(status int, code, format string, args ...any) error {
@@ -55,6 +83,22 @@ func closed(rel string) error {
 	return as(filesv1.ErrClosed, "%q can't be opened or downloaded here.", rel)
 }
 
+// missing is what to say when rel can't be opened: that it isn't there, unless it's the server that has a problem.
+func missing(err error, rel string) error {
+	for _, e := range []error{syscall.EMFILE, syscall.ENFILE, syscall.ENOMEM, syscall.EIO} {
+		if errors.Is(err, e) {
+			return err
+		}
+	}
+	return notFound(rel)
+}
+
+// refused reports whether err is an answer about what was asked for, not a problem of the server's.
+func refused(err error) bool {
+	var e *extkit.Error
+	return errors.As(err, &e)
+}
+
 // foldPrefix is strings.HasPrefix without regard to case: on macOS and Windows PB_DATA is pb_data.
 func foldPrefix(s, prefix string) bool {
 	return strings.HasPrefix(strings.ToLower(s), prefix)
@@ -65,9 +109,12 @@ func (t tree) isData(name string) bool {
 	return foldPrefix(name, fsv1.DataDir) || strings.EqualFold(name, filepath.Base(t.data))
 }
 
+// isDataCopy reports whether a name in any folder looks like a data folder, or a copy of one.
+func isDataCopy(name string) bool { return foldPrefix(name, fsv1.DataDir) }
+
 // closedName: files that hold secrets or the server's configuration, and git's own, wherever they are.
 func closedName(name string) bool {
-	return foldPrefix(name, ".env") || foldPrefix(name, ".git") || foldPrefix(name, "pocketone.yaml") || foldPrefix(name, "pocketone.yml")
+	return foldPrefix(name, ".env") || strings.HasSuffix(strings.ToLower(name), ".env") || foldPrefix(name, ".git") || foldPrefix(name, "pocketone.yaml") || foldPrefix(name, "pocketone.yml")
 }
 
 // shown reports whether a name at the top of the app's folder is listed.
@@ -87,7 +134,7 @@ func (t tree) opens(rel string) bool {
 		return false
 	}
 	segs := strings.Split(rel, "/")
-	if t.isData(segs[0]) || foldPrefix(segs[0], fsv1.CacheFolder) || slices.ContainsFunc(segs, closedName) {
+	if t.isData(segs[0]) || foldPrefix(segs[0], fsv1.CacheFolder) || slices.ContainsFunc(segs, closedName) || slices.ContainsFunc(segs, isDataCopy) {
 		return false
 	}
 	return segs[0] == logsDir || slices.Contains(fsv1.RootCodeFiles, rel) || fsv1.IsReachable(segs[0]+"/x")
@@ -164,14 +211,14 @@ func (t tree) enter(at *place, name string) (*place, error) {
 	}
 	root, err := at.OpenRoot(name)
 	if err != nil {
-		return nil, notFound(rel)
+		return nil, missing(err, rel)
 	}
 	now, err := root.Stat(".")
 	if err != nil || !os.SameFile(info, now) {
 		root.Close()
 		return nil, notFound(rel)
 	}
-	return &place{Root: root, rel: rel, namesOnly: at.namesOnly || t.sameAsData(now)}, nil
+	return &place{Root: root, rel: rel, namesOnly: at.namesOnly || isDataCopy(name) || t.sameAsData(now)}, nil
 }
 
 // sameAsData reports whether a folder is the data folder, whatever it's called.
@@ -187,9 +234,9 @@ func (t tree) sameAsData(info fs.FileInfo) bool {
 func (t tree) lookup(at *place, name string) (fs.FileInfo, error) {
 	info, err := at.Lstat(name)
 	if err != nil {
-		return nil, notFound(at.child(name))
+		return nil, missing(err, at.child(name))
 	}
-	if at.namesOnly || runtime.GOOS == "linux" && info.Mode().IsDir() {
+	if at.namesOnly || runtime.GOOS == "linux" && info.Mode().IsDir() && !strings.Contains(name, "~") { // GIT~1 on a Windows disk
 		return info, nil
 	}
 	found := false
@@ -197,10 +244,42 @@ func (t tree) lookup(at *place, name string) (fs.FileInfo, error) {
 		found = d.Name() == name
 		return !found
 	})
-	if err != nil || !found {
+	if err != nil {
+		return nil, missing(err, at.child(name))
+	}
+	if !found {
 		return nil, notFound(at.child(name))
 	}
 	return info, nil
+}
+
+// lookups is lookup for several names in a folder, whose list it reads once.
+func (t tree) lookups(at *place, names []string) ([]fs.FileInfo, error) {
+	if len(names) == 1 {
+		info, err := t.lookup(at, names[0])
+		return []fs.FileInfo{info}, err
+	}
+	left := map[string]bool{}
+	for _, name := range names {
+		left[name] = true
+	}
+	err := eachName(at.Root, func(d fs.DirEntry) bool {
+		delete(left, d.Name())
+		return len(left) > 0
+	})
+	if err != nil {
+		return nil, missing(err, at.rel)
+	}
+	infos := make([]fs.FileInfo, len(names))
+	for i, name := range names {
+		if left[name] {
+			return nil, notFound(at.child(name))
+		}
+		if infos[i], err = at.Lstat(name); err != nil {
+			return nil, missing(err, at.child(name))
+		}
+	}
+	return infos, nil
 }
 
 // eachName calls f with what's in a folder, in the disk's order and a few hundred at a time, until it returns false.
@@ -250,7 +329,7 @@ func (t tree) read(at *place, name string, info fs.FileInfo) (*os.File, fs.FileI
 	if at.rel == "" && !slices.Contains(fsv1.RootCodeFiles, name) && !info.IsDir() {
 		return nil, nil, notFound(rel) // a file at the top that isn't listed
 	}
-	if at.namesOnly || !t.opens(rel) || info.Mode()&fs.ModeSymlink != 0 {
+	if at.namesOnly || !t.opens(rel) || info.Mode()&fs.ModeSymlink != 0 || t.isKept(info) {
 		return nil, nil, closed(rel)
 	}
 	if info.IsDir() {
@@ -259,12 +338,12 @@ func (t tree) read(at *place, name string, info fs.FileInfo) (*os.File, fs.FileI
 	if !info.Mode().IsRegular() {
 		return nil, nil, closed(rel)
 	}
-	f, err := at.Open(name)
+	f, err := at.OpenFile(name, os.O_RDONLY|noWait, 0)
 	if errors.Is(err, fs.ErrPermission) {
 		return nil, nil, as(filesv1.ErrClosed, "The server isn't allowed to read %q.", rel)
 	}
 	if err != nil {
-		return nil, nil, notFound(rel)
+		return nil, nil, missing(err, rel)
 	}
 	now, err := f.Stat()
 	if err != nil || !os.SameFile(info, now) {
@@ -287,16 +366,19 @@ func (a position) before(b position) bool {
 	return a.name < b.name
 }
 
+// String is what a list's next has: the name is encoded, as a name on the disk can have bytes that JSON can't.
 func (a position) String() string {
+	name := base64.RawURLEncoding.EncodeToString([]byte(a.name))
 	if a.folder {
-		return "d/" + a.name
+		return "d/" + name
 	}
-	return "f/" + a.name
+	return "f/" + name
 }
 
 func parsePosition(s string) (position, bool) {
 	kind, name, ok := strings.Cut(s, "/")
-	return position{folder: kind == "d", name: name}, ok && name != "" && (kind == "d" || kind == "f")
+	b, err := base64.RawURLEncoding.DecodeString(name)
+	return position{folder: kind == "d", name: string(b)}, ok && err == nil && len(b) > 0 && (kind == "d" || kind == "f")
 }
 
 // lastFirst is a heap with the position that comes last at its top.
@@ -400,7 +482,7 @@ func (t tree) entry(at *place, name string) (filesv1.Entry, bool) {
 	case info.Mode()&fs.ModeSymlink != 0:
 		e.Kind = filesv1.KindLink
 	case info.Mode().IsRegular():
-		e.Kind, e.Size, e.Open = filesv1.KindFile, info.Size(), open
+		e.Kind, e.Size, e.Open = filesv1.KindFile, info.Size(), open && !t.isKept(info)
 	}
 	return e, true
 }

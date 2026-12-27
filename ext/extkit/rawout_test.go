@@ -1,8 +1,10 @@
 package extkit
 
 import (
+	"bufio"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,7 +14,7 @@ import (
 
 func download(t *testing.T, timeout time.Duration, out func() RawOut) (*http.Response, string, error) {
 	t.Helper()
-	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _ = writeRaw(w, out()) }))
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _ = writeRaw(w, r, out()) }))
 	srv.Config.WriteTimeout = timeout
 	srv.Start()
 	t.Cleanup(srv.Close)
@@ -73,4 +75,64 @@ func TestRawOutOutlivesWriteTimeout(t *testing.T) {
 	if err != nil || len(text) != 6*8<<10 {
 		t.Fatalf("%d bytes, %v", len(text), err)
 	}
+}
+
+// A client that asks and doesn't read is let go, also when the whole answer fits in the server's buffer.
+func TestRawOutToAClientThatDoesNotRead(t *testing.T) {
+	stall := RawStall
+	RawStall = 200 * time.Millisecond
+	defer func() { RawStall = stall }()
+	closed := make(chan struct{}, 1)
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = writeRaw(w, r, RawOut{Body: io.NopCloser(strings.NewReader(strings.Repeat("x", 1500))), ContentType: "text/html"})
+	}))
+	srv.Config.WriteTimeout = 300 * time.Millisecond
+	srv.Config.ConnState = func(_ net.Conn, s http.ConnState) {
+		if s == http.StateClosed {
+			select {
+			case closed <- struct{}{}:
+			default:
+			}
+		}
+	}
+	srv.Start()
+	defer srv.Close()
+	c, err := net.Dial("tcp", srv.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	go func() { // until the server stops reading
+		w := bufio.NewWriter(c)
+		for i := 0; i < 20_000; i++ {
+			if _, err := w.WriteString("GET / HTTP/1.1\r\nHost: x\r\n\r\n"); err != nil {
+				return
+			}
+		}
+		w.Flush()
+	}()
+	select {
+	case <-closed:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the connection is still held")
+	}
+}
+
+func TestRawOutHead(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = writeRaw(w, r, RawOut{Body: io.NopCloser(readTrap{t}), Name: "a.zip", Size: 7})
+	}))
+	defer srv.Close()
+	res, err := (&http.Client{Transport: &http.Transport{}}).Head(srv.URL)
+	if err != nil || res.StatusCode != 200 || res.ContentLength != 7 {
+		t.Fatalf("%v %+v", err, res)
+	}
+	res.Body.Close()
+}
+
+type readTrap struct{ t *testing.T }
+
+func (r readTrap) Read([]byte) (int, error) {
+	r.t.Error("the body was read for a HEAD request")
+	return 0, io.EOF
 }

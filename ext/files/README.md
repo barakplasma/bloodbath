@@ -47,7 +47,7 @@ On a multisite host that doesn't reach the instances: an instance sets `extensio
 
 Superusers, and API tokens a superuser owns that hold `files:read`. Giving the scope to another account in **Settings >
 Access** doesn't let it in. A download link needs no sign-in: it works once, for five minutes, only while the superuser
-who made it is still one, and only from the addresses in **Superuser IPs** if the app has that list.
+who made it is still one with the same password, and only from the addresses in **Superuser IPs** if the app has that list.
 
 ### What
 
@@ -55,11 +55,13 @@ The app's folder is the one [instance.fs/v1](../contracts/instance/fs/v1/README.
 in. In it:
 
 - **Read and download:** the code folders and files a deploy may replace (`instance.fs/v1`'s `IsReachable`), and `logs`.
-- **Names, sizes and dates only:** the data folder, whatever its name, and folders whose names start with `pb_data`.
-- **Listed, never opened:** names that start with `.env`, `.git`, `pocketone.yaml` or `pocketone.yml`, in any folder.
+- **Names, sizes and dates only:** the data folder, whatever its name, and names that start with `pb_data`, in any folder.
+- **Listed, never opened:** names that start with `.env`, `.git`, `pocketone.yaml` or `pocketone.yml` or end with `.env`,
+  in any folder, and hard links to the app's databases or its own `.env`.
 - **Left out:** everything else, `pb_cache` included.
 
-Upper and lower case count as the same in these names.
+Upper and lower case count as the same in these names. A copy of a database or a secret under an ordinary name, such as
+`pb_public/copy.db`, is an ordinary file, as it is to the web server.
 
 ### How
 
@@ -68,8 +70,8 @@ Upper and lower case count as the same in these names.
 - File contents go to a browser as JSON text or as an attachment (`Content-Disposition: attachment`, `nosniff`, and a
   sandboxing `Content-Security-Policy`).
 - A list is read in parts (200 entries by default, at most 1000), without holding a large folder in memory.
-- A ZIP is written as it's sent. At most two are sent at once per app; it holds up to 1 GiB and 50,000 files, and leaves
-  out what can't be opened.
+- A ZIP is written as it's sent. At most two are sent at once per app; it holds up to 1 GiB, 50,000
+  files and folders 64 deep, and leaves out what can't be opened.
 
 ## Integrations
 
