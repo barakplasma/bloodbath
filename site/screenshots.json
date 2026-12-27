@@ -449,6 +449,42 @@
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; add the guide's pb_pages/_superdash/packing, sign in as a staff account, open /_/packing, 1280x560 at scale 2"
     },
     {
+      "file": "ext/files/docs/dashboard.webp",
+      "shows": "Files in PocketBase's dashboard: the app's folders and package.json, with a download button on each but pb_data",
+      "pages": [
+        "/docs/files"
+      ],
+      "feature": "dashboard: Files in PocketBase's dashboard (ext/files/ui)",
+      "retake": "a scratch app named Shop with pb_hooks (two hooks, a lib folder and a .env), pb_migrations, pb_pages, pb_public, package.json and a logs folder, and a pocketone.yaml that sets `enabled: false` for the extensions that add dashboard pages; signed in as a superuser, light theme; Files in PocketBase's dashboard, 1280x720 at scale 2"
+    },
+    {
+      "file": "ext/files/docs/file.webp",
+      "shows": "A hook file open as text, with its size and a Download button",
+      "pages": [
+        "/docs/files"
+      ],
+      "feature": "dashboard: Files in PocketBase's dashboard, a file (ext/files/ui)",
+      "retake": "a scratch app named Shop with pb_hooks (two hooks, a lib folder and a .env), pb_migrations, pb_pages, pb_public, package.json and a logs folder, and a pocketone.yaml that sets `enabled: false` for the extensions that add dashboard pages; signed in as a superuser, light theme; Files → pb_hooks → orders.pb.js in PocketBase's dashboard, 1280x560 at scale 2"
+    },
+    {
+      "file": "ext/files/docs/download.webp",
+      "shows": "Files in Superdash with pb_hooks and pb_public ticked, and a Download button under the list",
+      "pages": [
+        "/docs/files"
+      ],
+      "feature": "dashboard: Files in Superdash (ext/files/superdash)",
+      "retake": "a scratch app named Shop with pb_hooks (two hooks, a lib folder and a .env), pb_migrations, pb_pages, pb_public, package.json and a logs folder, and a pocketone.yaml that sets `enabled: false` for the extensions that add dashboard pages; signed in as a superuser, light theme; Files in Superdash with pb_hooks and pb_public ticked, 1280x640 at scale 2"
+    },
+    {
+      "file": "ext/files/docs/data-folder.webp",
+      "shows": "The pb_data folder in Superdash: the names, sizes and dates of its files, and a note that they can't be opened or downloaded",
+      "pages": [
+        "/docs/files"
+      ],
+      "feature": "dashboard: Files in Superdash, the data folder (ext/files/superdash)",
+      "retake": "a scratch app named Shop with pb_hooks (two hooks, a lib folder and a .env), pb_migrations, pb_pages, pb_public, package.json and a logs folder, and a pocketone.yaml that sets `enabled: false` for the extensions that add dashboard pages; signed in as a superuser, light theme; Files → pb_data in Superdash, 1280x560 at scale 2"
+    },
+    {
       "file": "site/pb_pages/(main)/blog/img/remote-target.webp",
       "shows": "`pocketone vacuum status` on the app in the folder and with `--remote`, each printing the app it's about to talk to",
       "pages": [

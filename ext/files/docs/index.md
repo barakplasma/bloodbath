@@ -15,8 +15,15 @@ Nothing can be changed there. To change files, use [`pocketone deploy`](/docs/de
 Sign in at `https://<your app>/_/` as a superuser and open **Files**. It's in PocketBase's dashboard and in
 [Superdash](/docs/superdash).
 
-- Click a folder to open it, and a file to read it as text. A log opens at its end.
-- The download button on a row downloads that file, or that folder as a ZIP. To download several at once, tick them.
+![Files in PocketBase's dashboard: the app's folders and package.json, with a download button on each but pb_data](dashboard.webp)
+
+Click a folder to open it, and a file to read it as text. A log opens at its end.
+
+![A hook file open as text, with its size and a Download button](file.webp)
+
+The download button on a row downloads that file, or that folder as a ZIP. To download several at once, tick them.
+
+![Files in Superdash with pb_hooks and pb_public ticked, and a Download button under the list](download.webp)
 
 ## What's there
 
@@ -29,6 +36,10 @@ Sign in at `https://<your app>/_/` as a superuser and open **Files**. It's in Po
 
 Anything else in the app's folder isn't listed. Symbolic links are listed and never followed. A ZIP leaves out what
 can't be opened, and holds up to 1 GB and 50,000 files.
+
+`pb_data` looks like this:
+
+![The pb_data folder in Superdash: the names, sizes and dates of its files, and a note that they can't be opened or downloaded](data-folder.webp)
 
 On a multisite host, each app's Files page shows that app's own folder.
 
