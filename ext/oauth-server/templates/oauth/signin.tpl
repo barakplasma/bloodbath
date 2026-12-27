@@ -7,6 +7,7 @@
 {{if .Notice}}<p class="warn">{{.Notice}}</p>{{end}}
 {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
 <form method="post" action="{{.Action}}">{{template "hidden" .}}<input type="hidden" name="collection" value="{{.Collection}}">
+{{if and (gt (len .Collections) 1) (or .PasswordEnabled .OTPEnabled)}}<button class="enter" name="step" value="{{if .PasswordEnabled}}password{{else}}request_otp{{end}}" tabindex="-1" aria-hidden="true">Sign in</button>{{/* Enter presses a form's first button, which would be a tab */}}{{end}}
 {{if gt (len .Collections) 1}}<div class="tabs">{{range .Collections}}<button class="tab{{if eq . $.Collection}} on{{end}}" name="step" value="use:{{.}}" formnovalidate>{{.}}</button>{{end}}</div>{{end}}
 {{if or .PasswordEnabled .OTPEnabled}}<label for="email">{{.IdentityLabel}}</label><input id="email" type="{{if eq .IdentityLabel "Email"}}email{{else}}text{{end}}" name="email" value="{{.Email}}" autocomplete="username" required autofocus>{{end}}
 {{if .PasswordEnabled}}<label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password">

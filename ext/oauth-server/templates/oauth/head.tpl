@@ -28,6 +28,7 @@ ul.choose input{width:auto;margin:3px 0 0}ul.choose ul{list-style:none;padding:0
 .tabs{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:9px}
 .tab{flex:1;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .tab.on{background:var(--accent);color:#fff}
+.enter{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0 0}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .alt{margin:22px 0 0;padding-top:4px;border-top:1px solid var(--line)}

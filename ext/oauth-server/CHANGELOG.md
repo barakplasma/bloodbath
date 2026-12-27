@@ -10,6 +10,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `oauth` command.
 
+### Fixed
+
+- Sign-in page: pressing Enter signs you in. In an app with several kinds of accounts it switched to the first tab and cleared the form.
+
 ## 0.1.0 (2026-12-24)
 
 ### Upgrading

@@ -61,6 +61,10 @@ func TestSignInForms(t *testing.T) {
 		!b.has("Sign in as a superuser") || b.has("Account type") || b.has(`class="su"`) {
 		t.Fatalf("user form: %d %s", b.status, b.page)
 	}
+	// Enter in a field presses the form's first button: it signs in, and isn't one of the tabs
+	if i := strings.Index(b.page, "<button"); i < 0 || !strings.HasPrefix(b.page[i:], `<button class="enter" name="step" value="password"`) {
+		t.Fatalf("the form's first button isn't the sign-in: %s", b.page)
+	}
 	// another user collection: its own methods (clients: password only)
 	b.submit("use:clients", nil)
 	if !b.has(`name="collection" value="clients"`) || b.has("oauth2:") || b.has(`value="request_otp"`) || !b.has(`value="password"`) {
