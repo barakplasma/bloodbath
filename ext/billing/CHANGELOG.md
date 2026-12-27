@@ -8,8 +8,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md). They replace the Billing page in PocketBase's dashboard and do all it did.
+- **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md).
 - Overview lists the steps to set up billing, then what needs attention. A SKU and its prices are added in one form, **Grant a SKU** takes an email, and Events has a search and an **Errors** view.
+
+### Changed
+
+- **Billing** in PocketBase's dashboard has the same steps, forms and search. A customer's page is at `#/billing/customers/…` instead of `#/billing/owners/…`.
 
 ## 0.2.0 (2026-12-24)
 

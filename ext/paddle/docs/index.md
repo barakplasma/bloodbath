@@ -23,7 +23,7 @@ The module is `pocketone.dev/ext/paddle`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Paddle**. All three come from Paddle's **Developer tools**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Paddle**. All three come from Paddle's **Developer tools**.
 
 | Setting | Where to find it |
 |---|---|
@@ -31,7 +31,7 @@ Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Bill
 | Client-side token | Same page (`test_` in the sandbox, `live_` in production). The checkout page loads Paddle.js with it; it isn't secret. |
 | Webhook secret key | The `pdl_ntfset_` secret of the notification destination below. |
 
-The API key and token must come from the same account: both sandbox or both live. Press **Test the key** to check it,
+The API key and token must come from the same account: both sandbox or both live. Press **Test** to check it,
 then **Save**.
 
 Paddle's sandbox is a separate account at [sandbox-vendors.paddle.com](https://sandbox-vendors.paddle.com), with its own
@@ -59,7 +59,7 @@ cloudflared tunnel --url http://localhost:8090
 # or: ngrok http 8090
 ```
 
-Set the app's **Application URL** (**Settings > App > General**) to the tunnel's address too, so the checkout page and
+Set the app's **Application URL** (**Settings → Application**) to the tunnel's address too, so the checkout page and
 return URLs use it. Use sandbox keys, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and
 CVC `100`.
 

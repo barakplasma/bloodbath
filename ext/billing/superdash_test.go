@@ -199,7 +199,7 @@ func TestSuperdashSetup(t *testing.T) {
 		}
 	}
 	current("Connect a payment processor", 0)
-	s.Page(conf, super, 200, []string{`href="/_/new/" aria-label="Connect Fake"`, "webhook?provider=fake", "Not connected", "None: nobody can check out"}, []string{"Takes checkouts"})
+	s.Page(conf, super, 200, []string{`href="/_/setup/new" aria-label="Connect Fake"`, "webhook?provider=fake", "Not connected", "None: nobody can check out"}, []string{"Takes checkouts"})
 	b.off = false
 	current("Choose which one takes checkouts", 1)
 	s.Page(conf, super, 200, []string{`<span class="badge ok">Connected</span> <span class="badge warn">Test mode</span>`, "Fake (not connected)"}, []string{"aria-label=\"Connect"})
@@ -385,7 +385,7 @@ func TestSuperdashSKUs(t *testing.T) {
 	at := "/_/billing/skus/" + pro.Id
 	d.Page("/_/billing/skus", d.super, 200, []string{"Pro &lt;1&gt;", "instances 1", `href="` + at + `/prices"`, "/billing/prices.", `href="/_/collections/_fake_skus"`, "All Fake prices"}, nil)
 	d.Page(at, d.super, 200, []string{"Add a price", `href="` + at + `/price"`, "?q=sku%20%3D%20&#39;pro&#39;", `href="` + at + `/delete"`}, nil)
-	d.Page(at+"/prices", d.super, 200, []string{"sub_pro", `<span class="badge ok">Price sub_pro</span>`}, []string{"badge bad"})
+	d.Page(at+"/prices", d.super, 200, []string{"sub_pro", `<span class="badge ok">10.00 USD</span>`, "Price sub_pro"}, []string{"badge bad"})
 	other, err := d.App.FindFirstRecordByData(billing.SKUsCollection, "key", "lifetime")
 	if err != nil {
 		t.Fatal(err)

@@ -68,11 +68,11 @@ ran `pocketone serve`.
 Open your app's dashboard at `https://<your app>/_/`. **Billing > Overview** lists the steps: connect a processor, choose
 which one takes checkouts if you installed several, and add something to sell.
 
-**Settings > Billing > Checkout** lists the installed processors, each with a link to its own page. That page has its
-keys, a **Test the key** button, and the webhook address and events to set at the processor. Follow your processor's
+**Billing → Settings** lists the installed processors, each with a link to its own page. That page has its
+keys, a **Test** button, and the webhook address and events to set at the processor. Follow your processor's
 page: [Stripe](../../stripe/docs/index.md), [Paddle](../../paddle/docs/index.md) or [Creem](../../creem/docs/index.md).
 
-Checkout also has Billing's own settings:
+**Billing → Settings** also has Billing's own settings:
 
 | Setting | What it does |
 |---|---|
@@ -81,9 +81,9 @@ Checkout also has Billing's own settings:
 | After paying, After going back | Where the processor sends buyers back. Both default to the Application URL. |
 | When a quantity or plan changes | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | Compare with the processors every day | Reads every item that hasn't ended from its processor once a day and corrects those that are different there. |
-| Who buys (under **More options**) | The auth collection whose records buy (`users`). |
+| Who buys | The auth collection whose records buy (`users`). |
 
 Webhook and checkout-page URLs start with your Application URL. If that's a separate site, set this app's address on
-**Settings > App > API URL** first.
+**Settings → Extensions → API URL** first.
 
 Then add what you sell: [SKUs and prices](skus.md).

@@ -3,12 +3,14 @@
 //
 //	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 //
-// Its settings (secret key, webhook signing secret, Managed Payments) are on Settings > Billing > Stripe.
+// Its settings (secret key, webhook signing secret, Managed Payments) are on Settings → Extensions → Stripe.
 package stripe
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"strings"
 	"time"
@@ -68,6 +70,15 @@ func (*Extension) Contracts() extkit.Contracts {
 	}
 }
 
+//go:embed ui
+var uiFiles embed.FS
+
+// UI is the dashboard's steps for connecting Stripe, on Settings → Extensions → Stripe (main.js).
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
+}
+
 // Register implements extkit.Extension.
 func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	s := &Stripe{base: strings.TrimRight(e.cfg.APIBase, "/"), http: e.cfg.HTTPClient, now: e.cfg.Now}
@@ -82,6 +93,10 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	}
 	s.settings = func() (Settings, error) { return load(app) }
 	s.SKUTable = paymentsv1.SKUTable{App: app, Spec: skuSpec}
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
+		return se.Next()
+	})
 	paymentsv1.Contract.Provide(app, s)
 	provideSuperdash(app)
 	settingsv1.Add(app, section{app: app, s: s})
@@ -91,7 +106,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store.
 const settingsName = "_stripe/settings"
 
-// Settings are Stripe's settings, edited on Settings > Billing > Stripe.
+// Settings are Stripe's settings, edited on Settings → Extensions → Stripe.
 type Settings struct {
 	// SecretKey is the API key (sk_live_..., sk_test_..., or a restricted rk_ key).
 	SecretKey string `json:"secretKey"`
@@ -125,7 +140,7 @@ func (section) Info() settingsv1.Info {
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Stripe",
-		Description: "Stripe Checkout. Add the webhook URL below as an endpoint in Stripe (Developers → Webhooks) and paste its signing secret here. The endpoint needs these events: " + strings.Join(Events, ", ") + ".",
+		Description: "Stripe Checkout. The steps under this form say where to find its keys.",
 		Testable:    true,
 		Fields: []settingsv1.Field{
 			{Key: "secretKey", Label: "Secret key", Type: settingsv1.FieldSecret,
@@ -144,6 +159,7 @@ func view(s Settings) (json.RawMessage, error) {
 	return json.Marshal(map[string]any{
 		"secretKey": "", "secretKeySet": s.SecretKey != "",
 		"webhookSecret": "", "webhookSecretSet": s.WebhookSecret != "",
+		"events":          Events, // the webhook's, for the steps under the form (ui/main.js)
 		"managedPayments": s.ManagedPayments,
 	})
 }

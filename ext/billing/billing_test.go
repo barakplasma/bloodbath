@@ -45,7 +45,7 @@ func (f *fakeProc) Name() string { return f.name }
 func (f *fakeProc) Info(context.Context) (paymentsv1.Info, error) {
 	info := paymentsv1.Info{Name: f.name, Title: "Fake", Configured: true, MerchantOfRecord: true, Sandbox: true}
 	if f.name == "new" { // the others have no settings page
-		info.SetupURL = "/_/new/"
+		info.SetupURL = "#/settings/extensions/new"
 	}
 	return info, nil
 }
@@ -125,7 +125,8 @@ func (f *fakeProc) ParseWebhook(_ context.Context, in extkit.RawIn) (paymentsv1.
 	return paymentsv1.Events{Events: evs}, nil
 }
 func (f *fakeProc) Price(_ context.Context, in paymentsv1.PriceRef) (paymentsv1.Price, error) {
-	return paymentsv1.Price{ID: in.Price, Name: "Price " + in.Price, Recurring: strings.HasPrefix(in.Price, "sub_"), Active: true}, nil
+	return paymentsv1.Price{ID: in.Price, Name: "Price " + in.Price, Recurring: strings.HasPrefix(in.Price, "sub_"), Active: true,
+		Amount: paymentsv1.Money{Amount: 1000, Currency: "usd"}}, nil
 }
 func (f *fakeProc) DashboardURL(_ context.Context, in paymentsv1.Ref) (paymentsv1.Link, error) {
 	return paymentsv1.Link{URL: "https://dash.example/" + in.ID}, nil
