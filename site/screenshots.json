@@ -249,7 +249,8 @@
       "shows": "Superdash's home page: what needs doing, the last day's requests, the collections and the newest records",
       "pages": [
         "/docs/superdash",
-        "/docs/superdash/open"
+        "/docs/superdash/open",
+        "/blog/superdash"
       ],
       "feature": "dashboard: Home (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to Superdash as a superuser; Home, 1280x720 at scale 2"
@@ -264,6 +265,15 @@
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; before any superuser chose Superdash; signed out, /_/, 1280x560 at scale 2"
     },
     {
+      "file": "site/pb_pages/(main)/blog/img/superdash-from-login.webp",
+      "shows": "PocketBase's superuser login with the link to Superdash under it",
+      "pages": [
+        "/blog/superdash"
+      ],
+      "feature": "dashboard: the way to Superdash from PocketBase's (ext/superdash/stock)",
+      "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; before any superuser chose Superdash; signed out, /_/, 960x480 at scale 2"
+    },
+    {
       "file": "ext/superdash/docs/opt-in-signed-in.webp",
       "shows": "PocketBase's dashboard on the orders collection, with the link to Superdash at the top",
       "pages": [
@@ -274,6 +284,15 @@
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; before any superuser chose Superdash; signed in to PocketBase's dashboard as a superuser; Collections → orders, 1280x720 at scale 2"
     },
     {
+      "file": "site/pb_pages/(main)/blog/img/superdash-try-it.webp",
+      "shows": "PocketBase's dashboard on the orders collection, with the link to Superdash at the top",
+      "pages": [
+        "/blog/superdash"
+      ],
+      "feature": "dashboard: the way to Superdash from PocketBase's (ext/superdash/stock)",
+      "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; before any superuser chose Superdash; signed in to PocketBase's dashboard as a superuser; Collections → orders, 960x440 at scale 2"
+    },
+    {
       "file": "ext/superdash/docs/switch-back.webp",
       "shows": "Superdash's home page with the account menu open on Go back to the old superadmin",
       "pages": [
@@ -281,6 +300,15 @@
       ],
       "feature": "Superdash: the account menu (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in as a superuser; /_/ → the menu under the email, 1280x720 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/superdash-switch-back.webp",
+      "shows": "Superdash's home page with the account menu open on Go back to the old superadmin",
+      "pages": [
+        "/blog/superdash"
+      ],
+      "feature": "Superdash: the account menu (ext/superdash)",
+      "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in as a superuser; /_/ → the menu under the email, 960x540 at scale 2"
     },
     {
       "file": "ext/superdash/docs/sign-in.webp",
@@ -358,7 +386,8 @@
       "file": "ext/superdash/docs/diagram.webp",
       "shows": "A diagram of the shop's collections and their relations",
       "pages": [
-        "/docs/superdash/database"
+        "/docs/superdash/database",
+        "/blog/superdash"
       ],
       "feature": "dashboard: Database → Overview (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to Superdash as a superuser; Database, 1280x720 at scale 2"
@@ -413,7 +442,8 @@
       "shows": "A staff member's dashboard with the Packing page from the guide",
       "pages": [
         "/docs/superdash",
-        "/docs/superdash/your-pages"
+        "/docs/superdash/your-pages",
+        "/blog/superdash"
       ],
       "feature": "dashboard: pages an app adds (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; add the guide's pb_pages/_superdash/packing, sign in as a staff account, open /_/packing, 1280x560 at scale 2"
