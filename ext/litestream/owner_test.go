@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 )
 
@@ -66,5 +67,31 @@ func TestRestoreRefusesWithAnotherServerRunning(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(app.DataDir(), DirName, pendingName)); !os.IsNotExist(err) {
 		t.Fatalf("a restore was staged: %v", err)
+	}
+}
+
+// A server that starts while another process keeps the history waits for it, then keeps the history itself.
+func TestAttachWaitsForTheOwner(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	os.MkdirAll(filepath.Join(app.DataDir(), DirName), 0o755)
+	other, err := lockFile(filepath.Join(app.DataDir(), DirName, ownerLockName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &appHistory{p: New(Config{}), app: app, retention: time.Hour}
+	defer func() { a.detach(); releaseOwner(app.DataDir()) }()
+	attached := func() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.db != nil }
+	if err := a.onServe(&core.ServeEvent{App: app}); err != nil || attached() {
+		t.Fatalf("with another owner: attached %v, %v", attached(), err)
+	}
+	other()
+	for end := time.Now().Add(10 * time.Second); !attached(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("never attached")
+		}
 	}
 }

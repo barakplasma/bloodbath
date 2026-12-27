@@ -74,8 +74,10 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		s.bindScreens(e)
 		s.loadFollowers()
-		s.kickWorker()  // resume what was queued before a restart
-		s.resumeReads() // and sources a restart cut off mid-read
+		if !extkit.OneCommand(app) {
+			s.kickWorker()  // resume what was queued before a restart
+			s.resumeReads() // and sources a restart cut off mid-read
+		}
 		// URL and repository sources with an interval, read when they're due
 		extkit.Cron(app, Name, "refresh", "*/5 * * * *", func() { s.refreshDue() })
 		return e.Next()

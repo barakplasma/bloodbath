@@ -162,9 +162,9 @@ func TestLockDecides(t *testing.T) {
 			t.Fatalf("record %q: %+v, %v", record, i, err)
 		}
 	}
-	link(entry(hostname(), filepath.Base(dir)))
-	if i, err := Find(dir); err != nil || i == nil {
-		t.Fatalf("held: %+v, %v", i, err)
+	link(entry(hostname(), filepath.Base(dir))) // from a server that crashed, or from someone else's file
+	if i, err := Find(dir); i != nil || !errors.Is(err, ErrNoAddress) {
+		t.Fatalf("a link the holder didn't write: %+v, %v", i, err)
 	}
 	f.Close()
 	if i, err := Find(dir); i != nil || err != nil {
@@ -371,4 +371,33 @@ func TestHold(t *testing.T) {
 	if i, err := Find(dir); i != nil || err != nil {
 		t.Errorf("after: %+v, %v", i, err)
 	}
+}
+
+// Taking the lock ends the link of whoever had it before, whether a command or a server takes it.
+func TestOldLinkIsNotFollowed(t *testing.T) {
+	dir := dataDir(t)
+	f, err := openFolder(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := f.newID()
+	f.root.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(filepath.Dir(dir), ProjectDir)
+	os.MkdirAll(p, 0o755)
+	left := fmt.Sprintf(`{"remotes":{"__local__":{"url":"http://127.0.0.1:1","pid":1,"host":%q,"data":"pb_data","id":%q}}}`, hostname(), id)
+	if err := os.WriteFile(filepath.Join(p, FileName), []byte(left), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app := core.NewBaseApp(core.BaseAppConfig{DataDir: dir})
+	release, ok, err := Hold(app, dir)
+	if !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if i, err := Find(dir); i != nil || !errors.Is(err, ErrNoAddress) {
+		t.Errorf("while a command holds the lock: %+v, %v", i, err)
+	}
+	release()
 }

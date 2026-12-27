@@ -65,22 +65,26 @@ var nameRE = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$`)
 // ValidName reports whether s can name a remote.
 func ValidName(s string) bool { return nameRE.MatchString(s) }
 
-// FindProjectRoot walks up from dir to the nearest folder with a remotes file in .pocketbase. None: dir itself.
+// FindProjectRoot walks up from dir to the nearest folder with .pocketbase/remotes.json. None: the nearest one with a
+// remotes.local.json, else dir itself. The local file comes second since `serve` makes one, which mustn't move the project.
 func FindProjectRoot(dir string) string {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return dir
 	}
-	for d := abs; ; {
-		if exists(filepath.Join(d, ProjectDir, ProjectFile)) || exists(filepath.Join(d, ProjectDir, locallink.FileName)) {
-			return d
+	for _, name := range []string{ProjectFile, locallink.FileName} {
+		for d := abs; ; {
+			if exists(filepath.Join(d, ProjectDir, name)) {
+				return d
+			}
+			parent := filepath.Dir(d)
+			if parent == d {
+				break
+			}
+			d = parent
 		}
-		parent := filepath.Dir(d)
-		if parent == d {
-			return abs
-		}
-		d = parent
 	}
+	return abs
 }
 
 func exists(p string) bool {

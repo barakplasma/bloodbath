@@ -76,6 +76,9 @@ func projectRoot() string {
 // open opens the remote a command deploys to or pulls from: the one named by its argument or --remote, else the default.
 func open(ctx context.Context, cmd *cobra.Command, arg string) (*Client, error) {
 	name, given := clicmdv1.RemoteName(cmd.Flags())
+	if cmd.Flags().Changed("remote") && !given {
+		return nil, fmt.Errorf("%s is the app in this folder; name a linked app", remoteclient.LocalName)
+	}
 	if arg != "" {
 		if given && name != arg {
 			return nil, fmt.Errorf("name the app once: %s, or --remote=%s", arg, arg)

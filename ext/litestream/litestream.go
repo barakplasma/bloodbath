@@ -288,12 +288,18 @@ func (p *Extension) storeSync(app core.App) error {
 	return a.sync(context.Background())
 }
 
-// attach registers the app's database with Litestream.
+var errNotOwner = errors.New("another process is keeping this database's history")
+
+// attach registers the app's database with Litestream. It's errNotOwner while another process has the data folder: two
+// that write the same history break it.
 func (a *appHistory) attach() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.db != nil {
 		return nil
+	}
+	if owner, err := claimOwner(a.dataDir()); err == nil && !owner {
+		return errNotOwner
 	}
 	dest, err := a.destination()
 	if err != nil {

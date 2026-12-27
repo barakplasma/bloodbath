@@ -30,6 +30,10 @@ const DirName = ".server"
 
 const lockName = "lock"
 
+// idName holds a random id that the holder of the lock also writes into the link. Whoever takes the lock removes the old
+// one first, so a link from a crashed server, or from a file someone else put there, is never followed.
+const idName = "id"
+
 // Info is what a running server records.
 type Info struct {
 	URL     string    `json:"url"` // reachable from this machine: a server on every address is recorded as 127.0.0.1
@@ -38,6 +42,7 @@ type Info struct {
 	Version string    `json:"version,omitempty"` // PocketOne's
 	Data    string    `json:"data"`              // its data folder's name
 	Started time.Time `json:"started"`
+	ID      string    `json:"id"` // the one in the lock's folder
 }
 
 // ErrNoAddress is [Find]'s error for a server that is running but whose address isn't recorded: it's starting or
@@ -67,9 +72,17 @@ func Find(dataDir string) (*Info, error) {
 	if err != nil {
 		return nil, err
 	}
-	switch {
-	case held && info.URL != "":
+	if held && info.URL != "" {
+		id, err := readID(dir)
+		if err != nil {
+			return nil, err
+		}
+		if id == "" || id != info.ID {
+			return nil, ErrNoAddress
+		}
 		return &info, nil
+	}
+	switch {
 	case held:
 		return nil, ErrNoAddress
 	case info.URL != "" && info.Host != hostname():
@@ -251,6 +264,9 @@ func (a *announcer) write() error {
 		return err
 	}
 	defer p.root.Close()
+	if a.info.ID, err = a.folder.newID(); err != nil {
+		return err
+	}
 	if err := p.set(a.info); err != nil {
 		return err
 	}
@@ -265,6 +281,7 @@ func (a *announcer) forget() {
 	a.info = nil
 	if a.linked {
 		a.linked = false
+		_ = a.folder.dropID()
 		if p, err := openProject(a.dataDir); err == nil {
 			_ = p.set(nil)
 			p.root.Close()

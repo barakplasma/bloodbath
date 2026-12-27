@@ -172,6 +172,9 @@ func whoamiCommand() *cobra.Command {
 // openNamed is the app c is about, signed in or not: the remote named arg or by --remote, else the app in this folder.
 func openNamed(c *cobra.Command, arg string) (*remoteclient.Client, error) {
 	name, given := clicmdv1.RemoteName(c.Flags())
+	if arg != "" && c.Flags().Changed("remote") && (!given || name != arg) {
+		return nil, fmt.Errorf("name the app once: %s, or --remote=%s", arg, arg)
+	}
 	if arg != "" && arg != remoteclient.LocalName {
 		name, given = arg, true
 	}

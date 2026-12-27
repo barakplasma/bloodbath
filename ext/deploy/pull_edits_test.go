@@ -165,3 +165,37 @@ func TestCommandsPrintTheirTarget(t *testing.T) {
 		t.Fatalf("the target went to stdout: %s", out.String())
 	}
 }
+
+// Naming the app in this folder never falls back to the default remote.
+func TestLocalIsNoDeployTarget(t *testing.T) {
+	t.Setenv("P1_CONFIG_DIR", t.TempDir())
+	t.Setenv("P1_TOKEN", "x")
+	t.Chdir(t.TempDir())
+	p, err := remoteclient.LoadProject(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Add("prod", "http://127.0.0.1:1")
+	if err := p.Save(); err != nil {
+		t.Fatal(err)
+	}
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	clicmdv1.Provide(app, Commands()...)
+	for _, name := range []string{"deploy", "pull", "dev"} {
+		for _, arg := range []string{"--remote=__local__", "__local__"} {
+			if name == "pull" && arg == "__local__" {
+				continue // a path there
+			}
+			c := &cobra.Command{Use: "pocketone", SilenceErrors: true}
+			clicmdv1.Mount(app, c)
+			c.SetArgs([]string{name, arg})
+			if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "__local__") {
+				t.Errorf("%s %s: %v", name, arg, err)
+			}
+		}
+	}
+}

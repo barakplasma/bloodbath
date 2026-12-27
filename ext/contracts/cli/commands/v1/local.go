@@ -278,6 +278,7 @@ func serveFor(app core.App) (url string, stop func(), err error) {
 		Priority: 9999, // after the app's own handlers, whatever address they set
 		Func: func(e *core.ServeEvent) error {
 			e.InstallerFunc, e.StartBannerFunc = nil, nil
+			app.Cron().Stop() // PocketBase started it just before (priority 999)
 			e.Server.Addr = "127.0.0.1:0"
 			base := e.Server.BaseContext
 			e.Server.BaseContext = func(l net.Listener) context.Context {

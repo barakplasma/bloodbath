@@ -89,13 +89,13 @@ type Search interface {
 	// AddURL adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads
 	// it in the background; Every keeps it current.
 	//
-	//op: POST add-url
+	//op: POST add-url serving
 	AddURL(ctx context.Context, a extkit.Auth, in URLInput) (Source, error)
 	// AddFolder adds a folder of the app's own files on the server (named by its path, replacing one of that name):
 	// every text file in it, read in the background and read again every few minutes, so changed files are embedded
 	// again and removed ones leave. With URL, each result from it links to the page that file is published at.
 	//
-	//op: POST add-folder
+	//op: POST add-folder serving
 	AddFolder(ctx context.Context, a extkit.Auth, in FolderInput) (Source, error)
 	// DetectURL says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any
 	// host, with or without .git), otherwise as a web page.
@@ -105,11 +105,11 @@ type Search interface {
 	// Follow adds one of the app's collections as a source (named by the collection): each record the filter keeps is
 	// a document, kept in sync as records are saved and deleted.
 	//
-	//op: POST follow
+	//op: POST follow serving
 	Follow(ctx context.Context, a extkit.Auth, in FollowInput) (Source, error)
 	// Refresh reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.
 	//
-	//op: POST refresh
+	//op: POST refresh serving
 	Refresh(ctx context.Context, a extkit.Auth, in SourceRef) (Source, error)
 	// Remove takes sources out of a bucket, with their documents.
 	//

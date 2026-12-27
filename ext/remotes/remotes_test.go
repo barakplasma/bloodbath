@@ -349,6 +349,22 @@ func TestLocalRemotes(t *testing.T) {
 	}
 }
 
+// serve's link in an app folder doesn't move the project from the folder above.
+func TestLinkKeepsProjectRoot(t *testing.T) {
+	dir := isolate(t)
+	app := filepath.Join(dir, "app")
+	for path, body := range map[string]string{
+		filepath.Join(dir, remoteclient.ProjectDir, "remotes.json"):       `{}`,
+		filepath.Join(app, remoteclient.ProjectDir, "remotes.local.json"): `{"remotes":{"__local__":{"url":"http://127.0.0.1:1"}}}`,
+	} {
+		os.MkdirAll(filepath.Dir(path), 0o755)
+		os.WriteFile(path, []byte(body), 0o644)
+	}
+	if got := remoteclient.FindProjectRoot(app); got != dir {
+		t.Fatalf("root %s, want %s", got, dir)
+	}
+}
+
 func TestNewForm(t *testing.T) {
 	for old, want := range map[string]string{
 		"":                          "link",

@@ -32,6 +32,9 @@ func (d whoDeployer) Upload(_ context.Context, a extkit.Auth, in examplev1.Uploa
 	by := a.Email
 	if extkit.OneCommand(d.app) {
 		by += " (one command)"
+		if d.app.Cron().HasStarted() {
+			by += " with cron"
+		}
 	}
 	return examplev1.UploadResult{Written: len(in.Files), By: by}, nil
 }

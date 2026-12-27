@@ -1,8 +1,10 @@
 package locallink
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -86,7 +88,37 @@ func (f *folder) handOver(file *os.File) error {
 	return file.Chown(f.give, -1)
 }
 
-// lock takes the folder's lock; nil when another server has it. Only a lock file made here is handed over: one that was
+func (f *folder) dropID() error { return f.root.RemoveAll(idName) }
+
+// newID replaces the folder's id. Only the lock's holder may call it.
+func (f *folder) newID() (string, error) {
+	if err := f.dropID(); err != nil {
+		return "", err
+	}
+	file, err := f.root.OpenFile(idName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", err
+	}
+	id := rand.Text()
+	_, err = file.WriteString(id)
+	return id, errors.Join(err, f.handOver(file), file.Close())
+}
+
+// readID reads the id in a server's folder; "" when there is none.
+func readID(dir string) (string, error) {
+	f, err := openExisting(filepath.Join(dir, idName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, 256))
+	return string(b), err
+}
+
+// lock takes the folder's lock, and removes the id of whoever had it before; nil when another server has it. Only a lock file made here is handed over: one that was
 // there already may be a second name of a file elsewhere.
 func (f *folder) lock() (*os.File, error) {
 	file, err := f.root.OpenFile(lockName, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
@@ -106,6 +138,9 @@ func (f *folder) lock() (*os.File, error) {
 	held := false
 	if err == nil {
 		held, err = tryLock(file, true) // the file is empty and never replaced, so everyone locks the same one
+	}
+	if !held && err == nil {
+		err = f.dropID()
 	}
 	if held || err != nil {
 		if file != nil {
