@@ -57,7 +57,7 @@ pocketone superuser upsert admin@example.com password --dir ./pb_data
 pocketone serve --dir ./pb_data          # http://127.0.0.1:8090, dashboard at /_/
 pocketone serve --dev --dir ./pb_data    # dev mode
 # a server-rendered site from a starter kit:
-pocketone pages starters                 # auth, daisyui, daisyui-docs, datastar, htmx, minimal (default), mvp
+pocketone pages starters                 # auth, daisyui, daisyui-docs, datastar, htmx, minimal (default), mvp, pocketpress
 pocketone pages create myapp --starter htmx
 cd myapp && pocketone serve --dev --dir ./pb_data
 ```

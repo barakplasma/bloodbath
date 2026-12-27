@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>.page { fill: #26201b } .line { fill: #faf6ee } @media (prefers-color-scheme: dark) { .page { fill: #ede5d8 } .line { fill: #1b1714 } }</style>
+  <rect class="page" x="3" y="3" width="26" height="26" rx="3"/>
+  <path class="line" d="M8 8h16v5H8zM8 16h7v2H8zM8 20h7v2H8zM17 16h7v6h-7z"/>
+</svg>

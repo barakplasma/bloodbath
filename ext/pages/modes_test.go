@@ -18,7 +18,8 @@ import (
 // Every Pages starter, the way a new user meets it: `pocketone pages create` and the next steps it prints
 // (superuser, then serve), then its pages served as a single app and as an instance on a host. Some starters get a
 // closer look: an edit to the minimal page shows on reload without a restart, the htmx counter counts, the auth
-// starter registers, signs in and guards its account page, and daisyui serves its CSS but not its Tailwind input.
+// starter registers, signs in and guards its account page, daisyui serves its CSS but not its Tailwind input, and
+// pocketpress publishes a post and signs its staff in to the dashboard.
 func TestModesStarters(t *testing.T) {
 	bin := modetest.Bin(t)
 	out, err := modetest.Command(context.Background(), t, t.TempDir(), modetest.Env(t), "pages", "starters", "--dev=false").Output()
@@ -56,6 +57,8 @@ func TestModesStarters(t *testing.T) {
 					}
 				case "auth":
 					authFlow(t, s)
+				case "pocketpress":
+					pressFlow(t, s)
 				case "daisyui":
 					if got := pageGet(t, s, "/app.css", nil); got.code != 200 || !strings.Contains(got.ctype, "text/css") {
 						t.Fatalf("GET /app.css: %d %s", got.code, got.ctype)

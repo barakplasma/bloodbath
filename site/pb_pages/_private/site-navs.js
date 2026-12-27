@@ -109,6 +109,10 @@ module.exports = {
     "path": "/docs/examples",
     "nav": false
   },
+  "pocketpress": {
+    "path": "/docs/starters/pocketpress",
+    "nav": false
+  },
   "remotes": {
     "path": "/docs/remote",
     "nav": false

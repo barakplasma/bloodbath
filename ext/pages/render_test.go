@@ -99,6 +99,11 @@ func TestStarterKitsRender(t *testing.T) {
 			if len(errs) > 0 {
 				t.Fatal(errs)
 			}
+			if dir == "starters/pocketpress/pb_pages" {
+				// Its pages read the collections its migration makes and require the modules in its pb_hooks, and this
+				// server has neither. pocketpress_test.go and modes_test.go open them in a real app.
+				return
+			}
 			h, p := newServer(t, dir)
 			dev := true
 			p.cfg.Dev = &dev

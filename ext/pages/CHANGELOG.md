@@ -13,6 +13,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
+- A starter kit, [PocketPress](starters/pocketpress/README.md): a blog and CMS whose admins, editors and authors write in PocketBase's dashboard or [Superdash](../superdash/README.md), and whose readers can comment. Agents can write, edit and publish its posts and pages over [MCP](../mcp/README.md), in Markdown, and other sites can read the published ones as Markdown or HTML. `pocketone pages create myblog --starter pocketpress` makes one.
 - Page code can `require()` a `.wasm` file: `require('markdown.wasm').run(text)` runs a WASI program ([WebAssembly](../jsvm/docs/webassembly/index.md)).
 - `ctx.pb()` sends uploaded files: `ctx.pb().collection('posts').create({ title, photo: ctx.req.files('photo') })`. A list can have the names of saved files and new files together.
 - For extensions: [`pages/v1`](../contracts/pages/v1/README.md) serves another site made of Pages files, joined from folders built into extensions and one in `pb_pages`. [Superdash](../superdash/README.md) uses it.
