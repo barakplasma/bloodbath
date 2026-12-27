@@ -413,21 +413,27 @@ be found and started again (by a `cronAdd` job, say).
 ### Engine speed
 
 One thread running plain JavaScript, with no HTTP and no database, on an Apple M1 Max. QuickJS is about twice as fast as
-goja on average:
+goja on average. Each row is one kind of work on 500 records, and dots to the right of the line are faster than goja:
 
-| Work on 500 records | QuickJS | goja | QuickJS is |
-|---|---|---|---|
-| `JSON.stringify` | 0.35 ms | 2.82 ms | 8.1x as fast |
-| String methods | 0.53 ms | 1.86 ms | 3.5x |
-| Listing object keys | 0.79 ms | 2.74 ms | 3.5x |
-| Decimal math | 2.58 ms | 8.97 ms | 3.5x |
-| Integer math | 2.41 ms | 7.52 ms | 3.1x |
-| Reading object properties | 0.08 ms | 0.19 ms | 2.4x |
-| `JSON.parse` | 1.05 ms | 2.34 ms | 2.2x |
-| Function calls | 3.69 ms | 6.74 ms | 1.8x |
-| Building objects | 0.78 ms | 1.43 ms | 1.8x |
-| Array methods | 0.28 ms | 0.42 ms | 1.5x |
-| Building strings | 1.04 ms | 1.18 ms | 1.1x |
+<figure class="dot-chart">
+  <figcaption>
+    <span class="dot-key after">QuickJS</span>
+    <span class="line-key">goja's speed</span>
+  </figcaption>
+  <div class="dot-row axis" aria-hidden="true"><span></span><div class="dot-track"><span class="tick" style="--x: 6.0%">1x</span><span class="tick" style="--x: 34.0%">2x</span><span class="tick" style="--x: 62.0%">4x</span><span class="tick" style="--x: 90.0%">8x</span></div><span></span></div>
+  <div class="dot-row" title="JSON.stringify: QuickJS 0.35 ms, goja 2.82 ms"><span>JSON.stringify</span><div class="dot-track" style="--a: 6.0%; --b: 90.5%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>8.1x</span></div>
+  <div class="dot-row" title="String methods: QuickJS 0.53 ms, goja 1.86 ms"><span>String methods</span><div class="dot-track" style="--a: 6.0%; --b: 56.9%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>3.5x</span></div>
+  <div class="dot-row" title="Decimal math: QuickJS 2.58 ms, goja 8.97 ms"><span>Decimal math</span><div class="dot-track" style="--a: 6.0%; --b: 56.4%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>3.5x</span></div>
+  <div class="dot-row" title="Listing object keys: QuickJS 0.79 ms, goja 2.74 ms"><span>Listing object keys</span><div class="dot-track" style="--a: 6.0%; --b: 56.3%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>3.5x</span></div>
+  <div class="dot-row" title="Integer math: QuickJS 2.41 ms, goja 7.52 ms"><span>Integer math</span><div class="dot-track" style="--a: 6.0%; --b: 51.9%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>3.1x</span></div>
+  <div class="dot-row" title="Reading properties: QuickJS 0.08 ms, goja 0.19 ms"><span>Reading properties</span><div class="dot-track" style="--a: 6.0%; --b: 41.2%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>2.4x</span></div>
+  <div class="dot-row" title="JSON.parse: QuickJS 1.05 ms, goja 2.34 ms"><span>JSON.parse</span><div class="dot-track" style="--a: 6.0%; --b: 38.2%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>2.2x</span></div>
+  <div class="dot-row" title="Function calls: QuickJS 3.69 ms, goja 6.74 ms"><span>Function calls</span><div class="dot-track" style="--a: 6.0%; --b: 30.4%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>1.8x</span></div>
+  <div class="dot-row" title="Building objects: QuickJS 0.78 ms, goja 1.43 ms"><span>Building objects</span><div class="dot-track" style="--a: 6.0%; --b: 30.1%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>1.8x</span></div>
+  <div class="dot-row" title="Array methods: QuickJS 0.28 ms, goja 0.42 ms"><span>Array methods</span><div class="dot-track" style="--a: 6.0%; --b: 22.2%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>1.5x</span></div>
+  <div class="dot-row" title="Building strings: QuickJS 1.04 ms, goja 1.18 ms"><span>Building strings</span><div class="dot-track" style="--a: 6.0%; --b: 11.1%; --one: 6.0%"><i class="one"></i><i class="span"></i><i class="dot after"></i></div><span>1.1x</span></div>
+  <details><summary>The numbers, in milliseconds</summary><table><thead><tr><th>500 records</th><th>QuickJS</th><th>goja</th></tr></thead><tbody><tr><td>JSON.stringify</td><td>0.35</td><td>2.82</td></tr><tr><td>String methods</td><td>0.53</td><td>1.86</td></tr><tr><td>Decimal math</td><td>2.58</td><td>8.97</td></tr><tr><td>Listing object keys</td><td>0.79</td><td>2.74</td></tr><tr><td>Integer math</td><td>2.41</td><td>7.52</td></tr><tr><td>Reading properties</td><td>0.08</td><td>0.19</td></tr><tr><td>JSON.parse</td><td>1.05</td><td>2.34</td></tr><tr><td>Function calls</td><td>3.69</td><td>6.74</td></tr><tr><td>Building objects</td><td>0.78</td><td>1.43</td></tr><tr><td>Array methods</td><td>0.28</td><td>0.42</td></tr><tr><td>Building strings</td><td>1.04</td><td>1.18</td></tr></tbody></table></details>
+</figure>
 
 The average is 2.6x for 500 records and 2.1x for one record, where goja is faster at array methods (3.0 µs against 4.2 µs).
 To run it yourself, in `ext/jsvm`: `go test -run '^$' -bench 'BenchmarkSpeed$' -benchtime 60ms -count 3 .`
@@ -453,28 +459,132 @@ routerAdd("GET", "/b/waitasync", async (e) => { await sleep.async(100); return e
 Each route ran with `--dev=false` on the same 10-core M1 Max, first with one client and then with 50 at once (`hey`, after a
 warm-up; the middle of three runs).
 
-Requests a second with one client:
+The CPU-heavy route turns 2,000 objects into JSON and back.
 
-| Route | QuickJS | goja |
-|---|---|---|
-| A JSON reply | 9,830 | 9,994 |
-| A database query | 7,227 | 6,771 |
-| CPU-heavy JS (2,000-object JSON round trip) | 355 | 142 |
+Requests a second with one client. Longer is better, and each route has its own scale:
 
-With 50 clients:
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">QuickJS</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>A JSON reply</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 68.9%"></span><span>9,830</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>9,994</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>A database query</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>7,227</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 65.6%"></span><span>6,771</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>CPU-heavy JS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>355</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 28.0%"></span><span>142</span></div>
+    </div>
+  </div>
+</figure>
 
-| Route | QuickJS req/s | p50 | p99 | goja req/s | p50 | p99 |
-|---|---|---|---|---|---|---|
-| A JSON reply | 40,284 | 1.1 ms | 2.9 ms | 65,352 | 0.6 ms | 3.9 ms |
-| A database query | 15,831 | 3.0 ms | 6.2 ms | 37,980 | 0.7 ms | 8.7 ms |
-| CPU-heavy JS (2,000-object JSON round trip) | 443 | 112 ms | 116 ms | 386 | 99 ms | 535 ms |
-| Waits 100 ms with `sleep(100)` | 474 | 105 ms | 111 ms | 491 | 102 ms | 104 ms |
-| Waits 100 ms with `await sleep.async(100)` | 481 | 104 ms | 108 ms | – | – | – |
+Requests a second with 50 clients:
 
-| Memory (resident) | QuickJS | goja |
-|---|---|---|
-| Idle, after start | 61 MB | 62 MB |
-| After the 50-client routes | 399 MB | 2.1 GB |
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">QuickJS</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>A JSON reply</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 43.1%"></span><span>40,284</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>65,352</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>A database query</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 29.2%"></span><span>15,831</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>37,980</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>CPU-heavy JS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>443</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 61.0%"></span><span>386</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>100 ms wait</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 67.6%"></span><span>474</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>491</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>100 ms wait, async</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>481</span></div>
+    </div>
+  </div>
+</figure>
+
+99% of those requests were answered within this time (p99). Shorter is better:
+
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">QuickJS</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>A JSON reply</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 52.1%"></span><span>2.9 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>3.9 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>A database query</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 49.9%"></span><span>6.2 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>8.7 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>CPU-heavy JS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 15.2%"></span><span>116 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>535 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>100 ms wait</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>111 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 65.6%"></span><span>104 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>100 ms wait, async</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>108 ms</span></div>
+    </div>
+  </div>
+  <details><summary>All the numbers, with the middle response time (p50) and p99</summary><table><thead><tr><th>Route</th><th>QuickJS req/s</th><th>p50</th><th>p99</th><th>goja req/s</th><th>p50</th><th>p99</th></tr></thead><tbody><tr><td>A JSON reply</td><td>40,284</td><td>1.1 ms</td><td>2.9 ms</td><td>65,352</td><td>0.6 ms</td><td>3.9 ms</td></tr><tr><td>A database query</td><td>15,831</td><td>3.0 ms</td><td>6.2 ms</td><td>37,980</td><td>0.7 ms</td><td>8.7 ms</td></tr><tr><td>CPU-heavy JS</td><td>443</td><td>112 ms</td><td>116 ms</td><td>386</td><td>99 ms</td><td>535 ms</td></tr><tr><td>100 ms wait, <code>sleep(100)</code></td><td>474</td><td>105 ms</td><td>111 ms</td><td>491</td><td>102 ms</td><td>104 ms</td></tr><tr><td>100 ms wait, <code>await sleep.async(100)</code></td><td>481</td><td>104 ms</td><td>108 ms</td><td>–</td><td>–</td><td>–</td></tr></tbody></table></details>
+</figure>
+
+Memory, on one scale. Shorter is better:
+
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">QuickJS</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>Idle, after start</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 2.0%"></span><span>61 MB</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 2.1%"></span><span>62 MB</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>After 50 clients</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 13.3%"></span><span>399 MB</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>2.1 GB</span></div>
+    </div>
+  </div>
+</figure>
 
 What it shows:
 
