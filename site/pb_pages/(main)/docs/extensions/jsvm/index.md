@@ -468,10 +468,10 @@ func main() {
   reachability walk for fresh results of Go calls.
 - QuickJS is [pocketone.dev/quickjs](https://github.com/pocketonehq/quickjs), Bellard's QuickJS translated to Go by
   [modernc.org/libquickjs](https://pkg.go.dev/modernc.org/libquickjs), so there is no cgo. The copy differs only in
-  package names: it carries its own libc, so SQLite keeps the exact libc version it needs. It runs about as fast as goja; deep
-  recursion stops at `VM.StackSize` (QuickJS stack slots, about one per call; default 5000) with "InternalError: stack
-  overflow". Hooks that run inside one another (a hook that saves a record of its own collection) share that depth and
-  stop after about 450 levels.
+  package names: it carries its own libc, so SQLite keeps the exact libc version it needs. On one thread it's about twice
+  as fast as goja ([How it performs](/docs/quickjs#how-it-performs)). Deep recursion stops at `VM.StackSize` (QuickJS stack
+  slots, about one per call; default 5000) with "InternalError: stack overflow". Hooks that run inside one another (a hook
+  that saves a record of its own collection) share that depth and stop after about 450 levels.
 - Benchmarks and the red team (27 attacks against 50 VMs in one process) are in the package's tests
   (`ASYNCVM_BENCH=1`, `ASYNCVM_REDTEAM=1`).
 

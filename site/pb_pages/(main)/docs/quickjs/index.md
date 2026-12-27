@@ -419,7 +419,32 @@ be found and started again (by a `cronAdd` job, say).
 
 ## How it performs
 
-The same hook file, on the `pocketone` binary with each engine (QuickJS, and `--jsvm goja` with its default pool of 15):
+### Engine speed
+
+One thread running plain JavaScript, with no HTTP and no database, on an Apple M1 Max. QuickJS is about twice as fast as
+goja on average:
+
+| Work on 500 records | QuickJS | goja | QuickJS is |
+|---|---|---|---|
+| `JSON.stringify` | 0.35 ms | 2.82 ms | 8.1x as fast |
+| String methods | 0.53 ms | 1.86 ms | 3.5x |
+| Listing object keys | 0.79 ms | 2.74 ms | 3.5x |
+| Decimal math | 2.58 ms | 8.97 ms | 3.5x |
+| Integer math | 2.41 ms | 7.52 ms | 3.1x |
+| Reading object properties | 0.08 ms | 0.19 ms | 2.4x |
+| `JSON.parse` | 1.05 ms | 2.34 ms | 2.2x |
+| Function calls | 3.69 ms | 6.74 ms | 1.8x |
+| Building objects | 0.78 ms | 1.43 ms | 1.8x |
+| Array methods | 0.28 ms | 0.42 ms | 1.5x |
+| Building strings | 1.04 ms | 1.18 ms | 1.1x |
+
+The average is 2.6x for 500 records and 2.1x for one record, where goja is faster at array methods (3.0 µs against 4.2 µs).
+To run it yourself, in `ext/jsvm`: `go test -run '^$' -bench 'BenchmarkSpeed$' -benchtime 60ms -count 3 .`
+
+### Requests
+
+These requests measure something else: goja runs a pool of engines on every core, and QuickJS runs one engine per app. The
+same hook file, on the `pocketone` binary with each engine (QuickJS, and `--jsvm goja` with its default pool of 15):
 
 ```js
 // pb_hooks/bench.pb.js
@@ -434,32 +459,43 @@ routerAdd("GET", "/b/wait", (e) => { sleep(100); return e.json(200, { ok: true }
 routerAdd("GET", "/b/waitasync", async (e) => { await sleep.async(100); return e.json(200, { ok: true }) })
 ```
 
-Each route got 50 concurrent clients (`hey -c 50 -z 2s`, after a warm-up; the middle of three runs), with `--dev=false`,
-on an Apple M1 Max (10 cores):
+Each route ran with `--dev=false` on the same 10-core M1 Max, first with one client and then with 50 at once (`hey`, after a
+warm-up; the middle of three runs).
+
+Requests a second with one client:
+
+| Route | QuickJS | goja |
+|---|---|---|
+| A JSON reply | 9,830 | 9,994 |
+| A database query | 7,227 | 6,771 |
+| CPU-heavy JS (2,000-object JSON round trip) | 355 | 142 |
+
+With 50 clients:
 
 | Route | QuickJS req/s | p50 | p99 | goja req/s | p50 | p99 |
 |---|---|---|---|---|---|---|
-| A JSON reply | 35,845 | 1.3 ms | 2.9 ms | 79,479 | 0.4 ms | 3.9 ms |
-| A database query (10 rows) | 14,830 | 3.1 ms | 5.4 ms | 34,896 | 0.7 ms | 13.3 ms |
-| CPU-heavy JS (2,000-object JSON round trip) | 81 | 612 ms | 629 ms | 463 | 65 ms | 497 ms |
-| Waits 100 ms with `sleep(100)` | 473 | 105 ms | 111 ms | 492 | 101 ms | 106 ms |
-| Waits 100 ms with `await sleep.async(100)` | 480 | 104 ms | 110 ms | – | – | – |
+| A JSON reply | 40,284 | 1.1 ms | 2.9 ms | 65,352 | 0.6 ms | 3.9 ms |
+| A database query | 15,831 | 3.0 ms | 6.2 ms | 37,980 | 0.7 ms | 8.7 ms |
+| CPU-heavy JS (2,000-object JSON round trip) | 443 | 112 ms | 116 ms | 386 | 99 ms | 535 ms |
+| Waits 100 ms with `sleep(100)` | 474 | 105 ms | 111 ms | 491 | 102 ms | 104 ms |
+| Waits 100 ms with `await sleep.async(100)` | 481 | 104 ms | 108 ms | – | – | – |
 
 | Memory (resident) | QuickJS | goja |
 |---|---|---|
-| Idle, after start | 55 MB | 56 MB |
-| After all the routes above | 156 MB | 3.4 GB |
+| Idle, after start | 61 MB | 62 MB |
+| After the 50-client routes | 399 MB | 2.1 GB |
 
 What it shows:
 
-- **goja does more requests a second.** Its pool runs handlers on every core at once. QuickJS runs one piece of an
-  app's JS at a time, like Node.js: about 35,000 short requests a second for one app. With one client, where the pool
-  can't help, both answer the short request about 12,000 times a second.
+- **CPU-heavy JS is faster.** With one client QuickJS answered 2.5 times as many requests. With 50, its one thread kept up
+  with goja on 10 cores.
+- **goja answers more short requests at once.** Its pool uses every core, while QuickJS runs one piece of an app's JS at a
+  time, like Node.js: about 40,000 short requests a second for one app. With one client the two are about level.
 - **QuickJS uses far less memory under load.** goja's runtimes each hold a copy of every hook file, and it makes more of them
   as load grows. On a host running many apps, that's the difference that counts.
 - **Waiting doesn't hold up other requests.** A plain `sleep(100)` and `await sleep.async(100)` both kept pace with
   goja's pool.
-- **CPU-heavy JS is slower.** Move heavy work into Go or a [worker](/docs/quickjs/workers).
+- **A long computation holds up the app's other JS.** Move heavy work into Go or a [worker](/docs/quickjs/workers).
 
 ## Going back to goja
 
