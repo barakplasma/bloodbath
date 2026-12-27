@@ -28,12 +28,12 @@ func TestPathOf(t *testing.T) {
 		id       extkit.ContractID
 		op, want string
 	}{
-		{"remote/v1", "status", "remote status"},
-		{"litestream/v1", "restore", "remote litestream restore"},
-		{"bulkmail/v1", "bulkmail_send", "remote bulkmail send"},
-		{"mail.suppression/v1", "check", "remote mail suppression check"},
-		{"rehash/v1", "rehash", "remote rehash"},
-		{"settings/v1", "get", "remote settings get"},
+		{"remote/v1", "status", "status"},
+		{"litestream/v1", "restore", "litestream restore"},
+		{"bulkmail/v1", "bulkmail_send", "bulkmail send"},
+		{"mail.suppression/v1", "check", "mail suppression check"},
+		{"rehash/v1", "rehash", "rehash"},
+		{"settings/v1", "get", "settings get"},
 	} {
 		if got := clicmdv1.PathOf(c.id, c.op); got != c.want {
 			t.Errorf("PathOf(%s, %s) = %q, want %q", c.id, c.op, got, c.want)
@@ -97,39 +97,38 @@ func TestMountBuildsTheTree(t *testing.T) {
 		decl: extkit.Contracts{Implements: extkit.IDs("cli.commands/v1")},
 		register: func(app core.App) {
 			// replace one generated command, add one of its own
-			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "remote example upload", Short: "custom upload",
+			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "example upload", Short: "custom upload",
 				Run: func(*clicmdv1.Ctx, []string) error { ran = "upload"; return nil }})
-			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "remote rehash", Short: "rehash everything",
+			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "rehash", Short: "rehash everything",
 				Run: func(*clicmdv1.Ctx, []string) error { ran = "rehash"; return nil }})
 		}}
 	root := &cobra.Command{Use: "pocketone"}
 	whoami := &cobra.Command{Use: "whoami", Short: "hand-written", Run: func(*cobra.Command, []string) {}}
-	remote := &cobra.Command{Use: "remote"}
-	remote.AddCommand(whoami)
-	app := newApp(t, rehasher, commands("remotes", remote))
+	link := &cobra.Command{Use: "link"}
+	app := newApp(t, rehasher, commands("remotes", link, whoami))
 	clicmdv1.Mount(app, root)
 
-	for _, p := range []string{"remote example manifest", "remote litestream status", "remote litestream restore",
-		"remote mail suppression check", "remote status", "remote rehash"} {
+	for _, p := range []string{"example manifest", "litestream status", "litestream restore",
+		"mail suppression check", "status", "rehash"} {
 		if find(root, p) == nil {
 			t.Errorf("no %q", p)
 		}
 	}
-	for _, p := range []string{"remote mail feedback ses", "remote mail suppression unsubscribe-page"} {
+	for _, p := range []string{"mail feedback ses", "mail suppression unsubscribe-page"} {
 		if find(root, p) != nil {
 			t.Errorf("%q is for services and browsers, not a command", p)
 		}
 	}
-	if c := find(root, "remote whoami"); c == nil || c.Short != "hand-written" {
+	if c := find(root, "whoami"); c == nil || c.Short != "hand-written" {
 		t.Errorf("a generated command replaced a hand-written one: %v", c)
 	}
-	if c := find(root, "remote example upload"); c == nil || c.Short != "custom upload" {
+	if c := find(root, "example upload"); c == nil || c.Short != "custom upload" {
 		t.Fatalf("the provided command should replace the generated one: %v", c)
 	}
-	if c := find(root, "remote litestream restore"); c == nil || c.Flags().Lookup("at") == nil || c.Flags().Lookup("remote") == nil {
+	if c := find(root, "litestream restore"); c == nil || c.Flags().Lookup("at") == nil || c.Flags().Lookup("remote") == nil {
 		t.Fatalf("restore to: flags from its input (--at) and --remote: %v", c)
 	}
-	root.SetArgs([]string{"remote", "rehash"})
+	root.SetArgs([]string{"rehash"})
 	if err := root.Execute(); err != nil || ran != "rehash" {
 		t.Fatalf("rehash: %v (ran %q)", err, ran)
 	}
@@ -169,7 +168,7 @@ func TestGeneratedCommandCallsTheRemote(t *testing.T) {
 	t.Chdir(t.TempDir()) // no project: --remote names the URL
 
 	// the developer's process: the remote command and the linked contracts, no providers
-	cli := newApp(t, commands("remotes", &cobra.Command{Use: "remote"}))
+	cli := newApp(t, commands("remotes", &cobra.Command{Use: "link"}))
 	run := func(args ...string) (string, error) {
 		root := &cobra.Command{Use: "pocketone", SilenceErrors: true}
 		clicmdv1.Mount(cli, root)
@@ -179,22 +178,22 @@ func TestGeneratedCommandCallsTheRemote(t *testing.T) {
 		err := root.Execute()
 		return out.String(), err
 	}
-	out, err := run("remote", "example", "manifest", "--remote", srv.URL)
+	out, err := run("example", "manifest", "--remote="+srv.URL)
 	if err != nil || !strings.Contains(out, `"pb_hooks/main.pb.js"`) {
 		t.Fatalf("manifest: %v\n%s", err, out)
 	}
-	out, err = run("remote", "example", "upload", "--remote", srv.URL, "--files", `[{"path":"a"},{"path":"b"}]`)
+	out, err = run("example", "upload", "--remote="+srv.URL, "--files", `[{"path":"a"},{"path":"b"}]`)
 	if err != nil || !strings.Contains(out, `"written": 2`) {
 		t.Fatalf("upload: %v\n%s", err, out)
 	}
 	// a remote without the contract says so
-	_, err = run("remote", "litestream", "status", "--remote", srv.URL)
+	_, err = run("litestream", "status", "--remote="+srv.URL)
 	if err == nil || !strings.Contains(err.Error(), "doesn't offer litestream/v1") {
 		t.Fatalf("missing contract: %v", err)
 	}
 }
 
-// With nothing providing the remote command there are no generated commands.
+// With nothing providing the link command there are no generated commands.
 func TestNoRemoteNoGeneratedCommands(t *testing.T) {
 	root := &cobra.Command{Use: "pocketone"}
 	clicmdv1.Mount(newApp(t), root)

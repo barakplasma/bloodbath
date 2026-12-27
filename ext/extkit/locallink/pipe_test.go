@@ -11,21 +11,26 @@ import (
 )
 
 func TestFindDoesNotWaitOnAPipe(t *testing.T) {
-	for _, name := range []string{lockName, recordName} {
-		dir := t.TempDir()
+	for _, name := range []string{lockName, FileName} {
+		dir := dataDir(t)
 		own := filepath.Join(dir, DirName)
 		os.Mkdir(own, 0o700)
 		os.WriteFile(filepath.Join(own, lockName), nil, 0o600)
-		os.Remove(filepath.Join(own, name))
-		if err := syscall.Mkfifo(filepath.Join(own, name), 0o600); err != nil {
+		pipe := filepath.Join(own, lockName)
+		if name == FileName {
+			pipe = filepath.Join(filepath.Dir(dir), ProjectDir, name)
+			os.Mkdir(filepath.Dir(pipe), 0o755)
+		}
+		os.Remove(pipe)
+		if err := syscall.Mkfifo(pipe, 0o600); err != nil {
 			t.Fatal(err)
 		}
 		done := make(chan error, 1)
 		go func() { _, err := Find(dir); done <- err }()
 		select {
 		case err := <-done:
-			if name == lockName && err == nil {
-				t.Error("a pipe was taken for the lock")
+			if err == nil {
+				t.Errorf("a pipe was taken for %s", name)
 			}
 		case <-time.After(5 * time.Second):
 			t.Fatalf("Find waits on %s", name)

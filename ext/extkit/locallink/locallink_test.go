@@ -1,14 +1,15 @@
 package locallink
 
 import (
-	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,6 +45,16 @@ func stop(t *testing.T, app core.App, done <-chan error) {
 	}
 }
 
+// dataDir is a data folder in a project folder of its own.
+func dataDir(t *testing.T) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "pb_data")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 // find waits until ok accepts what Find says.
 func find(t *testing.T, dir string, done <-chan error, ok func(*Info, error) bool) *Info {
 	t.Helper()
@@ -66,7 +77,7 @@ func find(t *testing.T, dir string, done <-chan error, ok func(*Info, error) boo
 func running(i *Info, err error) bool { return i != nil && err == nil }
 
 func TestFindARunningServer(t *testing.T) {
-	dir := t.TempDir()
+	dir := dataDir(t)
 	if i, err := Find(dir); i != nil || err != nil {
 		t.Fatalf("no server yet: %+v, %v", i, err)
 	}
@@ -85,7 +96,7 @@ func TestFindARunningServer(t *testing.T) {
 		t.Fatalf("GET %s/api/health: %d", info.URL, res.StatusCode)
 	}
 	if runtime.GOOS != "windows" {
-		for name, want := range map[string]os.FileMode{"": 0o700, lockName: 0o600, recordName: 0o600} {
+		for name, want := range map[string]os.FileMode{"": 0o700, lockName: 0o600} {
 			fi, err := os.Stat(filepath.Join(dir, DirName, name))
 			if err != nil || fi.Mode().Perm() != want {
 				t.Errorf("%s/%s: mode %v, want %v (%v)", DirName, name, fi.Mode().Perm(), want, err)
@@ -96,8 +107,11 @@ func TestFindARunningServer(t *testing.T) {
 	if i, err := Find(dir); i != nil || err != nil {
 		t.Fatalf("after it ended: %+v, %v", i, err)
 	}
-	if left, _ := filepath.Glob(filepath.Join(dir, DirName, "server.json*")); len(left) > 0 {
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(dir), ProjectDir, FileName+"*")); len(left) > 0 {
 		t.Fatalf("left behind: %v", left)
+	}
+	if b, _ := os.ReadFile(filepath.Join(filepath.Dir(dir), ProjectDir, ".gitignore")); string(b) != FileName+"\n" {
+		t.Errorf(".gitignore: %q", b)
 	}
 }
 
@@ -106,7 +120,7 @@ func TestSecondServerTakesOver(t *testing.T) {
 	later := retryLater
 	retryLater = 20 * time.Millisecond
 	t.Cleanup(func() { retryLater = later })
-	dir := t.TempDir()
+	dir := dataDir(t)
 	one, oneDone := serve(t, dir)
 	first := find(t, dir, oneDone, running)
 	two, twoDone := serve(t, dir)
@@ -122,7 +136,7 @@ func TestSecondServerTakesOver(t *testing.T) {
 // A lock without a usable record is a server whose address isn't known, never "not running"; a record without a lock is
 // from a server that crashed.
 func TestLockDecides(t *testing.T) {
-	dir := t.TempDir()
+	dir := dataDir(t)
 	own := filepath.Join(dir, DirName)
 	if err := os.Mkdir(own, 0o700); err != nil {
 		t.Fatal(err)
@@ -134,16 +148,21 @@ func TestLockDecides(t *testing.T) {
 	if held, err := tryLock(f, true); held || err != nil {
 		t.Fatal(held, err)
 	}
-	for _, record := range []string{"", "{", "{}"} {
-		if record != "" {
-			os.WriteFile(filepath.Join(own, recordName), []byte(record), 0o600)
-		}
-		if i, err := Find(dir); i != nil || !errors.Is(err, ErrNoAddress) {
+	link := func(s string) {
+		p := filepath.Join(filepath.Dir(dir), ProjectDir)
+		os.MkdirAll(p, 0o755)
+		os.WriteFile(filepath.Join(p, FileName), []byte(s), 0o644)
+	}
+	entry := func(host, data string) string {
+		return fmt.Sprintf(`{"remotes":{"__local__":{"url":"http://127.0.0.1:1","pid":1,"host":%q,"data":%q}}}`, host, data)
+	}
+	for _, record := range []string{"", "{", "{}", entry(hostname(), "another_data")} {
+		link(record)
+		if i, err := Find(dir); i != nil || err == nil {
 			t.Fatalf("record %q: %+v, %v", record, i, err)
 		}
 	}
-	b, _ := json.Marshal(Info{URL: "http://127.0.0.1:1", PID: 1, Host: hostname()})
-	os.WriteFile(filepath.Join(own, recordName), b, 0o600)
+	link(entry(hostname(), filepath.Base(dir)))
 	if i, err := Find(dir); err != nil || i == nil {
 		t.Fatalf("held: %+v, %v", i, err)
 	}
@@ -151,8 +170,7 @@ func TestLockDecides(t *testing.T) {
 	if i, err := Find(dir); i != nil || err != nil {
 		t.Fatalf("a crashed server's record: %+v, %v", i, err)
 	}
-	b, _ = json.Marshal(Info{URL: "http://127.0.0.1:1", PID: 1, Host: "another-machine"})
-	os.WriteFile(filepath.Join(own, recordName), b, 0o600)
+	link(entry("another-machine", filepath.Base(dir)))
 	if i, err := Find(dir); i != nil || err == nil {
 		t.Fatalf("another machine's record: %+v, %v; want an error", i, err)
 	}
@@ -163,7 +181,7 @@ func TestLockEndsWithTheProcess(t *testing.T) {
 		serve(t, dir)
 		select {}
 	}
-	dir := t.TempDir()
+	dir := dataDir(t)
 	cmd := exec.Command(os.Args[0], "-test.run=^TestLockEndsWithTheProcess$")
 	cmd.Env = append(os.Environ(), "LOCALLINK_TEST_DIR="+dir)
 	if err := cmd.Start(); err != nil {
@@ -224,8 +242,8 @@ func TestFolder(t *testing.T) {
 	os.Remove(lock)
 	target := filepath.Join(root, "target")
 	os.WriteFile(target, nil, 0o600)
-	for _, to := range []string{target, recordName} {
-		os.WriteFile(filepath.Join(own, recordName), nil, 0o600)
+	for _, to := range []string{target, "other"} {
+		os.WriteFile(filepath.Join(own, "other"), nil, 0o600)
 		os.Symlink(to, lock)
 		if l, err := f.lock(); l != nil || err == nil {
 			t.Errorf("locked through a link to %s", to)
@@ -237,9 +255,6 @@ func TestFolder(t *testing.T) {
 	elsewhere := t.TempDir()
 	os.Rename(own, own+".moved")
 	os.Symlink(elsewhere, own)
-	if err := f.record(&Info{URL: "http://127.0.0.1:1"}); err != nil {
-		t.Error(err)
-	}
 	if l, err := f.lock(); err != nil {
 		t.Error(err)
 	} else {
@@ -289,5 +304,71 @@ func TestBackupLeavesItOut(t *testing.T) {
 		if len(e.Exclude) != 1 || e.Exclude[0] != DirName {
 			t.Errorf("%s: excludes %v", name, e.Exclude)
 		}
+	}
+}
+
+// The file is the user's too: their own remotes and settings stay, and one with a mistake in it is left alone.
+func TestLinkKeepsWhatElseIsInTheFile(t *testing.T) {
+	dir := dataDir(t)
+	p := filepath.Join(filepath.Dir(dir), ProjectDir)
+	os.Mkdir(p, 0o755)
+	file := filepath.Join(p, FileName)
+	os.WriteFile(file, []byte(`{"note":"mine","remotes":{"box":{"url":"http://box"}}}`), 0o644)
+	os.WriteFile(filepath.Join(p, ".gitignore"), []byte("x"), 0o644)
+	pr, err := openProject(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pr.root.Close()
+	if err := pr.set(&Info{URL: "http://127.0.0.1:1", PID: os.Getpid()}); err != nil {
+		t.Fatal(err)
+	}
+	if i, err := readLink(dir); err != nil || i.URL != "http://127.0.0.1:1" {
+		t.Fatalf("link: %+v, %v", i, err)
+	}
+	if i, _ := readLink(dir + "2"); i.URL != "" {
+		t.Error("taken for the link of the data folder beside it")
+	}
+	if b, _ := os.ReadFile(filepath.Join(p, ".gitignore")); string(b) != "x\n"+FileName+"\n" {
+		t.Errorf(".gitignore: %q", b)
+	}
+	if err := pr.set(nil); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(file); !strings.Contains(string(b), "http://box") || !strings.Contains(string(b), "mine") || strings.Contains(string(b), Remote) {
+		t.Errorf("after: %s", b)
+	}
+	os.WriteFile(file, []byte("{oops"), 0o644)
+	if err := pr.set(&Info{URL: "http://127.0.0.1:1"}); err == nil {
+		t.Error("overwrote a file it can't read")
+	}
+	if runtime.GOOS != "windows" {
+		os.Remove(file)
+		target := filepath.Join(t.TempDir(), "target")
+		os.WriteFile(target, []byte("{}"), 0o644)
+		os.Symlink(target, file)
+		if err := pr.set(&Info{URL: "http://127.0.0.1:1"}); err == nil {
+			t.Error("wrote through a link")
+		}
+	}
+}
+
+// A command that holds the lock is no server to call, and its app doesn't link itself.
+func TestHold(t *testing.T) {
+	dir := dataDir(t)
+	app := core.NewBaseApp(core.BaseAppConfig{DataDir: dir})
+	release, ok, err := Hold(app, dir)
+	if !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if _, ok, err := Hold(app, dir); ok || err != nil {
+		t.Errorf("held twice: %v, %v", ok, err)
+	}
+	if i, err := Find(dir); i != nil || !errors.Is(err, ErrNoAddress) {
+		t.Errorf("held by a command: %+v, %v", i, err)
+	}
+	release()
+	if i, err := Find(dir); i != nil || err != nil {
+		t.Errorf("after: %+v, %v", i, err)
 	}
 }

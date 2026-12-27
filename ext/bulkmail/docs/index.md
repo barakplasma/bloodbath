@@ -107,17 +107,17 @@ Write the campaign in the dashboard first. Then sign in to your app once
 ([Remote CLI](../../remotes/docs/index.md)) and run it from your terminal:
 
 ```bash
-pocketone remote bulkmail preview --campaign <id>                  # see the message
-pocketone remote bulkmail test --campaign <id> --to you@example.com
-pocketone remote bulkmail start --campaign <id>
-pocketone remote bulkmail pause --campaign <id>                    # also resume, cancel
+pocketone bulkmail preview --campaign <id>                  # see the message
+pocketone bulkmail test --campaign <id> --to you@example.com
+pocketone bulkmail start --campaign <id>
+pocketone bulkmail pause --campaign <id>                    # also resume, cancel
 ```
 
 `--limit 100` on `start` queues at most 100 new recipients, to send a campaign in batches. To see who an audience
 reaches before you send:
 
 ```bash
-pocketone remote bulkmail count --audience '{"collection": "users", "filter": "verified = true", "email_field": "email"}'
+pocketone bulkmail count --audience '{"collection": "users", "filter": "verified = true", "email_field": "email"}'
 ```
 
 ## From pb_hooks

@@ -6,7 +6,6 @@ require (
 	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
 	github.com/spf13/cobra v1.10.2
-	golang.org/x/term v0.49.0
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
@@ -40,6 +39,7 @@ require (
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect

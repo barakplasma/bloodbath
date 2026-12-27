@@ -319,13 +319,14 @@ func TestCommandsFollowExtensions(t *testing.T) {
 		t.Errorf("every extension off: commands %v, want %v", got, want)
 	}
 	all := list("{}\n")
+	// one per contract an app may offer; they only exist with remotes on
+	ops := []string{"api-tokens", "bulkmail", "cache", "llm", "mail", "settings", "status", "vacuum"}
 	for name, cmds := range map[string][]string{
-		"api-tokens": {"token", "oauth"}, // the OAuth server requires API tokens
-		"deploy":     {"clone", "deploy", "dev", "logs", "pull", "restart"},
+		"api-tokens": {"token", "oauth"},                 // the OAuth server requires API tokens
+		"deploy":     {"clone", "deploy", "dev", "pull"}, // logs and restart are remote/v1's then
 		"desktop":    {"desktop"},
-		"litestream": {"litestream"},
 		"pages":      {"pages"},
-		"remotes":    {"clone", "deploy", "dev", "link", "login", "logout", "logs", "pull", "remote", "restart"}, // deploy requires remote/v1
+		"remotes":    append(ops, "clone", "deploy", "dev", "link", "login", "logout", "logs", "pull", "restart", "unlink", "whoami"), // deploy requires remote/v1
 		"templates":  {"template"},
 	} {
 		want := slices.DeleteFunc(slices.Clone(all), func(c string) bool { return slices.Contains(cmds, c) })
@@ -361,7 +362,8 @@ func TestFlagScopes(t *testing.T) {
 		{nil, []string{"--config", "--env-file"}, []string{"--dir", "--hooksDir", "--litestream", "--autotls"}},
 		{[]string{"serve"}, []string{"--dir", "--hooksDir", "--publicDir", "--litestream", "--autotls", "--http", "--config"}, nil},
 		{[]string{"migrate"}, []string{"--dir", "--hooksDir", "--migrationsDir"}, []string{"--publicDir", "--litestream"}},
-		{[]string{"deploy"}, []string{"--config"}, []string{"--dir", "--hooksDir", "--litestream"}},
+		{[]string{"settings", "list"}, []string{"--dir", "--remote", "--config"}, []string{"--hooksDir", "--litestream"}},
+		{[]string{"deploy"}, []string{"--config", "--remote"}, []string{"--dir", "--hooksDir", "--litestream"}},
 	} {
 		out := help(c.args...)
 		for _, f := range c.has {

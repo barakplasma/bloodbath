@@ -120,7 +120,7 @@ with no record of the remote (a fresh checkout, CI) deploys without the check.
 ### `restart`
 
 ```bash
-pocketone restart prod
+pocketone restart --remote=prod
 ```
 
 Restarts the app so it applies new migrations and packages, and tells you if it fails to start. An app that isn't
@@ -202,8 +202,8 @@ them. A remote too old to list its files' hashes has no record, so there every f
 ### `logs`
 
 ```bash
-pocketone logs prod
-pocketone logs prod -n 20
+pocketone logs --remote=prod
+pocketone logs --remote=prod -n 20
 ```
 
 Replays the last 100 lines (`-n`, `--lines`, 0 to 1000), then follows. Requests show as `GET /url → 200 (1.2 ms)` and

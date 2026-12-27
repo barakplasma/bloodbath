@@ -1,10 +1,8 @@
 package locallink
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -118,38 +116,6 @@ func (f *folder) lock() (*os.File, error) {
 	return file, nil
 }
 
-// record writes info for commands to read, all at once. Only the lock's holder writes, so the new file has one name.
-func (f *folder) record(info *Info) error {
-	const tmp = recordName + ".new"
-	b, err := json.Marshal(info)
-	if err != nil {
-		return err
-	}
-	if err := f.remove(tmp); err != nil { // of a server that crashed
-		return err
-	}
-	file, err := f.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return err
-	}
-	_, err = file.Write(b)
-	err = errors.Join(err, f.handOver(file), file.Close())
-	if err == nil {
-		err = f.root.Rename(tmp, recordName)
-	}
-	if err != nil {
-		_ = f.remove(tmp)
-	}
-	return err
-}
-
-func (f *folder) remove(name string) error {
-	if err := f.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	return nil
-}
-
 // plain refuses anything but a regular file: reading a pipe would wait forever.
 func plain(f *os.File) error {
 	fi, err := f.Stat()
@@ -173,14 +139,4 @@ func openExisting(path string) (*os.File, error) {
 		return nil, err
 	}
 	return f, nil
-}
-
-func readRecord(path string) (info Info, err error) {
-	f, err := openExisting(path)
-	if err != nil {
-		return info, err
-	}
-	defer f.Close()
-	err = json.NewDecoder(io.LimitReader(f, 64<<10)).Decode(&info)
-	return info, err
 }

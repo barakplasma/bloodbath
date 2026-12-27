@@ -9,13 +9,21 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Upgrading
 
-- In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `remote`, `login`, `logout` and `link` commands.
+- In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `link`, `unlink`, `login`, `logout` and `whoami` commands.
+- `pocketone remote ...` is gone. Drop the word `remote` and add `--remote`, or `--remote=prod` in place of `-r prod`: `pocketone remote vacuum status -r prod` is `pocketone vacuum status --remote=prod`. The old command prints the new form and stops.
+- `remote add prod <url>` is `link <url> --name prod`, `remote list` is `link`, `remote default prod` is `link --default prod`, `remote rm prod` is `unlink prod`, and `remote whoami prod` is `whoami --remote=prod`.
+- `pocketone login` and `pocketone logout` without a name are for the app in this folder. For the default remote, name it.
 - `pocketone link` no longer points a remote at another app without asking. In a script that does that, pass `--yes`.
+
+### Added
+
+- Commands run on the app in the current folder unless you pass `--remote`. They use the server running there, or start the app for the one command. It needs a login: creating the first superuser while `pocketone serve` runs in a terminal signs the commands in through your browser, and otherwise the first command asks.
+- `.pocketbase/remotes.local.json` holds remotes for this machine only, merged over `remotes.json`. `serve` keeps its own address there as `__local__` and adds the file to `.pocketbase/.gitignore`.
 
 ### Changed
 
 - `pocketone link <url>` asks before it changes the URL of a remote you already have (`default`, unless you pass `--name`). Without a terminal it stops; `--yes` skips the question.
-- `pocketone remote ...` commands that call an app print which one, and who you're signed in as, on stderr: `→ prod  https://myapp.example.com (admin@example.com)`.
+- Commands that call an app print which one, and who you're signed in as, on stderr: `→ prod  https://myapp.example.com (admin@example.com)`.
 
 ## 0.1.2 (2026-12-24)
 

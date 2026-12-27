@@ -125,7 +125,7 @@ func OAuthLogin(ctx context.Context, c *Client, w *Whoami, opts BrowserLoginOpti
 	}
 	now := time.Now().UTC()
 	cred := &Credential{Token: tr.AccessToken, Via: "oauth", RefreshToken: tr.RefreshToken, Created: now,
-		TokenEndpoint: md.TokenEndpoint, RevokeEndpoint: md.RevocationEndpoint}
+		TokenEndpoint: c.keepEndpoint(md.TokenEndpoint), RevokeEndpoint: c.keepEndpoint(md.RevocationEndpoint)}
 	if tr.ExpiresIn > 0 {
 		cred.Expires = now.Add(time.Duration(tr.ExpiresIn) * time.Second)
 	}
@@ -200,7 +200,7 @@ func loopbackFlow(ctx context.Context, c *Client, md *OAuthMetadata, opts Browse
 	}()
 	defer srv.Close()
 
-	fmt.Fprintf(out, "Opening the browser to sign in to %s.\nIf it doesn't open, visit:\n  %s\n", c.Remote.URL, authURL)
+	fmt.Fprintf(out, "Opening the browser to sign in to %s.\nIf it doesn't open, visit:\n  %s\n", c.Remote.title(), authURL)
 	if !opts.NoBrowser {
 		_ = OpenBrowser(authURL)
 	}
@@ -241,7 +241,7 @@ func deviceFlow(ctx context.Context, c *Client, md *OAuthMetadata, account strin
 	if err := postForm(ctx, c, md.DeviceAuthorizationEndpoint, form, &da); err != nil {
 		return nil, fmt.Errorf("device sign-in: %w", err)
 	}
-	fmt.Fprintf(out, "To sign in to %s, open\n  %s\non any device and enter the code  %s\n", c.Remote.URL, da.VerificationURI, da.UserCode)
+	fmt.Fprintf(out, "To sign in to %s, open\n  %s\non any device and enter the code  %s\n", c.Remote.title(), da.VerificationURI, da.UserCode)
 	if da.VerificationURIComplete != "" {
 		fmt.Fprintf(out, "(or open %s)\n", da.VerificationURIComplete)
 	}
@@ -323,7 +323,7 @@ func tokenRequest(ctx context.Context, c *Client, endpoint string, form url.Valu
 
 // refreshOAuth renews an OAuth login with its refresh token (rotated) and saves it.
 func refreshOAuth(ctx context.Context, c *Client, creds *Credentials, cr *Credential) error {
-	tr, err := tokenRequest(ctx, c, cr.TokenEndpoint, url.Values{
+	tr, err := tokenRequest(ctx, c, c.endpoint(cr.TokenEndpoint), url.Values{
 		"grant_type": {"refresh_token"}, "refresh_token": {cr.RefreshToken}, "client_id": {OAuthClientId},
 	})
 	if err != nil {
@@ -345,5 +345,5 @@ func RevokeOAuth(ctx context.Context, c *Client, cr *Credential) error {
 	if cr.RevokeEndpoint == "" || cr.RefreshToken == "" {
 		return nil
 	}
-	return postForm(ctx, c, cr.RevokeEndpoint, url.Values{"token": {cr.RefreshToken}, "client_id": {OAuthClientId}}, nil)
+	return postForm(ctx, c, c.endpoint(cr.RevokeEndpoint), url.Values{"token": {cr.RefreshToken}, "client_id": {OAuthClientId}}, nil)
 }

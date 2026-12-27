@@ -83,6 +83,8 @@ type method struct {
 	Perm       string // "" = the namespace itself
 	Read       bool   // a POST that only reads
 	Public     bool   // needs no caller
+	Serving    bool   // needs an app that keeps running
+	NoCommand  bool   // no CLI command
 	Proof      string // public: how it proves the request
 	Identity   bool   // public: a discovery op that sees any token's identity
 	Owner      string // owned: the input field holding the owner's record id
@@ -487,6 +489,10 @@ func wireOp(m *method, op string) error {
 				m.Perm = v
 			} else if x == "read" {
 				m.Read = true
+			} else if x == "serving" {
+				m.Serving = true
+			} else if x == "nocommand" {
+				m.NoCommand = true
 			} else if strings.HasPrefix(x, "scope=") {
 				return fmt.Errorf("//op: %q: scope= is gone: say perm= (which group); reads come from the method or the read flag", op)
 			} else if m.Path == "" {
@@ -704,6 +710,12 @@ var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Gua
 		{{- end}}
 		{{- if .Read}}
 		Read:   true,
+		{{- end}}
+		{{- if .Serving}}
+		Serving: true,
+		{{- end}}
+		{{- if .NoCommand}}
+		NoCommand: true,
 		{{- end}}
 		{{- if .RawIn}}
 		RawIn:  true,

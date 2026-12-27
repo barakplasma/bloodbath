@@ -19,6 +19,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
+- `litestream status` and `litestream restore` work on the app in this folder, running or not, and on a linked app with `--remote`. They need a login ([Remotes](../remotes/README.md)). A running app restarts to apply the restore; before, the command refused. `--at` also takes a local time or a duration (`-2h`).
 - `litestream: {enabled: false}` removes the `litestream` command too.
 
 ## 0.1.0 (2026-12-24)

@@ -1,9 +1,10 @@
-// Package locallink is the link a running `serve` leaves in its data folder: whether a server runs there, and its URL.
+// Package locallink is the link a running `serve` leaves for the commands in its folder: the remote named __local__.
 //
-// A single app's `serve` holds a lock in pb_data/.server and records its address there ([Announce]); a command asks with
-// [Find]. The lock goes with the process, so what a crashed server left behind isn't taken for a running one. The link
-// holds no credential: a command signs in as it does to any other app. A host's instances (ext/pocker, ext/docker) have
-// no server of their own and announce nothing.
+// A single app's `serve` writes its URL to .pocketbase/remotes.local.json next to the data folder, and holds a lock in
+// pb_data/.server for as long as it runs ([Announce]); a command asks with [Find]. The lock goes with the process, so
+// the link a crashed server left isn't taken for a running one. The link holds no credential: a command signs in as it
+// does to any other remote. A command that runs with no server holds the lock itself ([Hold]). A host's instances
+// (ext/pocker, ext/docker) have no server of their own and announce nothing.
 package locallink
 
 import (
@@ -23,14 +24,11 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// DirName is the folder in the data folder that holds the lock and the record. Only the server's user can open it (on Windows, whoever
-// can open the data folder).
+// DirName is the folder in the data folder that holds the lock. Only the server's user can open it (on Windows,
+// whoever can open the data folder).
 const DirName = ".server"
 
-const (
-	lockName   = "lock"
-	recordName = "server.json"
-)
+const lockName = "lock"
 
 // Info is what a running server records.
 type Info struct {
@@ -38,11 +36,12 @@ type Info struct {
 	PID     int       `json:"pid"`
 	Host    string    `json:"host"`              // the machine (or container) it runs on
 	Version string    `json:"version,omitempty"` // PocketOne's
+	Data    string    `json:"data"`              // its data folder's name
 	Started time.Time `json:"started"`
 }
 
 // ErrNoAddress is [Find]'s error for a server that is running but whose address isn't recorded: it's starting or
-// stopping, or it couldn't write the record.
+// stopping, or it's a command that runs the app for itself, or it couldn't write the link.
 var ErrNoAddress = errors.New("a server is running on this data folder, but its address isn't known (it may be starting or stopping)")
 
 // Find returns the server running on dataDir, or nil when there is none. An error means it can't tell; never take that
@@ -64,19 +63,38 @@ func Find(dataDir string) (*Info, error) {
 	if err != nil {
 		return nil, fmt.Errorf("can't tell whether a server is running on %s: %w", dataDir, err)
 	}
-	info, err := readRecord(filepath.Join(dir, recordName))
-	known := err == nil && info.URL != ""
+	info, err := readLink(dataDir)
+	if err != nil {
+		return nil, err
+	}
 	switch {
-	case held && known:
+	case held && info.URL != "":
 		return &info, nil
 	case held:
 		return nil, ErrNoAddress
-	case known && info.Host != hostname():
+	case info.URL != "" && info.Host != hostname():
 		// a shared folder: a lock taken on another machine, or in a container, may not show here
-		return nil, fmt.Errorf("can't tell whether the server on %s that used %s is still running; if it isn't, delete %s",
-			info.Host, dataDir, filepath.Join(dir, recordName))
+		return nil, fmt.Errorf("can't tell whether the server on %s that used %s is still running; if it isn't, remove %s from %s/%s",
+			info.Host, dataDir, Remote, ProjectDir, FileName)
 	}
-	return nil, nil // whatever is recorded is from a server on this machine that crashed
+	return nil, nil // whatever is linked is a server on this machine that crashed
+}
+
+// Hold takes dataDir's lock for a command that is about to serve app for itself, and marks app so [Announce] leaves it
+// alone and extensions start no work that outlives the command ([extkit.OneCommand]). ok is false while another process
+// has the lock. The lock lasts until release.
+func Hold(app core.App, dataDir string) (release func(), ok bool, err error) {
+	f, err := openFolder(dataDir)
+	if err != nil {
+		return nil, false, err
+	}
+	lock, err := f.lock()
+	if lock == nil {
+		f.root.Close()
+		return nil, false, err
+	}
+	extkit.SetOneCommand(app)
+	return func() { lock.Close(); f.root.Close() }, true, nil
 }
 
 // How often a server tries for a lock it didn't get: closely at first (the process it replaced in a restart, or a Find,
@@ -87,7 +105,7 @@ var (
 	retryLater = 250 * time.Millisecond
 )
 
-// Announce makes app's server hold the lock from its start until it terminates, and record its address once it accepts
+// Announce makes app's server hold the lock from its start until it terminates, and link itself once it accepts
 // connections. A server that can't (a file system without locks) logs why and serves all the same. Call it once, on an
 // app that is the only one in its process.
 func Announce(app core.App) {
@@ -103,8 +121,8 @@ func Announce(app core.App) {
 		Id:       "p1LocalLink",
 		Priority: -999, // before other extensions start their work, so a command sees a server that is starting
 		Func: func(e *core.ServeEvent) error {
-			if e.Server == nil {
-				return e.Next() // only the routes are wanted (a test, a host with its own server): nothing listens
+			if e.Server == nil || extkit.OneCommand(e.App) {
+				return e.Next() // only the routes are wanted (a test, a host with its own server): nothing listens; or a command holds the lock
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			a.start(ctx, cancel, e.App.DataDir(), func(err error) {
@@ -136,6 +154,7 @@ type announcer struct {
 	cancel  context.CancelFunc
 	lock    *os.File // held while not nil
 	folder  *folder  // open while the lock is held
+	linked  bool     // the link in the project folder is this server's
 	info    *Info    // set once the server accepts connections
 }
 
@@ -191,10 +210,6 @@ func (a *announcer) claim(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	a.folder, a.lock = f, lock
-	// whatever is recorded is from a server that ended without removing it
-	if err := f.remove(recordName); err != nil {
-		return true, err
-	}
 	return true, a.write()
 }
 
@@ -226,21 +241,34 @@ func (a *announcer) watch(e *core.ServeEvent) {
 	}
 }
 
-// write records the address, when it's known and the lock is this server's. The caller holds mu.
+// write links the server, when it's known and the lock is this server's. The caller holds mu.
 func (a *announcer) write() error {
 	if a.lock == nil || a.info == nil {
 		return nil
 	}
-	return a.folder.record(a.info)
+	p, err := openProject(a.dataDir)
+	if err != nil {
+		return err
+	}
+	defer p.root.Close()
+	if err := p.set(a.info); err != nil {
+		return err
+	}
+	a.linked = true
+	return nil
 }
 
-// forget removes the record; the lock stays, so commands know the server is still there.
+// forget removes the link; the lock stays, so commands know the server is still there.
 func (a *announcer) forget() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.info = nil
-	if a.lock != nil {
-		_ = a.folder.remove(recordName)
+	if a.linked {
+		a.linked = false
+		if p, err := openProject(a.dataDir); err == nil {
+			_ = p.set(nil)
+			p.root.Close()
+		}
 	}
 }
 

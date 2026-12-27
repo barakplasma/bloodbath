@@ -155,12 +155,16 @@ type Op[T any] struct {
 	// Owner and Owned make it an owned operation, acting on one owner's data: Owner names the input field holding the
 	// owner's record id ("" in it: the caller), Owned the one holding a thing's id, whose owner the provider reports
 	// ([Owners]). A target other than the caller needs a grant reaching @all.
-	Owner  string
-	Owned  string
-	RawIn  bool         // the input is the request body (RawIn)
-	In     reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
-	Out    OutKind
-	Invoke func(ctx context.Context, impl T, a Auth, req OpRequest) (any, error)
+	Owner string
+	Owned string
+	// Serving operations need an app that keeps running: a command doesn't start one just for them.
+	Serving bool
+	// NoCommand operations are for programs, such as a fleet's hosts: they get no CLI command.
+	NoCommand bool
+	RawIn     bool         // the input is the request body (RawIn)
+	In        reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
+	Out       OutKind
+	Invoke    func(ctx context.Context, impl T, a Auth, req OpRequest) (any, error)
 }
 
 func (op *Op[T]) method() string {
@@ -407,7 +411,8 @@ func (w *Wire[T]) info() WireInfo {
 	for i := range w.Ops {
 		op := &w.Ops[i]
 		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Public: op.Public,
-			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out, Fanout: w.C.card == Many}
+			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out, Fanout: w.C.card == Many,
+			Serving: op.Serving, NoCommand: op.NoCommand}
 		if !op.Public {
 			wi.Ops[i].Scope = w.scopeOf(op)
 		}
@@ -423,20 +428,22 @@ type WireInfo struct {
 
 // OpInfo is one operation: METHOD /api/_c/<id>/<Path>.
 type OpInfo struct {
-	Name   string // snake case: whoami, detect_url
-	Desc   string
-	Method string
-	Path   string
-	Public bool // needs no caller; Proof says how it proves the request
-	Proof  string
-	Owner  string // owned: the input field holding the owner's record id
-	Owned  string // owned: the input field holding a thing's id (the provider reports its owner)
-	Scope  string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
-	Read   bool
-	RawIn  bool
-	In     reflect.Type // nil: no input (or RawIn)
-	Out    OutKind
-	Fanout bool // the contract has many providers: the result is a Fanout, one entry per provider
+	Name      string // snake case: whoami, detect_url
+	Desc      string
+	Method    string
+	Path      string
+	Public    bool // needs no caller; Proof says how it proves the request
+	Proof     string
+	Owner     string // owned: the input field holding the owner's record id
+	Owned     string // owned: the input field holding a thing's id (the provider reports its owner)
+	Scope     string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
+	Read      bool
+	RawIn     bool
+	In        reflect.Type // nil: no input (or RawIn)
+	Out       OutKind
+	Serving   bool // needs an app that keeps running
+	NoCommand bool // for programs: no CLI command
+	Fanout    bool // the contract has many providers: the result is a Fanout, one entry per provider
 }
 
 // Wires describes every wire contract linked into the binary, by id. Routed contracts (their own API shape) aren't

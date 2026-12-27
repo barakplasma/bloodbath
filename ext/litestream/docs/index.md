@@ -53,20 +53,19 @@ Only superusers can see or run a restore.
 Sign in to your app once ([Remote CLI](../../remotes/docs/index.md)), then:
 
 ```bash
-pocketone remote litestream status             # how far back you can go
-pocketone remote litestream restore --at -2h   # back to two hours ago
+pocketone litestream status --remote             # how far back you can go
+pocketone litestream restore --remote --at -2h   # back to two hours ago
 ```
 
 `--at` takes a duration from now (`-2h`, `-30m`), a local time (`2026-11-10 15:00`) or an RFC 3339 time
 (`2026-11-10T15:00:00Z`).
 
-On the machine that runs the app, you can also work from its files directly. Pull a copy of the old database to look
-through without touching the live one, or restore in place while the server is stopped (it's swapped in at the next
-start):
+Without `--remote`, the commands work on the app in the current folder, running or not. A restore of an app that isn't
+running is swapped in at its next start. `--to` writes a copy of the old database for you to look through, without touching
+the live one:
 
 ```bash
-pocketone litestream restore --at 2026-11-10T15:00:00Z --to /tmp/then.db   # a copy, safe any time
-pocketone litestream restore --at 2026-11-10T15:00:00Z                     # in place, server stopped
+pocketone litestream restore --at 2026-11-10T15:00:00Z --to /tmp/then.db
 ```
 
 ## From an agent

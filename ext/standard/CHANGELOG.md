@@ -8,18 +8,19 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Upgrading
 
+- `pocketone cache` is `pocketone extensions cache`, and `pocketone cache clear` is `pocketone extensions cache clear`. `pocketone cache clear` now empties the app's cache buckets.
 - `ext/wasm` is no longer in the set: `set.WASM` and the `wasm` section of `pocketone.yaml` are gone. The steps for an app that uses `$wasm` are in [PocketOne's changelog](../../CHANGELOG.md).
 
 ### Added
 
 - [Superdash](../superdash/README.md) (`superdash`) joins the set, on by default: a second dashboard, which a superuser chooses with a link at the top of PocketBase's. Only superusers may sign in to it until one turns on **Superdash** on another auth collection's Sign-in tab. `superdash: {enabled: false}` turns it off. `set.Superdash` configures it in a Go build.
-- A running single app holds a lock in `pb_data/.server` and records its address there, so a command can tell that a server is running on the folder (`locallink.Find` in Go). Backups leave the folder out.
+- A running single app holds a lock in `pb_data/.server` and keeps its address in `.pocketbase/remotes.local.json`, so a command can use the server running on the folder (`locallink.Find` in Go). Backups leave `.server` out.
 
 ### Changed
 
 - `Set.Register` and `Set.NewApp` run the app's JS with no time, memory or recursion limits, except those set in `jsvm.Config.VM`: the app is the only one in its process. Isolate hosts keep limits on every app.
 - `enabled: false` in a member's own section keeps it from being registered, for every member. `standard.ConfiguredSwitches` reads it for extras too, from the section named after the extension.
-- The `extensions` and `cache` commands are there only while some extension is on.
+- The `extensions` commands are there only while some extension is on.
 
 ## 0.1.5 (2026-12-24)
 

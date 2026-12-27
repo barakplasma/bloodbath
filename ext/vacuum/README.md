@@ -50,7 +50,7 @@ little free space like a scheduled run does.
 The status is [vacuum/v1](../contracts/vacuum/v1/README.md), also on the command line:
 
 ```sh
-pocketone remote vacuum status
+pocketone vacuum status
 ```
 
 ## Integrations

@@ -133,7 +133,7 @@ dir, err := extkit.CacheDir(app, p.Name())       // this app's pb_cache/hello, c
 shared, err := extkit.HostCacheDir(app, p.Name()) // one folder for every app of the process (a shared store)
 ```
 
-- **Anything in it may be deleted at any time** (`pocketone cache clear`, an admin, a cleanup), and your extension
+- **Anything in it may be deleted at any time** (`pocketone extensions cache clear`, an admin, a cleanup), and your extension
   carries on: it rebuilds, re-downloads or re-reads what it needs. If losing a file loses data, it doesn't belong
   here: put it in a collection.
 - **Never backed up, deployed or synced:** it's outside `pb_data`, so backups skip it, and `deploy` and `dev` leave it
@@ -145,7 +145,7 @@ shared, err := extkit.HostCacheDir(app, p.Name()) // one folder for every app of
   data there.
 - **Keep it bounded.** Give your cache a size budget (a setting with a sensible default) and evict past it; on a host,
   every instance's cache shares the host's disk.
-- `pocketone cache` shows each folder and its size; say in your README what yours holds and whether it may grow large.
+- `pocketone extensions cache` shows each folder and its size; say in your README what yours holds and whether it may grow large.
 
 ## Working together: contracts
 
@@ -200,11 +200,11 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
   entry per provider.
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](extensions-overview.md#from-javascript).
-- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote
-  litestream restore --at -2h`), flags from its input. Other commands come from the
+- **CLI:** every contract operation is a `pocketone` command with no code (`settings list`), flags from its input. Mark an
+  operation `serving` when it needs an app that keeps running, and `nocommand` when it's only for programs. Other commands come from the
   extension too: call `clicmdv1.Provide(app, cmd)` with a cobra command in `Register`, never `app.RootCmd`, so they go
   when the extension is off. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
-  one with your own, or to add one (`remote rehash`).
+  one with your own, or to add one (`rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has
   `RegisterScope`, `FromRequest` and `WithScopes`; remote/v1 has its CLI client (`remoteclient`), which deploy's

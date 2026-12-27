@@ -1,11 +1,12 @@
 // Package remotes gives the command named remotes: other PocketBase instances (or PocketHost instances) a project
 // deploys to, signed in once with `pocketone login`.
 //
-//	pocketone remote add prod https://myapp.example.com
-//	pocketone login prod
+//	pocketone link https://myapp.example.com --name prod
 //	pocketone deploy prod
 //
-// Remote names and URLs live in the project's .pocketbase/remotes.json (commit it); secrets live in the user's
+// Remote names and URLs live in the project's .pocketbase/remotes.json (commit it), and a machine's own ones in
+// remotes.local.json beside it (git ignores it), which wins for a name both have. `serve` puts the app in this folder
+// there as __local__ (ext/extkit/locallink). Secrets live in the user's
 // ~/.config/pocketone/credentials.json (0600), keyed by URL. P1_TOKEN overrides the saved login (CI sets it). The folder is
 // named after [extkit.Command] (~/.config/pockethost in that build); the variables are PocketOne's (P1_) in every
 // build.
@@ -22,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/extkit/locallink"
 	"regexp"
 	"sort"
 	"strings"
@@ -41,12 +43,18 @@ const (
 type Remote struct {
 	Name string `json:"-"`
 	URL  string `json:"url"`
+
+	local   string // the app in this folder: what its login is saved under, as its port can change
+	started bool   // a command started it for itself
 }
 
 // Project is a project's remotes file.
 type Project struct {
 	Default string             `json:"default,omitempty"`
 	Remotes map[string]*Remote `json:"remotes"`
+
+	// Local are the remotes of remotes.local.json, without __local__. [Project.Save] doesn't write them.
+	Local map[string]*Remote `json:"-"`
 
 	// Root is the project folder (where .pocketbase/ is, or will be created).
 	Root string `json:"-"`
@@ -57,14 +65,14 @@ var nameRE = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$`)
 // ValidName reports whether s can name a remote.
 func ValidName(s string) bool { return nameRE.MatchString(s) }
 
-// FindProjectRoot walks up from dir to the nearest folder with .pocketbase/remotes.json. None: dir itself.
+// FindProjectRoot walks up from dir to the nearest folder with a remotes file in .pocketbase. None: dir itself.
 func FindProjectRoot(dir string) string {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return dir
 	}
 	for d := abs; ; {
-		if exists(filepath.Join(d, ProjectDir, ProjectFile)) {
+		if exists(filepath.Join(d, ProjectDir, ProjectFile)) || exists(filepath.Join(d, ProjectDir, locallink.FileName)) {
 			return d
 		}
 		parent := filepath.Dir(d)
@@ -97,8 +105,24 @@ func LoadProject(dir string) (*Project, error) {
 	case !errors.Is(err, os.ErrNotExist):
 		return nil, err
 	}
-	for name, r := range p.Remotes {
-		r.Name = name
+	var mine Project
+	b, err = os.ReadFile(filepath.Join(root, ProjectDir, locallink.FileName))
+	if err == nil {
+		err = json.Unmarshal(b, &mine)
+	}
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%s: %w", filepath.Join(ProjectDir, locallink.FileName), err)
+	}
+	p.Local = mine.Remotes
+	delete(p.Local, LocalName)
+	for _, m := range []map[string]*Remote{p.Remotes, p.Local} {
+		for name, r := range m {
+			if r == nil {
+				delete(m, name)
+				continue
+			}
+			r.Name = name
+		}
 	}
 	return p, nil
 }
@@ -120,11 +144,24 @@ func (p *Project) Save() error {
 	return os.WriteFile(filepath.Join(dir, ProjectFile), append(b, '\n'), 0o644)
 }
 
+// Get returns the remote named name, or nil.
+func (p *Project) Get(name string) *Remote {
+	if r := p.Local[name]; r != nil {
+		return r
+	}
+	return p.Remotes[name]
+}
+
 // Names returns the remote names, sorted.
 func (p *Project) Names() []string {
-	out := make([]string, 0, len(p.Remotes))
+	out := make([]string, 0, len(p.Remotes)+len(p.Local))
 	for n := range p.Remotes {
 		out = append(out, n)
+	}
+	for n := range p.Local {
+		if p.Remotes[n] == nil {
+			out = append(out, n)
+		}
 	}
 	sort.Strings(out)
 	return out
@@ -149,6 +186,9 @@ func (p *Project) Add(name, rawURL string) (*Remote, error) {
 
 // Remove deletes a remote.
 func (p *Project) Remove(name string) error {
+	if p.Local[name] != nil {
+		return fmt.Errorf("%s is in %s/%s: take it out there", name, ProjectDir, locallink.FileName)
+	}
 	if _, ok := p.Remotes[name]; !ok {
 		return fmt.Errorf("no remote %q", name)
 	}
@@ -165,15 +205,17 @@ func (p *Project) Resolve(name string) (*Remote, error) {
 	if name == "" {
 		name = p.Default
 	}
+	names := p.Names()
 	if name == "" {
-		if len(p.Remotes) == 1 {
-			for _, r := range p.Remotes {
-				return r, nil
-			}
+		if len(names) == 1 {
+			return p.Get(names[0]), nil
 		}
 		name = DefaultName
 	}
-	if r, ok := p.Remotes[name]; ok {
+	if name == LocalName {
+		return nil, fmt.Errorf("%s is the app in this folder; name another app", LocalName)
+	}
+	if r := p.Get(name); r != nil {
 		return r, nil
 	}
 	if strings.Contains(name, "://") {
@@ -183,10 +225,10 @@ func (p *Project) Resolve(name string) (*Remote, error) {
 		}
 		return &Remote{Name: u, URL: u}, nil
 	}
-	if len(p.Remotes) == 0 {
-		return nil, fmt.Errorf("no remotes yet: run '%[1]s remote add %[2]s <url>' or '%[1]s link <url>'", extkit.Command, name)
+	if len(names) == 0 {
+		return nil, fmt.Errorf("no remotes yet: run '%s link <url>'", extkit.Command)
 	}
-	return nil, fmt.Errorf("no remote %q (have: %s)", name, strings.Join(p.Names(), ", "))
+	return nil, fmt.Errorf("no remote %q (have: %s)", name, strings.Join(names, ", "))
 }
 
 // NormalizeURL checks an instance URL and trims it to scheme://host[:port][/path] without a trailing slash. A bare
@@ -225,7 +267,7 @@ type Credential struct {
 	Created        time.Time `json:"created"`
 }
 
-// Credentials is the user's credential store.
+// Credentials is the user's credential store: by URL, and for the app in a folder by its data folder ([Remote.Key]).
 type Credentials struct {
 	path  string
 	ByURL map[string]*Credential `json:"credentials"`

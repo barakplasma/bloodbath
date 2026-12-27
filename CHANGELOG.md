@@ -50,6 +50,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Upgrading
 
+- **Commands run on the app in your folder, and `pocketone remote` is gone.** `pocketone remote settings list` is `pocketone settings list --remote`, and `-r prod` is `--remote=prod`. `pocketone logs` and `pocketone restart` need `--remote` to reach the linked app. The steps are in the changelogs of [Remotes](ext/remotes/CHANGELOG.md) and [Deploy](ext/deploy/CHANGELOG.md).
 - Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages are in [Superdash](ext/superdash/README.md): click **Try the new Superdash!** at the top of the dashboard. You can also change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
 - In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`superdash.pages/v1`](ext/contracts/superdash/pages/v1/README.md).
 - `setupUrl` in the models, payment processor and bounce reporting answers is now a path such as `/_/stripe/`, not `#/settings/extensions/stripe`.
@@ -60,11 +61,11 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
   3. Remove a `wasm` section from `pocketone.yaml`; the app doesn't start with it.
   4. In Go, `set.WASM` is gone. The MCP tool `wasm_list_modules` is gone too.
-- **Commands go with their extension:** an extension turned off in `pocketone.yaml` no longer has its commands. `pages` and `litestream` used to stay, and `remote`, with everything under it, now needs [Remotes](ext/remotes/README.md) on. If a command you use is gone, turn its extension back on.
+- **Commands go with their extension:** an extension turned off in `pocketone.yaml` no longer has its commands. `pages` and `litestream` used to stay, and the commands for linked apps now need [Remotes](ext/remotes/README.md) on. If a command you use is gone, turn its extension back on.
 - `pocketone docker seed` and `docker update` are there only when `pocketone.yaml` has a `docker` section, which they need anyway. Run them in the folder that has the file, or pass `--config`.
 - In Go, an extension provides its commands through [`cli.commands/v1`](ext/contracts/cli/commands/v1/README.md) instead of `app.RootCmd`: `clicmdv1.Provide(app, cmd)` in `Register`. An app that registers extensions without the standard set calls `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get their commands.
-- In Go, an extension that replaces a command another extension provides, such as `deploy` or `remote whoami`, now needs the choice in `pocketone.yaml`: `providers: {cli.commands/v1: {"remote whoami": myextension}}`. The app doesn't start without it.
-- In Go, only `cli.commands/v1` commands under `remote` get a `--remote` flag by themselves. Another command that calls a remote adds the flag in its `Flags`.
+- In Go, an extension that replaces a command another extension provides, such as `deploy` or `settings list`, now needs the choice in `pocketone.yaml`: `providers: {cli.commands/v1: {"settings list": myextension}}`. The app doesn't start without it.
+- In Go, a `cli.commands/v1` command that calls an app sets `Remote: true` to get the `--remote` flag.
 - `vacuum: {enabled: false}` turns [Vacuum](ext/vacuum/README.md) off, **Compact now** included. It used to mean no schedule; remove the line to keep that.
 
 ### Added

@@ -21,7 +21,7 @@ instances running stock PocketBase images.
 | Restart | `POST /api/_c/remote/v1/restart` | `remote` |
 | Logs | `GET /api/_c/remote/v1/logs?n=100` (server-sent events) | `remote:read` |
 
-- **CLI:** `pocketone remote whoami | status | restart | logs`.
+- **CLI:** `pocketone whoami`, `status`, `restart` and `logs`.
 - **Go:** `remotev1.Contract.Must(app)` in the app, or `remotev1.NewClient(url, token, http)` from outside. The
   command-line client (linked remotes, saved logins, sign-in) is [remoteclient](remoteclient).
 - **Hooks:** `remotev1.OnRestart(app)` in Go, `onRemoteRestart` in `pb_hooks`, for every operation.

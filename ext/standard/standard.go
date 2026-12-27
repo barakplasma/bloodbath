@@ -363,15 +363,17 @@ func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error 
 	// output (slog's default logger: after bootstrap, app.Logger() writes to the logs database instead)
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {
-			for _, l := range lines {
-				slog.Info(l)
+			if !extkit.OneCommand(e.App) {
+				for _, l := range lines {
+					slog.Info(l)
+				}
 			}
 			return e.Next()
 		},
 	})
-	locallink.Announce(app) // commands find this server by its lock and address in pb_data/.server
-	// the command tree: the commands extensions provide (cli.commands/v1), with every contract operation under `remote`
-	// when remotes is on
+	locallink.Announce(app) // `serve` links itself as the remote __local__, for the commands in this folder
+	// the command tree: the commands extensions provide (cli.commands/v1), and one for every contract operation when
+	// remotes is on
 	if pb, ok := app.(*pocketbase.PocketBase); ok {
 		clicmdv1.Mount(app, pb.RootCmd)
 		if len(plan.On) > 0 {

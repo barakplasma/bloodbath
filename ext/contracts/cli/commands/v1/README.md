@@ -1,15 +1,16 @@
 ---
 owners: ["@benallfree"]
-summary: "The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands."
+summary: "The pocketone command tree: every contract operation as a command by default; extensions replace or add commands."
 ---
 
 # cli.commands/v1
 
 The `pocketone` command tree. It's the only way an extension adds commands, so an extension that's off has none. While
-something provides the `remote` command ([Remotes](../../../../remotes/README.md)), every operation of every wire
-contract linked into the binary is a command under it, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
-remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
-provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
+something provides the `link` command ([Remotes](../../../../remotes/README.md)), every operation of every wire contract
+linked into the binary is a command, with no code: `pocketone settings list` calls settings/v1's `List` on the app in
+the current folder, and with `--remote=prod` on the linked app `prod`. An extension replaces one of those commands by
+providing the same path, or adds commands of its own. One provider per path; when two extensions provide the same path,
+`pocketone.yaml` picks one.
 
 An internal contract, keyed by command path, in the developer's `pocketone` process ([commands.go](commands.go)).
 
@@ -17,16 +18,20 @@ An internal contract, keyed by command path, in the developer's `pocketone` proc
 
 The generated commands, for any contract:
 
-- **Path:** `remote`, the contract id's words, then the operation: litestream/v1's `restore` is
-  `remote litestream restore`, mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is
-  `remote status` (`clicmdv1.PathOf`).
+- **Path:** the contract id's words, then the operation: bulkmail/v1's `start` is `bulkmail start`,
+  mail.suppression/v1's `check` is `mail suppression check`. remote/v1's leave the first word out: `status`
+  (`clicmdv1.PathOf`).
+- **App:** the one in the current folder. The command calls the server running on it, or starts the app for itself and
+  stops it when done. That app runs no scheduled jobs and sends no queued bulk mail. An operation marked `serving`
+  (`restart`, `logs`, `bulkmail start`) needs a server that is already running. `--remote=<name or URL>` runs the command
+  on a linked app, and `--remote` alone on the project's default one.
 - **Flags:** one per field of the operation's input (`--at`, `--email`, `--campaign`), plus `--json` for the
-  whole input (`@file`, `-` for stdin) and `--remote` (a remote's name or a URL; default: the project's default
-  remote). Times take RFC 3339, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`).
+  whole input (`@file`, `-` for stdin). Times take RFC 3339, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`).
 - **Output:** the answer as JSON; streams print one JSON line per entry until Ctrl-C.
-- **Auth:** the remote's saved login (`pocketone login`), or `P1_TOKEN` in CI.
+- **Auth:** the app's saved login (`pocketone login`). In a terminal, a command with no saved login for this folder's app
+  starts the sign-in first. `P1_TOKEN` is used for linked apps only.
 - **Not commands:** public operations that take or return a raw body (an unsubscribe page, a mail provider's
-  webhook); they're for browsers and services.
+  webhook), and operations marked `nocommand`.
 
 A remote that doesn't offer the contract answers "this remote doesn't offer litestream/v1".
 
@@ -39,16 +44,17 @@ their flags, aliases and help (not `PreRun` and the other run hooks):
 clicmdv1.Provide(app, &cobra.Command{Use: "token", Short: "Manage API tokens", ...})
 ```
 
-For a command that calls a remote, provide a `Command` under `remote`; it gets the `--remote` flag. The same path as a generated command replaces it; a new path adds
-one:
+For a command that calls an app, provide a `Command` with `Remote: true`; it gets the `--remote` flag. The same path as a
+generated command replaces it; a new path adds one:
 
 ```go
 clicmdv1.Contract.Provide(app, clicmdv1.Command{
-	Path:  "remote rehash",
-	Short: "Rehash every stored password",
+	Path:   "rehash",
+	Short:  "Rehash every stored password",
+	Remote: true,
 	Flags: func(fs *pflag.FlagSet) { fs.Bool("dry-run", false, "only count") },
 	Run: func(c *clicmdv1.Ctx, args []string) error {
-		caller, err := c.Caller("rehash/v1") // the command's remote, with its login
+		caller, err := c.Caller("rehash/v1") // the app the command is for, with its login
 		if err != nil {
 			return err
 		}
@@ -63,8 +69,11 @@ and declare `Implements: extkit.IDs("cli.commands/v1")`. Two providers of one pa
 ```yaml
 providers:
   cli.commands/v1:
-    remote rehash: rehasher
+    rehash: rehasher
 ```
+
+A cobra command that works over HTTP marks itself with `clicmdv1.Client(cmd)`, adds the flag with `clicmdv1.RemoteFlag(cmd)`
+and gets the app from `clicmdv1.From(cmd).Remote()`. The binary doesn't open the app in the folder for such a command.
 
 A binary builds its tree with `clicmdv1.Mount(app, rootCmd)` once the app's contracts are sealed; the standard set
 does it in `Register`.

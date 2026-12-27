@@ -38,17 +38,17 @@ type Watcher interface {
 	// Stream opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the
 	// edges list when it changes, and its standing set when that changes.
 	//
-	//op: GET stream
+	//op: GET stream nocommand
 	Stream(ctx context.Context, a extkit.Auth, in StreamInput) (extkit.Stream, error)
 
 	// Watch registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply).
 	//
-	//op: POST watch
+	//op: POST watch nocommand
 	Watch(ctx context.Context, a extkit.Auth, in WatchInput) (WatchResult, error)
 
 	// Unwatch stops changes for a hostname on a stream.
 	//
-	//op: POST unwatch
+	//op: POST unwatch nocommand
 	Unwatch(ctx context.Context, a extkit.Auth, in UnwatchInput) (UnwatchResult, error)
 }
 

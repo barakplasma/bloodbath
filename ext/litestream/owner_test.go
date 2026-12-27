@@ -48,7 +48,7 @@ func TestStagedRestoreAppliesOnlyInTheOwner(t *testing.T) {
 }
 
 // `litestream restore` in place refuses while another process (the server) holds the data folder.
-func TestRestoreCommandRefusesWithServerRunning(t *testing.T) {
+func TestRestoreRefusesWithAnotherServerRunning(t *testing.T) {
 	app, err := tests.NewTestApp()
 	if err != nil {
 		t.Fatal(err)
@@ -60,10 +60,7 @@ func TestRestoreCommandRefusesWithServerRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer server()
-	cmd := New(Config{}).Command(app)
-	cmd.SetArgs([]string{"restore", "--at", time.Now().Add(-time.Minute).Format(time.RFC3339)})
-	cmd.SilenceUsage, cmd.SilenceErrors = true, true
-	err = cmd.Execute()
+	err = (&appHistory{p: New(Config{}), app: app, retention: time.Hour}).Restore(t.Context(), time.Now().Add(-time.Minute))
 	if err == nil || !strings.Contains(err.Error(), "server is running") {
 		t.Fatalf("restore with the server running: %v", err)
 	}

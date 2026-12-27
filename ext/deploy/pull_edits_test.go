@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	"github.com/spf13/cobra"
 	"os"
 	"path/filepath"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"reflect"
 	"strings"
 	"testing"
@@ -141,11 +144,17 @@ func TestCommandsPrintTheirTarget(t *testing.T) {
 	remoteclient.TargetOut = &target
 	t.Cleanup(func() { remoteclient.TargetOut = old })
 
-	c := restartCommand()
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	clicmdv1.Provide(app, Commands()...)
+	c := &cobra.Command{Use: "pocketone", SilenceErrors: true}
+	clicmdv1.Mount(app, c)
 	var out bytes.Buffer
 	c.SetOut(&out)
-	c.SetArgs([]string{r.url})
-	c.SetContext(context.Background())
+	c.SetArgs([]string{"restart", "--remote=" + r.url})
 	if err := c.Execute(); err != nil {
 		t.Fatal(err)
 	}

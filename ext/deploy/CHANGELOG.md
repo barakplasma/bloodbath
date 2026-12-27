@@ -10,10 +10,12 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Upgrading
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the deploy commands.
+- `pocketone logs` and `pocketone restart` are for the app in this folder. For the linked app, pass `--remote`, or `--remote=prod` instead of `prod`.
 - `pocketone pull` stops when it would overwrite files you edited here. In a script, or in a fresh checkout whose files differ from the app's, pass `--force` to overwrite them as before.
 
 ### Changed
 
+- `deploy`, `dev` and `pull` take `--remote=<name>` as well as the name.
 - `pocketone pull` lists the files you edited since your last deploy, pull or `dev` and downloads nothing when it would overwrite them. `--force` overwrites them, and `--dry-run` marks them.
 - `deploy`, `dev`, `pull`, `logs` and `restart` print the app they're about to talk to, and who you're signed in as, on stderr: `→ prod  https://myapp.example.com (admin@example.com)`.
 - A deploy that would leave less than 512 MB free on the server's disk (5% of the disk, if that's less) is refused with an error that says how much space it needs and how much is free. Nothing is stored and the app stays as it was.

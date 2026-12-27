@@ -27,6 +27,7 @@ import (
 	"pocketone.dev/ext/autotls"
 	"pocketone.dev/ext/check"
 	"pocketone.dev/ext/config"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/desktop"
 	"pocketone.dev/ext/docker"
 	"pocketone.dev/ext/extkit"
@@ -395,7 +396,11 @@ func Main(o Options) {
 		}
 		app.RootCmd.AddCommand(c)
 	}
-	if err := app.Execute(); err != nil {
+	run := app.Execute
+	if c, _, err := app.RootCmd.Find(os.Args[1:]); err == nil && clicmdv1.IsClient(c) {
+		run = app.RootCmd.Execute // it works over HTTP, and opens the app only when it's the one to serve it
+	}
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
 }

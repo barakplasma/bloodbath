@@ -22,6 +22,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
+	"pocketone.dev/ext/extkit"
 )
 
 // NoBulkMail as [Config.Daily] means the app may not send bulk mail (the screens say so instead of offering Send).
@@ -179,7 +180,9 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		if _, err := bm.Settings(); err != nil { // makes the signing secret now, not in a transaction that first needs it
 			return err
 		}
-		bm.StartSender()
+		if !extkit.OneCommand(app) { // queued mail waits for the next `serve`
+			bm.StartSender()
+		}
 		return se.Next()
 	})
 

@@ -42,7 +42,7 @@ used.
 ## Check it from your terminal
 
 ```sh
-pocketone remote vacuum status
+pocketone vacuum status
 ```
 
 ## When your host compacts for you

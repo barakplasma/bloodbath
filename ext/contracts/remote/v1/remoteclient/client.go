@@ -71,7 +71,7 @@ func (c *Client) PrintTarget() {
 	if c.Remote.Name != c.Remote.URL { // a remote given as a URL has no other name
 		name = c.Remote.Name + "  "
 	}
-	fmt.Fprintf(TargetOut, "→ %s%s (%s)\n", name, c.Remote.URL, who)
+	fmt.Fprintf(TargetOut, "→ %s%s (%s)\n", name, c.Remote.Where(), who)
 }
 
 // ErrNotLoggedIn is returned by [Open] when there's no credential for the remote.
@@ -89,8 +89,14 @@ func Open(dir, name string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	return OpenRemote(r)
+}
+
+// OpenRemote is [Open] for a remote that's resolved already. P1_TOKEN is another app's, so it isn't sent to the app in
+// this folder.
+func OpenRemote(r *Remote) (*Client, error) {
 	c := &Client{Remote: r, HTTP: NewHTTPClient()}
-	if tok, src := EnvToken(); tok != "" {
+	if tok, src := EnvToken(); tok != "" && r.local == "" {
 		c.Token, c.TokenSource = tok, src
 		return c, nil
 	}
@@ -98,7 +104,7 @@ func Open(dir, name string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	if cr := creds.ByURL[r.URL]; cr != nil && cr.Token != "" {
+	if cr := creds.ByURL[r.Key()]; cr != nil && cr.Token != "" {
 		c.Token, c.TokenSource, c.Email = cr.Token, "saved login ("+cr.Via+")", cr.Email
 		// an OAuth login renews itself a day before it expires
 		if cr.RefreshToken != "" && cr.TokenEndpoint != "" && !cr.Expires.IsZero() && time.Until(cr.Expires) < 24*time.Hour {
@@ -110,18 +116,21 @@ func Open(dir, name string) (*Client, error) {
 			}
 		}
 		if !cr.Expires.IsZero() && time.Now().After(cr.Expires) {
-			return c, fmt.Errorf("the saved login for %s expired: run '%s login %s': %w", r.URL, extkit.Command, r.Name, ErrNotLoggedIn)
+			return c, fmt.Errorf("the saved login for %s expired: run '%s login%s': %w", r.URL, extkit.Command, loginArg(r), ErrNotLoggedIn)
 		}
 		return c, nil
 	}
-	return c, fmt.Errorf("%s (%s): run '%s login %s', or set %s: %w", r.Name, r.URL, extkit.Command, loginArg(r), EnvVar("TOKEN"), ErrNotLoggedIn)
+	if r.local != "" {
+		return c, fmt.Errorf("sign in to the app in this folder first: run '%s login': %w", extkit.Command, ErrNotLoggedIn)
+	}
+	return c, fmt.Errorf("%s (%s): run '%s login%s', or set %s: %w", r.Name, r.URL, extkit.Command, loginArg(r), EnvVar("TOKEN"), ErrNotLoggedIn)
 }
 
 func loginArg(r *Remote) string {
-	if r.Name == r.URL {
-		return r.URL
+	if r.local != "" {
+		return ""
 	}
-	return r.Name
+	return " " + r.Name
 }
 
 // URL joins the remote's base URL and path.

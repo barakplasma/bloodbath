@@ -47,12 +47,13 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 		},
 	},
 	extkit.Op[BulkMail]{
-		Name:   "start",
-		Desc:   "Queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).",
-		Method: "POST",
-		Path:   "start",
-		In:     reflect.TypeOf(StartInput{}),
-		Out:    extkit.OutJSON,
+		Name:    "start",
+		Desc:    "Queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).",
+		Method:  "POST",
+		Path:    "start",
+		Serving: true,
+		In:      reflect.TypeOf(StartInput{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in StartInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -77,12 +78,13 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 		},
 	},
 	extkit.Op[BulkMail]{
-		Name:   "resume",
-		Desc:   "Carries on sending a paused campaign.",
-		Method: "POST",
-		Path:   "resume",
-		In:     reflect.TypeOf(Ref{}),
-		Out:    extkit.OutJSON,
+		Name:    "resume",
+		Desc:    "Carries on sending a paused campaign.",
+		Method:  "POST",
+		Path:    "resume",
+		Serving: true,
+		In:      reflect.TypeOf(Ref{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -138,12 +140,13 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 		},
 	},
 	extkit.Op[BulkMail]{
-		Name:   "send",
-		Desc:   "Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.",
-		Method: "POST",
-		Path:   "send",
-		In:     reflect.TypeOf(SendInput{}),
-		Out:    extkit.OutJSON,
+		Name:    "send",
+		Desc:    "Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.",
+		Method:  "POST",
+		Path:    "send",
+		Serving: true,
+		In:      reflect.TypeOf(SendInput{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in SendInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
