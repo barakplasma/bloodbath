@@ -184,6 +184,12 @@
       display: none;
     }
   }
+  /* The smallest phones have no room for the X link beside the docs menu button */
+  .icon-link.icon-x {
+    @media (width < 22rem) {
+      display: none;
+    }
+  }
   /* pocketpages version pill next to the title; links to the changelog */
   .version {
     margin-left: -0.25rem;

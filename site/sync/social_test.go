@@ -20,6 +20,8 @@ func TestSocialTags(t *testing.T) {
 	}
 	for _, tag := range []string{
 		`name="twitter:card" content="summary_large_image"`,
+		`name="twitter:site" content="@benallfree"`,
+		`name="twitter:creator" content="@benallfree"`,
 		`property="og:type"`,
 		`property="og:title"`,
 		`property="og:description"`,
