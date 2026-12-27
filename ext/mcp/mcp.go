@@ -136,7 +136,7 @@ type Endpoint struct {
 	// to [Config.MaxFile].
 	MaxResponse int
 
-	// Roles, when not empty, lists the roles that see the tool in tools/list; other callers don't. Every auth
+	// Roles, when not nil, lists the roles that see the tool in tools/list; other callers don't. Every auth
 	// collection is a role of the same name, so {"users"} is a tool for users and {"_superusers"} one for
 	// superusers. Like SuperuserOnly, it's presentation, not permission: a call still goes to the endpoint, which
 	// decides.
@@ -315,6 +315,9 @@ func (s *Server) AddEndpoint(t Endpoint) error {
 	}
 	if !toolName.MatchString(t.Name) {
 		return fmt.Errorf("mcp: invalid tool name %q (1-128 of A-Za-z0-9_.-)", t.Name)
+	}
+	if t.Roles != nil && len(t.Roles) == 0 {
+		return fmt.Errorf("mcp: tool %q: %w", t.Name, errEmptyRoles)
 	}
 	t.Method = strings.ToUpper(strings.TrimSpace(t.Method))
 	if t.Request == nil && (t.Method == "" || !strings.HasPrefix(t.Path, "/")) {

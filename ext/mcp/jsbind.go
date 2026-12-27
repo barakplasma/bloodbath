@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 
@@ -78,7 +79,7 @@ func BindJS(app core.App, rt js.Runtime) {
 				t.SuperuserOnly = v.Export() == true
 			}
 			var err error
-			if t.Roles, err = jsStrings(def.Get("roles")); err != nil {
+			if t.Roles, err = jsRoles(def); err != nil {
 				return nil, errors.New("$mcp.addEndpoint: roles: " + err.Error())
 			}
 			if t.InputSchema, err = jsObject(def.Get("inputSchema")); err != nil {
@@ -178,7 +179,7 @@ func skillFromJS(def js.Object) (sk mcpv1.Skill, err error) {
 		text := map[string]*string{"name": &sk.Name, "description": &sk.Description, "path": &sk.Path, "body": &sk.Body}[key]
 		switch {
 		case key == "roles":
-			if sk.Roles, err = jsStrings(v); err != nil {
+			if sk.Roles, err = jsRoles(def); err != nil {
 				return sk, errors.New("roles: " + err.Error())
 			}
 		case text == nil:
@@ -234,6 +235,21 @@ func jsObject(v js.Value) (map[string]any, error) {
 		return nil, errors.New("must be an object")
 	}
 	return m, nil
+}
+
+var errEmptyRoles = errors.New("it's empty: name auth collections, or leave roles out for everyone")
+
+// jsRoles reads def's roles: nil without the key. A key that is there but undefined, null or empty is refused: it's more
+// likely a mistake, such as a misspelled variable, than a wish to open the thing to everyone.
+func jsRoles(def js.Object) ([]string, error) {
+	if !slices.Contains(def.Keys(), "roles") {
+		return nil, nil
+	}
+	roles, err := jsStrings(def.Get("roles"))
+	if err == nil && len(roles) == 0 {
+		err = errEmptyRoles
+	}
+	return roles, err
 }
 
 func jsStrings(v js.Value) ([]string, error) {

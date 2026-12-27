@@ -65,6 +65,15 @@ func protocolOf(h http.Header, msg *rpcRequest) (protocol, *refusal) {
 	_ = json.Unmarshal(msg.Params, &params) // the method checks its own params
 	var inBody string
 	_ = json.Unmarshal(params.Meta[metaVersion], &inBody)
+	mismatch := func(format string, args ...any) (protocol, *refusal) {
+		return protocol{}, &refusal{codeHeaderMismatch, "Header mismatch: " + fmt.Sprintf(format, args...), nil}
+	}
+	// a header sent twice: whatever reads the other one would see another request than the one served here
+	for _, name := range []string{"MCP-Protocol-Version", "Mcp-Method", "Mcp-Name"} {
+		if len(h.Values(name)) > 1 {
+			return mismatch("%s is there more than once", name)
+		}
+	}
 	inHeader := h.Get("MCP-Protocol-Version")
 
 	version := inHeader
@@ -74,9 +83,6 @@ func protocolOf(h http.Header, msg *rpcRequest) (protocol, *refusal) {
 	if version != "" && !slices.Contains(SupportedVersions, version) {
 		return protocol{}, &refusal{codeUnsupportedVersion, "Unsupported protocol version " + version + "; supported: " +
 			strings.Join(SupportedVersions, ", "), map[string]any{"supported": SupportedVersions, "requested": version}}
-	}
-	mismatch := func(format string, args ...any) (protocol, *refusal) {
-		return protocol{}, &refusal{codeHeaderMismatch, "Header mismatch: " + fmt.Sprintf(format, args...), nil}
 	}
 	if inHeader != "" && inBody != "" && inHeader != inBody {
 		return mismatch("MCP-Protocol-Version is %q, the body says %q", inHeader, inBody)
@@ -130,9 +136,10 @@ func checkParamHeaders(h http.Header, schema, args map[string]any) *refusal {
 	for key, p := range properties {
 		prop, _ := p.(map[string]any)
 		if name, _ := prop["x-mcp-header"].(string); name != "" {
-			_, sent := h[http.CanonicalHeaderKey("Mcp-Param-"+name)]
+			values := h.Values("Mcp-Param-" + name)
+			sent := len(values) > 0
 			got, ok := headerValue(h.Get("Mcp-Param-" + name))
-			if want := args[key]; sent != (want != nil) || !ok || sent && !sameParam(got, want) {
+			if want := args[key]; len(values) > 1 || sent != (want != nil) || !ok || sent && !sameParam(got, want) {
 				return &refusal{codeHeaderMismatch, fmt.Sprintf("Header mismatch: Mcp-Param-%s doesn't match the argument %q", name, key), nil}
 			}
 		}

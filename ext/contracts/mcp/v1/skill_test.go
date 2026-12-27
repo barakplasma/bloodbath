@@ -67,7 +67,7 @@ func paths(s *mcpv1.ServedSkill) string {
 func checkDigests(t *testing.T, s *mcpv1.ServedSkill) {
 	t.Helper()
 	for _, f := range s.Files {
-		data, err := s.Read(f.Path)
+		_, data, err := s.Read(f.Path)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,7 +97,7 @@ func TestSkillFolder(t *testing.T) {
 		s.Frontmatter["updated"] != "2026-01-02" || s.Frontmatter["metadata"].(map[string]any)["version"] != "1.0" {
 		t.Fatalf("front matter: %v", s.Frontmatter)
 	}
-	if md, _ := s.Read("SKILL.md"); string(md) != blogMD {
+	if _, md, _ := s.Read("SKILL.md"); string(md) != blogMD {
 		t.Fatalf("SKILL.md isn't served as written:\n%s", md)
 	}
 	if f, _ := s.File("assets/my logo.png"); f.Text || f.MIMEType != "image/png" {
@@ -107,7 +107,7 @@ func TestSkillFolder(t *testing.T) {
 	for _, p := range []string{"", ".", "..", "../secret.txt", "references/../../secret.txt", "references/../SKILL.md", "/etc/hosts",
 		filepath.Join(outside, "secret.txt"), "link.txt", "linked/secret.txt", "inner.md", ".env", ".git/config",
 		"references/.hidden.md", "references", "SKILL.md/", "skill.md"} {
-		if data, err := s.Read(p); !errors.Is(err, fs.ErrNotExist) {
+		if _, data, err := s.Read(p); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("Read(%q) = %q, %v", p, data, err)
 		}
 	}
@@ -124,7 +124,7 @@ func TestSkillFileBecomesLink(t *testing.T) {
 	if err := os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(dir, "a.md")); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := s.Read("a.md"); err == nil {
+	if _, data, err := s.Read("a.md"); err == nil {
 		t.Fatalf("read through the link: %q", data)
 	}
 }
@@ -133,9 +133,6 @@ func TestSkillChanges(t *testing.T) {
 	app := newApp(t)
 	dir := write(t, t.TempDir(), map[string]string{"SKILL.md": blogMD, "a.md": "one"})
 	before := one(t, app, mcpv1.Skill{Path: dir})
-	if again := mcpv1.Skills(app)[0]; again != before {
-		t.Error("an unchanged folder is read again")
-	}
 	write(t, dir, map[string]string{"a.md": "two, longer", "b.md": "new"})
 	after := mcpv1.Skills(app)[0]
 	if paths(after) != "SKILL.md a.md b.md" || after.Files[0] != before.Files[0] || after.Files[1].Digest == before.Files[1].Digest {
@@ -153,6 +150,83 @@ func TestSkillChanges(t *testing.T) {
 	}
 }
 
+// A file changed without a new size or modification time, as a copy that keeps times can do.
+func TestSkillChangesWithSameStamp(t *testing.T) {
+	app := newApp(t)
+	dir := write(t, t.TempDir(), map[string]string{"SKILL.md": blogMD, "a.md": "one"})
+	before := one(t, app, mcpv1.Skill{Path: dir})
+	for file, text := range map[string]string{"a.md": "two", "SKILL.md": strings.Replace(blogMD, "Post to", "Mail to", 1)} {
+		p := filepath.Join(dir, file)
+		info, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		write(t, dir, map[string]string{file: text})
+		if err := os.Chtimes(p, info.ModTime(), info.ModTime()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// a skill listed before the change describes the bytes it reads now
+	f, data, err := before.Read("a.md")
+	sum := sha256.Sum256(data)
+	if err != nil || string(data) != "two" || f.Digest != "sha256:"+hex.EncodeToString(sum[:]) {
+		t.Errorf("read %q, %+v, %v", data, f, err)
+	}
+	after := mcpv1.Skills(app)[0]
+	checkDigests(t, after)
+	if _, data, _ := after.Read("a.md"); string(data) != "two" || after.Description != "Mail to the blog." {
+		t.Errorf("after the change: %q, %q", data, after.Description)
+	}
+}
+
+// A listed file, or its folder, replaced by a link to something hidden in the skill's own folder is not followed.
+func TestSkillFileBecomesLinkToHidden(t *testing.T) {
+	files := map[string]string{"SKILL.md": blogMD, "a.md": "a", "sub/b.md": "b", ".hidden": "secret", ".sub/b.md": "secret"}
+	for listed, target := range map[string]string{"a.md": ".hidden", "sub": ".sub"} {
+		dir := write(t, t.TempDir(), files)
+		s := one(t, newApp(t), mcpv1.Skill{Path: dir})
+		if err := os.RemoveAll(filepath.Join(dir, listed)); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(target, filepath.Join(dir, listed)); err != nil {
+			t.Fatal(err)
+		}
+		file := listed
+		if listed == "sub" {
+			file = "sub/b.md"
+		}
+		if _, data, err := s.Read(file); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: read through the link: %q, %v", file, data, err)
+		}
+	}
+}
+
+// swapFS is a folder where a.md is a link to .hidden only at the moment it's opened.
+type swapFS struct {
+	fs.ReadLinkFS
+	on *bool
+}
+
+func (s swapFS) Open(p string) (fs.File, error) {
+	if *s.on && p == "a.md" {
+		p = ".hidden"
+	}
+	return s.ReadLinkFS.Open(p)
+}
+
+func TestSkillFileSwappedWhileOpened(t *testing.T) {
+	dir := write(t, t.TempDir(), map[string]string{"SKILL.md": blogMD, "a.md": "a", ".hidden": "secret"})
+	on := false
+	s := one(t, newApp(t), mcpv1.Skill{FS: swapFS{os.DirFS(dir).(fs.ReadLinkFS), &on}})
+	if _, data, err := s.Read("a.md"); string(data) != "a" || err != nil {
+		t.Fatalf("a.md: %q, %v", data, err)
+	}
+	on = true
+	if _, data, err := s.Read("a.md"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("read the hidden file: %q, %v", data, err)
+	}
+}
+
 // The front matter always says the name and description the skill is listed under.
 func TestSkillFrontmatterFilledIn(t *testing.T) {
 	for name, s := range map[string]mcpv1.Skill{
@@ -163,7 +237,7 @@ func TestSkillFrontmatterFilledIn(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := one(t, newApp(t), s)
-			md, _ := got.Read("SKILL.md")
+			_, md, _ := got.Read("SKILL.md")
 			if !strings.HasPrefix(string(md), "---\n") || !strings.HasSuffix(string(md), "---\n# Blog\n") {
 				t.Fatalf("SKILL.md:\n%s", md)
 			}
@@ -189,6 +263,8 @@ func TestSkillRefused(t *testing.T) {
 	big := strings.Repeat("x", mcpv1.MaxSkillFileSize)
 	file := filepath.Join(dir(map[string]string{"SKILL.md": blogMD}), "SKILL.md")
 	for want, s := range map[string]mcpv1.Skill{
+		"roles is empty":                 {Name: "x", Description: "x", Body: "x", Roles: []string{}},
+		"roles holds an empty":           {Name: "x", Description: "x", Body: "x", Roles: []string{""}},
 		"a path to its folder or a body": {Name: "x", Description: "x"},
 		"(one of them)":                  {Path: "/tmp", Body: blogMD},
 		"isn't absolute":                 {Path: "pb_hooks/skill"},

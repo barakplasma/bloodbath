@@ -17,7 +17,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
-- A request with an unsupported `MCP-Protocol-Version` gets error code `-32022` with the supported versions, instead of `-32600`.
+- A request with an unsupported `MCP-Protocol-Version` gets error code `-32022` with the supported versions, instead of `-32600`, and one with that header twice is refused.
+- `$mcp.addEndpoint` (Go: `AddEndpoint`) refuses `roles` that is empty; in JS also `null` or `undefined`. Leave `roles` out for a tool everyone sees.
 
 ## 0.0.3 (2026-12-20)
 

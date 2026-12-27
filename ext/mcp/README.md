@@ -219,7 +219,7 @@ $mcp.addSkill({ name: 'refunds', description: 'Refund an order. Use when …', b
 | `body` | The text of `SKILL.md`, in place of `path`. |
 | `name` | Up to 64 lowercase letters, digits and single hyphens. Default: the front matter of `SKILL.md`. Adding a name again replaces the skill. |
 | `description` | What it does and when to use it, up to 1024 characters. Default: the front matter. |
-| `roles` | The [roles](#roles) that get it (superusers only with `_superusers` in the list). Default: everyone who can connect. |
+| `roles` | The [roles](#roles) that get it (superusers only with `_superusers` in the list). Default: everyone who can connect. An empty list, `null` or `undefined` is refused. |
 
 When `name` or `description` differs from the front matter, `SKILL.md` is served with the given values in it, because
 clients compare the two. `addSkill` throws on an invalid skill or an unknown option.
@@ -247,7 +247,7 @@ looked up in that list. Hidden files and folders, symbolic links and files outsi
 files and 16 MB a skill (the extension's), 4 MB a file, 256 KB for `SKILL.md`. On a host that runs many apps in one
 process, the folder must be inside the app's own folder.
 
-**Changes.** Files are read again when their size or modification time changes, with or without a restart. A skill that
+**Changes.** The folder is read each time an agent asks, so a changed file is served at once, without a restart. A skill that
 breaks later is left out and logged (`mcp: a skill is unavailable`) until it's repaired. Clients may keep a list for a
 minute.
 
@@ -334,7 +334,8 @@ and the connection's scopes). Each run is logged with both records.
 
 ### Roles
 
-`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role
+`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; leave it out for everyone (an empty list is
+refused). **Every auth collection is a role
 of the same name**: `{"users"}` is a tool for your app's users, `{"_superusers"}` one for superusers, and
 `{"users", "_superusers"}` both. Superusers and app users are separate records, so a "my instances" tool means
 nothing to a superuser and an admin tool nothing to a user: mark each with its role and each caller sees only their

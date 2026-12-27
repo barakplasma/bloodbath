@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -160,6 +161,45 @@ func TestStatelessProtocol(t *testing.T) {
 	if r := h.rpc(tok, "server/discover", nil); r.code != http.StatusOK || r.body["error"] == nil {
 		t.Fatalf("server/discover before 2026-07-28: %s", r.raw)
 	}
+}
+
+// A header sent twice is refused, whichever of the two says what the body says.
+func TestRepeatedHeaders(t *testing.T) {
+	h := newHarness(t, Config{}, func(s *Server) {
+		s.MustAddEndpoint(Endpoint{Name: "app_get_thing", Description: "x", Method: "GET", Path: "/api/health", InputSchema: map[string]any{
+			"type": "object", "properties": map[string]any{"region": map[string]any{"type": "string", "x-mcp-header": "Region"}}}})
+	})
+	tok := h.superuser()
+	post := func(body string, headers http.Header) resp {
+		req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
+		req.Header = headers.Clone()
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		h.handler.ServeHTTP(rec, req)
+		r := resp{code: rec.Code, raw: rec.Body.String()}
+		_ = json.Unmarshal(rec.Body.Bytes(), &r.body)
+		return r
+	}
+	body := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"app_get_thing","arguments":{"region":"eu"},"_meta":{"` +
+		metaVersion + `":"2026-07-28","` + metaCapabilities + `":{}}}}`
+	good := http.Header{}
+	for k, v := range map[string]string{"MCP-Protocol-Version": VersionStateless, "Mcp-Method": "tools/call", "Mcp-Name": "app_get_thing", "Mcp-Param-Region": "eu"} {
+		good.Set(k, v)
+	}
+	result(t, post(body, good))
+	for name, other := range map[string]string{"MCP-Protocol-Version": "2025-11-25", "Mcp-Method": "tools/list", "Mcp-Name": "pb_run_sql", "Mcp-Param-Region": "us"} {
+		for _, second := range []string{other, good.Get(name)} {
+			twice := good.Clone()
+			twice.Add(name, second)
+			wantError(t, post(body, twice), http.StatusBadRequest, codeHeaderMismatch)
+		}
+	}
+	// the version header on a request that begins with initialize
+	old := http.Header{}
+	old.Set("MCP-Protocol-Version", "2025-11-25")
+	old.Add("MCP-Protocol-Version", "2025-06-18")
+	wantError(t, post(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`, old), http.StatusBadRequest, codeHeaderMismatch)
 }
 
 func TestParamHeaders(t *testing.T) {
@@ -461,15 +501,30 @@ func TestAddSkillFromJS(t *testing.T) {
 
 	for code, want := range map[string]string{
 		`$mcp.addSkill()`: "must be an object",
-		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', role: ['staff'] })`: `unknown option "role"`,
-		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', roles: 'staff' })`:  "roles: must be a list of strings",
-		`$mcp.addSkill({ name: 'x', description: 'x', body: 5 })`:                    "body must be a string",
-		`$mcp.addSkill({ name: 'x', description: 'x', path: 'pb_hooks/x' })`:         "isn't absolute",
-		`$mcp.addSkill({ name: 'x', description: 'x', path: '/no/such/folder' })`:    "no such file",
+		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', role: ['staff'] })`:  `unknown option "role"`,
+		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', roles: 'staff' })`:   "roles: must be a list of strings",
+		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', roles: undefined })`: "roles: it's empty",
+		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', roles: null })`:      "roles: it's empty",
+		`$mcp.addSkill({ name: 'x', description: 'x', body: 'x', roles: [] })`:        "roles: it's empty",
+		`$mcp.addSkill({ name: 'x', description: 'x', body: 5 })`:                     "body must be a string",
+		`$mcp.addSkill({ name: 'x', description: 'x', path: 'pb_hooks/x' })`:          "isn't absolute",
+		`$mcp.addSkill({ name: 'x', description: 'x', path: '/no/such/folder' })`:     "no such file",
 	} {
 		if err := run(code); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "$mcp.addSkill: ") {
 			t.Errorf("%s: want %q, got %v", code, want, err)
 		}
+	}
+	for _, roles := range []string{"undefined", "null", "[]"} {
+		err := run(`$mcp.addEndpoint({ name: 'x_get', method: 'GET', path: '/x', roles: ` + roles + ` })`)
+		if err == nil || !strings.Contains(err.Error(), "roles: it's empty") {
+			t.Errorf("addEndpoint with roles %s: %v", roles, err)
+		}
+	}
+	if text := section(t, h, "https"); strings.Contains(text, "- x:") {
+		t.Errorf("a refused skill is public: %s", text)
+	}
+	if err := For(h.app).AddEndpoint(Endpoint{Name: "x_get", Method: "GET", Path: "/x", Roles: []string{}}); err == nil {
+		t.Error("AddEndpoint takes an empty Roles")
 	}
 	if s := For(h.app); s.AddEndpoint(Endpoint{Name: ReadSkillTool, Method: "GET", Path: "/x"}) == nil {
 		t.Error("the skill tool's name can be taken")

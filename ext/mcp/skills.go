@@ -111,11 +111,7 @@ func (s *Server) skillMethod(e *core.RequestEvent, g *Grant, p protocol, msg *rp
 		if sk == nil {
 			return true, notFound(code, "Resource not found")
 		}
-		f, found := sk.File(file)
-		if !found {
-			return true, notFound(code, "Resource not found")
-		}
-		data, err := s.readSkill(sk, file)
+		f, data, err := s.readSkill(sk, file)
 		if errors.Is(err, fs.ErrNotExist) {
 			return true, notFound(code, "Resource not found")
 		}
@@ -154,12 +150,12 @@ func (s *Server) skillMethod(e *core.RequestEvent, g *Grant, p protocol, msg *rp
 var errSkillRead = errors.New("the skill's file couldn't be read")
 
 // readSkill reads a file of a skill; what went wrong with the disk is for the app's log, not for the caller.
-func (s *Server) readSkill(sk *mcpv1.ServedSkill, file string) ([]byte, error) {
-	data, err := sk.Read(file)
+func (s *Server) readSkill(sk *mcpv1.ServedSkill, file string) (mcpv1.SkillFile, []byte, error) {
+	f, data, err := sk.Read(file)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		s.app.Logger().Error("mcp: "+errSkillRead.Error(), "skill", sk.Name, "file", file, "error", err.Error())
 	}
-	return data, err
+	return f, data, err
 }
 
 // skillEntry is a skill as skills/list and skills/get describe it.
@@ -269,11 +265,10 @@ func (s *Server) runReadSkill(skills []*mcpv1.ServedSkill, args map[string]any) 
 		file = mcpv1.SkillFileName
 	}
 	file = path.Clean(file) // ./references/fields.md; what doesn't name one of its files is refused below
-	f, ok := sk.File(file)
-	if !ok {
+	f, data, err := s.readSkill(sk, file)
+	if errors.Is(err, fs.ErrNotExist) {
 		return errorResult(fmt.Errorf("the skill %s has no file %q", name, file))
 	}
-	data, err := s.readSkill(sk, file)
 	if err != nil {
 		return errorResult(errSkillRead)
 	}

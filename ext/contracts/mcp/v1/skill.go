@@ -13,10 +13,10 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
-	"time"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -62,9 +62,9 @@ type Skill struct {
 	// Body is the text of SKILL.md, for a skill of one file.
 	Body string
 
-	// Roles, when not empty, lists the roles that get the skill, as on [Tool]: every auth collection is a role of the
-	// same name. To other callers the skill doesn't exist, in any method. Empty: everyone who can connect, and its
-	// name and description are public (in /llms.txt).
+	// Roles lists the roles that get the skill, as on [Tool]: every auth collection is a role of the same name. To
+	// other callers the skill doesn't exist, in any method. Nil: everyone who can connect, and its name and
+	// description are public (in /llms.txt). An empty list that isn't nil is refused.
 	Roles []string
 }
 
@@ -135,21 +135,30 @@ func (s *ServedSkill) File(p string) (SkillFile, bool) {
 	return SkillFile{}, false
 }
 
-// Read returns the contents of one of the skill's Files; any other path is [fs.ErrNotExist].
-func (s *ServedSkill) Read(p string) ([]byte, error) {
-	if _, ok := s.File(p); !ok {
-		return nil, fs.ErrNotExist
+// Read reads one of the skill's Files as it is now, and describes the bytes it returns: when the file changed since the
+// skill was listed, the digest, size and type are the new ones. Any other path is [fs.ErrNotExist].
+func (s *ServedSkill) Read(p string) (SkillFile, []byte, error) {
+	f, ok := s.File(p)
+	if !ok {
+		return SkillFile{}, nil, fs.ErrNotExist
 	}
 	if p == SkillFileName {
-		return s.md, nil
+		return f, s.md, nil
 	}
 	fsys, done, err := s.src.open()
 	if err != nil {
-		return nil, err
+		return SkillFile{}, nil, err
 	}
 	defer done()
-	return readSkillFile(fsys, p, MaxSkillFileSize)
+	data, err := readSkillFile(fsys, p, MaxSkillFileSize)
+	if err != nil {
+		return SkillFile{}, nil, err
+	}
+	return skillFile(p, data), data, nil
 }
+
+var errEmptyRoles = errors.New("roles is empty: name the auth collections that get the skill, or leave roles out to " +
+	"give it to everyone")
 
 // AddSkill adds a skill to app's MCP server (call it in Register). It reads the skill and returns what is wrong with
 // it, if anything. A second skill with the same name replaces the first.
@@ -162,6 +171,12 @@ func AddSkill(app core.App, s Skill) error {
 	}
 	if given != 1 {
 		return errors.New("a skill needs a path to its folder or a body (one of them)")
+	}
+	if s.Roles != nil && len(s.Roles) == 0 {
+		return errEmptyRoles
+	}
+	if slices.Contains(s.Roles, "") {
+		return errors.New("roles holds an empty name")
 	}
 	src := &skillSource{app: app, skill: s}
 	if s.Path != "" && !filepath.IsAbs(s.Path) {
@@ -205,21 +220,14 @@ func Skills(app core.App) []*ServedSkill {
 	return out
 }
 
-// skillSource is a registered skill: where its files are, and the last reading of them.
+// skillSource is a registered skill: where its files are.
 type skillSource struct {
 	app   core.App
 	skill Skill
 
 	mu       sync.Mutex
-	seen     map[string]stamp // the files of the last reading
-	last     *ServedSkill
+	body     *ServedSkill // the skill made of skill.Body, which can't change
 	reported string
-}
-
-// stamp says whether a file changed since it was read.
-type stamp struct {
-	size int64
-	mod  time.Time
 }
 
 func (src *skillSource) report(err error) {
@@ -265,36 +273,34 @@ func (src *skillSource) openRoot() (*os.Root, error) {
 	return app.OpenRoot(rel) // refuses links that lead out of the app's folder
 }
 
-// load reads the skill, or returns the last reading when no file changed since.
+// load reads the skill. A folder is read whole every time: a size and a modification time don't tell whether a file
+// changed (an unpacked archive or a copy can keep both), and clients check the digests.
 func (src *skillSource) load() (*ServedSkill, error) {
 	src.mu.Lock()
 	defer src.mu.Unlock()
 	if src.skill.Body != "" {
-		if src.last == nil {
+		if src.body == nil {
 			s, err := src.served([]byte(src.skill.Body))
 			if err != nil {
 				return nil, err
 			}
-			src.last = s
+			src.body = s
 		}
-		return src.last, nil
+		return src.body, nil
 	}
 	fsys, done, err := src.open()
 	if err != nil {
 		return nil, err
 	}
 	defer done()
-	now, err := listSkillFiles(fsys)
+	paths, err := listSkillFiles(fsys)
 	if err != nil {
 		return nil, err
 	}
-	if src.last != nil && sameFiles(src.seen, now) {
-		return src.last, nil
-	}
-	if _, ok := now[SkillFileName]; !ok {
+	raw, err := readSkillFile(fsys, SkillFileName, MaxSkillMDSize)
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, errors.New("the skill's folder has no " + SkillFileName)
 	}
-	raw, err := readSkillFile(fsys, SkillFileName, MaxSkillMDSize)
 	if err != nil {
 		return nil, err
 	}
@@ -303,18 +309,14 @@ func (src *skillSource) load() (*ServedSkill, error) {
 		return nil, err
 	}
 	total := s.Files[0].Size
-	for p, st := range now {
+	for _, p := range paths {
 		if p == SkillFileName {
 			continue
 		}
-		if src.last != nil && src.seen[p] == st {
-			if f, ok := src.last.File(p); ok {
-				s.Files = append(s.Files, f)
-				total += f.Size
-				continue
-			}
-		}
 		data, err := readSkillFile(fsys, p, MaxSkillFileSize)
+		if errors.Is(err, fs.ErrNotExist) { // gone since it was listed
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -330,27 +332,15 @@ func (src *skillSource) load() (*ServedSkill, error) {
 		}
 		return s.Files[i].Path < s.Files[j].Path
 	})
-	src.last, src.seen, src.reported = s, now, ""
+	src.reported = ""
 	return s, nil
 }
 
 var errTooLarge = fmt.Errorf("the skill is over %d MB", MaxSkillSize>>20)
 
-func sameFiles(a, b map[string]stamp) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for p, st := range b {
-		if old, ok := a[p]; !ok || old.size != st.size || !old.mod.Equal(st.mod) {
-			return false
-		}
-	}
-	return true
-}
-
 // listSkillFiles walks a skill's folder. What it doesn't list can't be read by anyone.
-func listSkillFiles(fsys fs.FS) (map[string]stamp, error) {
-	files := map[string]stamp{}
+func listSkillFiles(fsys fs.FS) ([]string, error) {
+	var files []string
 	entries, total := 0, int64(0)
 	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -381,22 +371,41 @@ func listSkillFiles(fsys fs.FS) (map[string]stamp, error) {
 		if total += info.Size(); total > MaxSkillSize {
 			return errTooLarge
 		}
-		files[p] = stamp{size: info.Size(), mod: info.ModTime()}
+		files = append(files, p)
 		return nil
 	})
 	return files, err
 }
 
+// readSkillFile reads a listed file. One that is no longer a regular file in regular folders is [fs.ErrNotExist]: opening
+// a path follows symbolic links, and one put there since may lead to a hidden file.
 func readSkillFile(fsys fs.FS, p string, max int64) ([]byte, error) {
 	f, err := fsys.Open(p)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	if info, err := f.Stat(); err != nil {
+	opened, err := f.Stat()
+	if err != nil {
 		return nil, err
-	} else if !info.Mode().IsRegular() {
+	}
+	at, err := fs.Lstat(fsys, p)
+	if err != nil {
+		return nil, err
+	}
+	if !opened.Mode().IsRegular() || !at.Mode().IsRegular() {
 		return nil, fs.ErrNotExist
+	}
+	// files on disk have an identity; compiled-in ones don't, and can't change
+	if onDisk := os.SameFile(opened, opened); onDisk && !os.SameFile(opened, at) {
+		return nil, fs.ErrNotExist
+	}
+	for dir := path.Dir(p); dir != "."; dir = path.Dir(dir) {
+		if info, err := fs.Lstat(fsys, dir); err != nil {
+			return nil, err
+		} else if !info.IsDir() {
+			return nil, fs.ErrNotExist
+		}
 	}
 	data, err := io.ReadAll(io.LimitReader(f, max+1))
 	if err != nil {
