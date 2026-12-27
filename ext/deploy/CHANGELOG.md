@@ -10,9 +10,12 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Upgrading
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the deploy commands.
+- `pocketone pull` stops when it would overwrite files you edited here. In a script, or in a fresh checkout whose files differ from the app's, pass `--force` to overwrite them as before.
 
 ### Changed
 
+- `pocketone pull` lists the files you edited since your last deploy, pull or `dev` and downloads nothing when it would overwrite them. `--force` overwrites them, and `--dry-run` marks them.
+- `deploy`, `dev`, `pull`, `logs` and `restart` print the app they're about to talk to, and who you're signed in as, on stderr: `→ prod  https://myapp.example.com (admin@example.com)`.
 - A deploy that would leave less than 512 MB free on the server's disk (5% of the disk, if that's less) is refused with an error that says how much space it needs and how much is free. Nothing is stored and the app stays as it was.
 - The deploy cache (`pb_cache/deploy`) no longer holds a second copy of the deployed files. It keeps up to 100 MB of the files recent deploys replaced or deleted, oldest dropped first; before, it kept every file of the last 10 deploys, whatever their size. Older caches shrink when the app starts or at its next deploy.
 - A deploy no longer needs space for a second copy of its uploads while it's applied.
@@ -20,6 +23,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- `pocketone pull pb_hooks` pulls that path from the default remote. Before, it failed looking for a remote named `pb_hooks`.
 - Uploads of a deploy that failed or was never finished are deleted 30 minutes after the app's last upload. Before, they stayed until a later deploy succeeded, or for good when the app's first deploy failed.
 - An uploaded file damaged on the server's disk is uploaded again, instead of failing every deploy that needs it.
 

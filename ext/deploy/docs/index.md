@@ -37,7 +37,8 @@ pocketone deploy --force                # overwrite files that changed on the se
 pocketone restart                       # restart later instead
 ```
 
-Every command takes a remote's name or a URL. Without one, it uses the project's default remote.
+Every command takes a remote's name or a URL. Without one, it uses the project's default remote. It prints the app it's
+about to talk to first, such as `→ default  https://myapp.example.com (admin@example.com)`.
 [Remote CLI](../../remotes/docs/index.md) covers adding more remotes and signing in.
 
 ## When changes take effect
@@ -92,8 +93,12 @@ keeps both sides in step: a save is live on the app's next request.
 ```bash
 pocketone pull                         # download pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/
 pocketone pull pb_hooks pb_public/index.html
+pocketone pull --force                 # overwrite files you edited here too
 pocketone logs                         # the last 100 lines, then follow
 ```
+
+A pull stops when it would overwrite files you edited since your last deploy, pull or `dev`. It lists them and downloads
+nothing.
 
 ## Deploy from CI
 

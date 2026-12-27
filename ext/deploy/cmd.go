@@ -17,6 +17,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/cobra"
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
 	"pocketone.dev/ext/deploy/internal/glob"
 	"pocketone.dev/ext/extkit"
@@ -69,6 +70,7 @@ func open(ctx context.Context, remote string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	rc.PrintTarget()
 	wctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	c, err := NewClient(wctx, rc)
@@ -417,25 +419,28 @@ func Watch(ctx context.Context, opts CollectOptions, debounce time.Duration, log
 }
 
 func pullCommand() *cobra.Command {
-	var dryRun bool
+	var dryRun, force bool
 	c := &cobra.Command{
-		Use:          "pull [remote] [paths...]",
-		Short:        "Downloads files from a remote into the project (default: pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/)",
-		Example:      "pull prod\npull prod pb_hooks pb_public/index.html",
+		Use:   "pull [remote] [paths...]",
+		Short: "Downloads files from a remote into the project (default: pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/)",
+		Long: "Downloads the remote's copy of the project's code, or only the paths you name. A first argument that isn't a " +
+			"remote's name or a URL is a path. A pull stops, and downloads nothing, when it would overwrite files you edited " +
+			"since your last deploy, pull or dev; it lists them, and --force overwrites them.",
+		Example:      "pull\npull pb_hooks pb_public/index.html\npull prod pb_hooks",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			c, err := open(ctx, firstArg(args))
+			remote, paths, err := pullArgs(projectRoot(), args)
 			if err != nil {
 				return err
 			}
-			var paths []string
-			if len(args) > 1 {
-				paths = args[1:]
+			c, err := open(ctx, remote)
+			if err != nil {
+				return err
 			}
 			log := printer(cmd.OutOrStdout())
-			n, err := Pull(ctx, c, PullOptions{Dir: projectRoot(), Paths: paths, DryRun: dryRun, Log: log})
+			n, err := Pull(ctx, c, PullOptions{Dir: projectRoot(), Paths: paths, DryRun: dryRun, Force: force, Log: log})
 			if err != nil {
 				return err
 			}
@@ -448,7 +453,24 @@ func pullCommand() *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&dryRun, "dry-run", false, "list what would be pulled")
+	c.Flags().BoolVar(&force, "force", false, "overwrite files you edited here since your last deploy, pull or dev")
 	return c
+}
+
+// pullArgs splits `pull [remote] [paths...]`: the first argument is the remote when it's a remote's name or a URL, and a
+// path when it's one a pull can reach. Anything else is taken for a remote, whose lookup says which there are.
+func pullArgs(root string, args []string) (remote string, paths []string, err error) {
+	if len(args) == 0 {
+		return "", nil, nil
+	}
+	p, err := remoteclient.LoadProject(root)
+	if err != nil {
+		return "", nil, err
+	}
+	if p.Remotes[args[0]] == nil && fsv1.IsReachable(strings.Trim(args[0], "/")) {
+		return "", args, nil
+	}
+	return args[0], args[1:], nil
 }
 
 func logsCommand() *cobra.Command {

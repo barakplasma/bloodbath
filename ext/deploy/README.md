@@ -185,6 +185,7 @@ if there's a `package.json`, and `pocketone dev`.
 ```bash
 pocketone pull prod                              # pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/
 pocketone pull prod pb_hooks pb_public/index.html
+pocketone pull pb_hooks                          # the default remote: a first argument that's a path isn't a remote
 pocketone pull prod --dry-run
 ```
 
@@ -192,6 +193,11 @@ Downloads files from a remote into the project: its code, never `pb_data` (the d
 through the PocketBase API and backups). It reads the remote's tree once and downloads the files that differ from your
 copy in bundles, so a pull is a few requests whatever the app's size, and files already the same stay as they are.
 `clone` and `dev` download the same way. A remote that rate-limits (429) is asked again after the wait it gives.
+
+**Files you edited:** a pull that would overwrite them lists them and downloads nothing. A file counts as edited when it
+differs from the remote's copy and from the record of your last deploy, pull or `dev` (`.pocketone/sync.json`), or has
+no record, as in a fresh checkout. Pass `--force` to overwrite them, or name only the paths you want. `--dry-run` marks
+them. A remote too old to list its files' hashes has no record, so there every file that differs counts.
 
 ### `logs`
 

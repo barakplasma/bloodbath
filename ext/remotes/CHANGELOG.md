@@ -10,6 +10,12 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Upgrading
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `remote`, `login`, `logout` and `link` commands.
+- `pocketone link` no longer points a remote at another app without asking. In a script that does that, pass `--yes`.
+
+### Changed
+
+- `pocketone link <url>` asks before it changes the URL of a remote you already have (`default`, unless you pass `--name`). Without a terminal it stops; `--yes` skips the question.
+- `pocketone remote ...` commands that call an app print which one, and who you're signed in as, on stderr: `→ prod  https://myapp.example.com (admin@example.com)`.
 
 ## 0.1.2 (2026-12-24)
 

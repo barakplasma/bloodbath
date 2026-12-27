@@ -247,7 +247,7 @@ Flags are the command's flags.
 func (c *Ctx) Remote() (*remoteclient.Client, error)
 ```
 
-Remote opens the remote the command talks to: --remote (a name or URL), else the project's default remote, with its saved login (or the CI token). With no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first".
+Remote opens the remote the command talks to: --remote (a name or URL), else the project's default remote, with its saved login (or the CI token). With no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first". It prints which app that is on stderr ([remoteclient.Client.PrintTarget](/pocketone.dev/ext/contracts/remote/v1/remoteclient#Client.PrintTarget)), so call it once.
 
 <a id="go-fieldref"></a>
 

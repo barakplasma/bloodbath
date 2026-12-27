@@ -49,6 +49,7 @@ How a command is named and read:
 - **Whole input:** `--json` takes the whole input as JSON (`@file` reads a file, `-` reads stdin). Flags you also
   give override its fields.
 - **Which app:** `--remote` (`-r`) takes a remote's name or a URL. Without it you get the project's default remote.
+  The command prints the app it's about to talk to on stderr.
 - **Output:** JSON, so you can pipe it to `jq`. A stream (`remote logs`) prints one JSON line per entry until Ctrl-C.
 - **Errors:** if the app doesn't offer the contract, the command says so ("this remote doesn't offer litestream/v1").
 

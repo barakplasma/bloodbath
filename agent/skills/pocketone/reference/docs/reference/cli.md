@@ -305,6 +305,7 @@ pocketone link <url> [token]
 | `--no-browser` | bool | – | print the sign-in URL instead of opening a browser |
 | `--token` | string | – | use this API token (pbt\_..., a PocketHost token, or a JWT) |
 | `--token-stdin` | bool | – | read the token from stdin |
+| `--yes` | bool | – | point a remote that exists at the new URL without asking |
 
 From [Remotes](https://pocketone.dev/docs/extensions/remotes).
 
@@ -525,9 +526,12 @@ Downloads files from a remote into the project (default: pb\_hooks, pb\_migratio
 pocketone pull [remote] [paths...]
 ```
 
+Downloads the remote's copy of the project's code, or only the paths you name. A first argument that isn't a remote's name or a URL is a path. A pull stops, and downloads nothing, when it would overwrite files you edited since your last deploy, pull or dev; it lists them, and --force overwrites them.
+
 | Flag | Type | Default | |
 |---|---|---|---|
 | `--dry-run` | bool | – | list what would be pulled |
+| `--force` | bool | – | overwrite files you edited here since your last deploy, pull or dev |
 
 From [Deploy](https://pocketone.dev/docs/extensions/deploy).
 

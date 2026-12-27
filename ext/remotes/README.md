@@ -84,6 +84,9 @@ A URL without a scheme gets `https://`. The first remote you add becomes the def
 uses the default, else the only remote, else the one called `default`. Any command also takes a URL in place of a
 name: `pocketone deploy https://other.example.com`.
 
+Before it sends anything, a command prints the app it's about to talk to, on stderr:
+`→ prod  https://myapp.example.com (admin@example.com)`.
+
 ### Log in
 
 ```bash
@@ -118,6 +121,9 @@ pocketone link https://myapp.pockethost.io ph_pat_...
 
 `link` adds the remote (named `default`, or `--name`), makes it the default if there's none yet, and logs in. It takes
 the same login flags.
+
+If that name already points at another app, `link` asks before it changes the URL. In a script, where it can't ask, it
+stops: pass `--yes` to change it, or `--name` to add the app beside the other one.
 
 ### Log out
 

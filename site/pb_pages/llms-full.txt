@@ -4329,7 +4329,8 @@ pocketone deploy --force                # overwrite files that changed on the se
 pocketone restart                       # restart later instead
 ```
 
-Every command takes a remote's name or a URL. Without one, it uses the project's default remote.
+Every command takes a remote's name or a URL. Without one, it uses the project's default remote. It prints the app it's
+about to talk to first, such as `→ default  https://myapp.example.com (admin@example.com)`.
 [Remote CLI](https://pocketone.dev/docs/remote) covers adding more remotes and signing in.
 
 ## When changes take effect
@@ -4384,8 +4385,12 @@ keeps both sides in step: a save is live on the app's next request.
 ```bash
 pocketone pull                         # download pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/
 pocketone pull pb_hooks pb_public/index.html
+pocketone pull --force                 # overwrite files you edited here too
 pocketone logs                         # the last 100 lines, then follow
 ```
+
+A pull stops when it would overwrite files you edited since your last deploy, pull or `dev`. It lists them and downloads
+nothing.
 
 ## Deploy from CI
 
@@ -4478,6 +4483,7 @@ How a command is named and read:
 - **Whole input:** `--json` takes the whole input as JSON (`@file` reads a file, `-` reads stdin). Flags you also
   give override its fields.
 - **Which app:** `--remote` (`-r`) takes a remote's name or a URL. Without it you get the project's default remote.
+  The command prints the app it's about to talk to on stderr.
 - **Output:** JSON, so you can pipe it to `jq`. A stream (`remote logs`) prints one JSON line per entry until Ctrl-C.
 - **Errors:** if the app doesn't offer the contract, the command says so ("this remote doesn't offer litestream/v1").
 
@@ -6484,6 +6490,7 @@ pocketone link <url> [token]
 | `--no-browser` | bool | – | print the sign-in URL instead of opening a browser |
 | `--token` | string | – | use this API token (pbt\_..., a PocketHost token, or a JWT) |
 | `--token-stdin` | bool | – | read the token from stdin |
+| `--yes` | bool | – | point a remote that exists at the new URL without asking |
 
 From [Remotes](https://pocketone.dev/docs/extensions/remotes).
 
@@ -6704,9 +6711,12 @@ Downloads files from a remote into the project (default: pb\_hooks, pb\_migratio
 pocketone pull [remote] [paths...]
 ```
 
+Downloads the remote's copy of the project's code, or only the paths you name. A first argument that isn't a remote's name or a URL is a path. A pull stops, and downloads nothing, when it would overwrite files you edited since your last deploy, pull or dev; it lists them, and --force overwrites them.
+
 | Flag | Type | Default | |
 |---|---|---|---|
 | `--dry-run` | bool | – | list what would be pulled |
+| `--force` | bool | – | overwrite files you edited here since your last deploy, pull or dev |
 
 From [Deploy](https://pocketone.dev/docs/extensions/deploy).
 
@@ -15014,7 +15024,7 @@ Flags are the command's flags.
 func (c *Ctx) Remote() (*remoteclient.Client, error)
 ```
 
-Remote opens the remote the command talks to: --remote (a name or URL), else the project's default remote, with its saved login (or the CI token). With no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first".
+Remote opens the remote the command talks to: --remote (a name or URL), else the project's default remote, with its saved login (or the CI token). With no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first". It prints which app that is on stderr ([remoteclient.Client.PrintTarget](/pocketone.dev/ext/contracts/remote/v1/remoteclient#Client.PrintTarget)), so call it once.
 
 <a id="go-fieldref"></a>
 
@@ -31333,6 +31343,7 @@ if there's a `package.json`, and `pocketone dev`.
 ```bash
 pocketone pull prod                              # pb_hooks, pb_migrations, pb_pages, pb_public, pb_templates, package.json, the lockfile, patches/
 pocketone pull prod pb_hooks pb_public/index.html
+pocketone pull pb_hooks                          # the default remote: a first argument that's a path isn't a remote
 pocketone pull prod --dry-run
 ```
 
@@ -31340,6 +31351,11 @@ Downloads files from a remote into the project: its code, never `pb_data` (the d
 through the PocketBase API and backups). It reads the remote's tree once and downloads the files that differ from your
 copy in bundles, so a pull is a few requests whatever the app's size, and files already the same stay as they are.
 `clone` and `dev` download the same way. A remote that rate-limits (429) is asked again after the wait it gives.
+
+**Files you edited:** a pull that would overwrite them lists them and downloads nothing. A file counts as edited when it
+differs from the remote's copy and from the record of your last deploy, pull or `dev` (`.pocketone/sync.json`), or has
+no record, as in a fresh checkout. Pass `--force` to overwrite them, or name only the paths you want. `--dry-run` marks
+them. A remote too old to list its files' hashes has no record, so there every file that differs counts.
 
 ### `logs`
 
@@ -35813,6 +35829,9 @@ A URL without a scheme gets `https://`. The first remote you add becomes the def
 uses the default, else the only remote, else the one called `default`. Any command also takes a URL in place of a
 name: `pocketone deploy https://other.example.com`.
 
+Before it sends anything, a command prints the app it's about to talk to, on stderr:
+`→ prod  https://myapp.example.com (admin@example.com)`.
+
 ### Log in
 
 ```bash
@@ -35847,6 +35866,9 @@ pocketone link https://myapp.pockethost.io ph_pat_...
 
 `link` adds the remote (named `default`, or `--name`), makes it the default if there's none yet, and logs in. It takes
 the same login flags.
+
+If that name already points at another app, `link` asks before it changes the URL. In a script, where it can't ask, it
+stops: pass `--yes` to change it, or `--name` to add the app beside the other one.
 
 ### Log out
 
@@ -41941,6 +41963,14 @@ var RetrySleep = func(…)
 
 RetrySleep waits d before a rate-limited request is sent again, or until ctx ends (overridable for tests).
 
+<a id="targetout"></a>
+
+```go
+var TargetOut io.Writer = os.Stderr
+```
+
+TargetOut is where [Client.PrintTarget](#clientprinttarget) writes: stderr, so a command's output stays clean for a pipe. It's the process's own, since PocketBase's root command discards what cobra writes to its stderr.
+
 <a id="useragent"></a>
 
 ```go
@@ -42084,7 +42114,9 @@ type Client struct {
 	Token string
 	// TokenSource says where Token came from, for messages ("P1_TOKEN", "saved login", ...).
 	TokenSource string
-	HTTP        *http.Client
+	// Email is who a saved login signed in as, when it's known.
+	Email string
+	HTTP  *http.Client
 }
 ```
 
@@ -42121,6 +42153,18 @@ func (c *Client) NewRequest(ctx context.Context, method, path string, body io.Re
 ```
 
 NewRequest builds an authenticated request to path on the remote.
+
+### Client.PrintTarget
+
+```go
+func (c *Client) PrintTarget()
+```
+
+PrintTarget says which app a command is about to talk to, and as whom:
+
+	→ prod  https://myapp.example.com (admin@example.com)
+
+Every command that contacts a remote prints it once, before its first request.
 
 ### Client.URL
 

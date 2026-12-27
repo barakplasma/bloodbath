@@ -222,6 +222,7 @@ func linkCommand() *cobra.Command {
 	var (
 		f    loginFlags
 		name string
+		yes  bool
 	)
 	c := &cobra.Command{
 		Use:     "link <url> [token]",
@@ -233,9 +234,15 @@ func linkCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			old := p.Remotes[name]
 			r, err := p.Add(name, args[0])
 			if err != nil {
 				return err
+			}
+			if old != nil && old.URL != r.URL && !yes {
+				if err := confirmReplace(c, old, r); err != nil {
+					return err
+				}
 			}
 			if p.Default == "" || len(p.Remotes) == 1 {
 				p.Default = r.Name
@@ -251,8 +258,43 @@ func linkCommand() *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&name, "name", remoteclient.DefaultName, "remote name")
+	c.Flags().BoolVar(&yes, "yes", false, "point a remote that exists at the new URL without asking")
 	f.bind(c)
 	return c
+}
+
+// confirmReplace asks before `link` points a remote at another app: every later command would go there. With no
+// terminal to ask in, it's an error.
+func confirmReplace(c *cobra.Command, old, r *remoteclient.Remote) error {
+	hint := fmt.Sprintf("to keep both, link it under another name: %s link %s --name <name>", extkit.Command, r.URL)
+	if !isTerminal(c.InOrStdin()) {
+		return fmt.Errorf("%s already points at %s; pass --yes to point it at %s, or %s", r.Name, old.URL, r.URL, hint)
+	}
+	fmt.Fprintf(c.OutOrStdout(), "%s points at %s. Point it at %s instead? (y/N) ", r.Name, old.URL, r.URL)
+	if !readYes(c.InOrStdin()) {
+		return fmt.Errorf("nothing changed; %s", hint)
+	}
+	return nil
+}
+
+// readYes reads one line, a byte at a time so the sign-in that follows gets the rest, and reports whether it's a yes.
+func readYes(r io.Reader) bool {
+	var line []byte
+	b := make([]byte, 1)
+	for {
+		n, err := r.Read(b)
+		if n > 0 && b[0] != '\n' {
+			line = append(line, b[0])
+		}
+		if err != nil || (n > 0 && b[0] == '\n') {
+			break
+		}
+	}
+	switch strings.ToLower(strings.TrimSpace(string(line))) {
+	case "y", "yes":
+		return true
+	}
+	return false
 }
 
 func runLogin(c *cobra.Command, cl *remoteclient.Client, f loginFlags) error {

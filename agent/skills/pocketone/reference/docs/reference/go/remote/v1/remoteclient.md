@@ -108,6 +108,14 @@ var RetrySleep = func(…)
 
 RetrySleep waits d before a rate-limited request is sent again, or until ctx ends (overridable for tests).
 
+<a id="targetout"></a>
+
+```go
+var TargetOut io.Writer = os.Stderr
+```
+
+TargetOut is where [Client.PrintTarget](#clientprinttarget) writes: stderr, so a command's output stays clean for a pipe. It's the process's own, since PocketBase's root command discards what cobra writes to its stderr.
+
 <a id="useragent"></a>
 
 ```go
@@ -251,7 +259,9 @@ type Client struct {
 	Token string
 	// TokenSource says where Token came from, for messages ("P1_TOKEN", "saved login", ...).
 	TokenSource string
-	HTTP        *http.Client
+	// Email is who a saved login signed in as, when it's known.
+	Email string
+	HTTP  *http.Client
 }
 ```
 
@@ -288,6 +298,18 @@ func (c *Client) NewRequest(ctx context.Context, method, path string, body io.Re
 ```
 
 NewRequest builds an authenticated request to path on the remote.
+
+### Client.PrintTarget
+
+```go
+func (c *Client) PrintTarget()
+```
+
+PrintTarget says which app a command is about to talk to, and as whom:
+
+	→ prod  https://myapp.example.com (admin@example.com)
+
+Every command that contacts a remote prints it once, before its first request.
 
 ### Client.URL
 

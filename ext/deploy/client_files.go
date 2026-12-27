@@ -1,6 +1,7 @@
 package deploy
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -81,7 +82,27 @@ type PullOptions struct {
 	Dir    string   // local project root
 	Paths  []string // remote paths (default DefaultPullPaths)
 	DryRun bool
-	Log    func(string)
+	// Force overwrites files edited here. Without it a pull that would do that writes nothing and fails with a
+	// [LocalEditsError].
+	Force bool
+	Log   func(string)
+}
+
+// LocalEditsError stops a pull that would overwrite files edited here: ones that differ from the remote's copy and
+// aren't as the last deploy, pull or dev left them (or have no record of one).
+type LocalEditsError struct {
+	Remote string
+	Paths  []string
+}
+
+func (e *LocalEditsError) Error() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d file(s) here differ from %s and may hold your edits; this pull would overwrite them:", len(e.Paths), e.Remote)
+	for _, p := range e.Paths {
+		b.WriteString("\n   " + p)
+	}
+	b.WriteString("\nNothing was pulled. Pass --force to overwrite them, or name only the paths you want.")
+	return b.String()
 }
 
 // Pull downloads remote files into the project, keeping their paths. pb_data is never pulled (the remote doesn't
@@ -101,7 +122,26 @@ func Pull(ctx context.Context, c *Client, opts PullOptions) (int, error) {
 	if !explicit {
 		paths = DefaultPullPaths
 	}
+	// an older remote, or a path outside the synced set: there are no hashes to compare, so everything is downloaded
+	// aside first, and nothing here changes when a file that would be overwritten differs
+	state := filepath.Join(opts.Dir, syncStateDir)
+	stage := ""
+	if !opts.DryRun {
+		if err := os.MkdirAll(state, 0o755); err != nil {
+			return 0, err
+		}
+		var err error
+		if stage, err = os.MkdirTemp(state, "pull-"); err != nil {
+			return 0, err
+		}
+		defer func() {
+			os.RemoveAll(stage)
+			os.Remove(state) // only when it's empty
+		}()
+	}
 	n := 0
+	var files []FileEntry
+	seen := map[string]bool{} // paths may overlap
 	var pulled []string
 	defer func() {
 		if len(pulled) > 0 {
@@ -125,9 +165,10 @@ func Pull(ctx context.Context, c *Client, opts PullOptions) (int, error) {
 			log(fmt.Sprintf("%s: the listing was truncated; pull subfolders separately", p))
 		}
 		for _, e := range entries {
-			if e.IsDirectory {
+			if e.IsDirectory || seen[e.Path] {
 				continue
 			}
+			seen[e.Path] = true
 			if e.Path == "pb_data" || strings.HasPrefix(e.Path, "pb_data/") { // an older remote still lists it
 				continue
 			}
@@ -140,18 +181,59 @@ func Pull(ctx context.Context, c *Client, opts PullOptions) (int, error) {
 				n++
 				continue
 			}
-			if err := c.Download(ctx, e.Path, dest); err != nil {
-				return n, fmt.Errorf("%s: %w", e.Path, err)
+			if err := c.Download(ctx, e.Path, filepath.Join(stage, filepath.FromSlash(e.Path))); err != nil {
+				return 0, fmt.Errorf("%s: %w", e.Path, err)
 			}
-			pulled = append(pulled, e.Path)
-			if e.Mtime > 0 {
-				t := time.UnixMilli(e.Mtime)
-				_ = os.Chtimes(dest, t, t)
-			}
-			n++
+			files = append(files, e)
 		}
 	}
+	if !opts.Force {
+		var edits []string
+		for _, e := range files {
+			rel := filepath.FromSlash(e.Path)
+			same, err := sameContent(filepath.Join(opts.Dir, rel), filepath.Join(stage, rel))
+			if err != nil {
+				return 0, err
+			}
+			if !same {
+				edits = append(edits, e.Path)
+			}
+		}
+		if len(edits) > 0 {
+			sort.Strings(edits)
+			return 0, &LocalEditsError{Remote: c.Remote.URL, Paths: edits}
+		}
+	}
+	for _, e := range files {
+		rel := filepath.FromSlash(e.Path)
+		dest := filepath.Join(opts.Dir, rel)
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+			return n, err
+		}
+		if err := os.Rename(filepath.Join(stage, rel), dest); err != nil {
+			return n, err
+		}
+		pulled = append(pulled, e.Path)
+		if e.Mtime > 0 {
+			t := time.UnixMilli(e.Mtime)
+			_ = os.Chtimes(dest, t, t)
+		}
+		n++
+	}
 	return n, nil
+}
+
+// sameContent reports whether the file at p, if there is one, has the content of the file at q.
+func sameContent(p, q string) (bool, error) {
+	a, err := os.ReadFile(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return true, nil // nothing to overwrite
+	}
+	if err != nil {
+		return false, err
+	}
+	b, err := os.ReadFile(q)
+	return bytes.Equal(a, b), err
 }
 
 func insideDir(dir, p string) bool {
@@ -253,15 +335,32 @@ func pullByTree(ctx context.Context, c *Client, opts PullOptions, log func(strin
 		}
 	}
 	sort.Strings(want)
-	if opts.DryRun {
-		for _, f := range want {
-			log("   " + f)
-		}
-		return len(want), nil
-	}
 	local, err := s.local()
 	if err != nil {
 		return 0, err
+	}
+	var edits []string
+	for _, f := range want {
+		if s.editedHere(f, local) {
+			edits = append(edits, f)
+		}
+	}
+	if opts.DryRun {
+		edited := map[string]bool{}
+		for _, f := range edits {
+			edited[f] = true
+		}
+		for _, f := range want {
+			if edited[f] {
+				log("   " + f + " (differs here: needs --force)")
+			} else {
+				log("   " + f)
+			}
+		}
+		return len(want), nil
+	}
+	if len(edits) > 0 && !opts.Force {
+		return 0, &LocalEditsError{Remote: c.Remote.URL, Paths: edits}
 	}
 	var fetch []string
 	for _, f := range want {
@@ -278,4 +377,16 @@ func pullByTree(ctx context.Context, c *Client, opts PullOptions, log func(strin
 		log("Couldn't save the deploy base (.pocketone/sync.json): " + err.Error())
 	}
 	return len(want), nil
+}
+
+// editedHere reports whether pulling f would overwrite an edit: the file here differs from the remote's copy and isn't
+// as the last deploy, pull or dev left it. Without a record of f there's no telling, so it counts as one.
+func (s *Syncer) editedHere(f string, local map[string]LocalFile) bool {
+	l, ok := local[f]
+	if !ok {
+		// not a file the sync reads, such as a symlink
+		_, err := os.Lstat(filepath.Join(s.dir, filepath.FromSlash(f)))
+		return err == nil
+	}
+	return l.Hash != s.remote[f] && l.Hash != s.state.Files[f]
 }

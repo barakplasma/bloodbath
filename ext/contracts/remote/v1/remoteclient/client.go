@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"pocketone.dev/ext/extkit"
 	"strconv"
 	"strings"
@@ -44,7 +45,33 @@ type Client struct {
 	Token string
 	// TokenSource says where Token came from, for messages ("P1_TOKEN", "saved login", ...).
 	TokenSource string
-	HTTP        *http.Client
+	// Email is who a saved login signed in as, when it's known.
+	Email string
+	HTTP  *http.Client
+}
+
+// TargetOut is where [Client.PrintTarget] writes: stderr, so a command's output stays clean for a pipe. It's the
+// process's own, since PocketBase's root command discards what cobra writes to its stderr.
+var TargetOut io.Writer = os.Stderr
+
+// PrintTarget says which app a command is about to talk to, and as whom:
+//
+//	→ prod  https://myapp.example.com (admin@example.com)
+//
+// Every command that contacts a remote prints it once, before its first request.
+func (c *Client) PrintTarget() {
+	who := "not signed in"
+	switch {
+	case c.Token != "" && c.Email != "":
+		who = c.Email
+	case c.Token != "":
+		who = c.TokenSource
+	}
+	name := ""
+	if c.Remote.Name != c.Remote.URL { // a remote given as a URL has no other name
+		name = c.Remote.Name + "  "
+	}
+	fmt.Fprintf(TargetOut, "→ %s%s (%s)\n", name, c.Remote.URL, who)
 }
 
 // ErrNotLoggedIn is returned by [Open] when there's no credential for the remote.
@@ -72,7 +99,7 @@ func Open(dir, name string) (*Client, error) {
 		return nil, err
 	}
 	if cr := creds.ByURL[r.URL]; cr != nil && cr.Token != "" {
-		c.Token, c.TokenSource = cr.Token, "saved login ("+cr.Via+")"
+		c.Token, c.TokenSource, c.Email = cr.Token, "saved login ("+cr.Via+")", cr.Email
 		// an OAuth login renews itself a day before it expires
 		if cr.RefreshToken != "" && cr.TokenEndpoint != "" && !cr.Expires.IsZero() && time.Until(cr.Expires) < 24*time.Hour {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

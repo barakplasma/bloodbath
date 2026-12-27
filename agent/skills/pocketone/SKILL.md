@@ -110,13 +110,13 @@ on the commands that read it, so put it after the command name; only `--config` 
 | `desktop build` | Build the app as a native desktop app (`--all` for every platform). |
 | `cache`, `cache clear` | Show or empty `pb_cache`. |
 | `extensions migrations`, `extensions migrate` | List, apply or revert the extensions' own migrations. |
-| `link <url> [token]` | Add a remote (default name `default`, `--name`) and sign in. |
+| `link <url> [token]` | Add a remote (default name `default`, `--name`) and sign in. Asks before pointing an existing name at another URL; `--yes` skips the question. |
 | `login [remote]`, `logout [remote]` | Sign in as a superuser (browser OAuth, opening the superuser form; `--device`; a superuser's email and password when the remote has no OAuth server; `--token`, `--token-stdin`); forget the login. |
 | `remote add <name> <url> [--default]`, `list`, `default`, `rm`, `whoami`, `status`, `logs`, `restart` | Manage remotes; inspect an app. |
 | `remote <contract> <op>` | Every contract operation an app offers, e.g. `remote litestream status`, `remote litestream restore --at -2h`, `remote settings`, `remote bulkmail`, `remote mail suppression`. |
 | `deploy [remote]` | Upload changed `pb_*` files (not `pb_data`), `package.json`, `bun.lock(b)`, `patches/` and production `node_modules`. `--restart`, `--dry-run`, `--out <dir>`, `-i`/`-e`, `--no-node-modules`. Stops and lists files that changed on the remote since the last deploy, pull or dev; `--force` overwrites them. |
 | `dev [remote]` | Two-way sync with a remote and stream its logs. `--prefer local\|remote`, `--push-only`, `--poll`, `--no-logs`. Type `r` and Enter to restart. |
-| `pull [remote] [paths...]` | Download files from a remote (`--dry-run`). |
+| `pull [remote] [paths...]` | Download files from a remote (`--dry-run`). Stops when it would overwrite files edited here; `--force` overwrites them. |
 | `logs [remote] [-n lines]` | Stream a remote's app logs. |
 | `restart [remote]` | Restart a remote so new migrations and packages apply. |
 | `litestream status`, `litestream restore --at <time> [--to file]` | Local point-in-time restore (in place runs on the next start). |
