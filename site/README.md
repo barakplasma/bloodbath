@@ -20,8 +20,9 @@ under `/docs/pages`.
   image).
 - Link previews (X, Discord, Slack): the root layout writes the tags from each page's title and description. The image is
   `pb_pages/assets/social.png` (made by `design/render.sh`) unless the page's front matter has `image: /blog/img/<file>.png`,
-  a 1200x630 PNG. Every new blog post gets its own: `node site/design/post.mjs <slug>` makes one from the post's title
-  and sets `image:`, or use a picture of what the post is about.
+  a 1200x630 PNG. Every new blog post gets a picture of its own subject, never its title on a template: a
+  screenshot of the thing it's about, or a scene drawn in `design/cards/<slug>.html` and rendered with
+  `node site/design/post.mjs <slug>` (`cards/joey.js` has the joey and the pocket in parts).
 - `pb_pages/assets/site.css` is the whole stylesheet: hand-written, no build step.
 - Light and dark themes: each color in `site.css`'s tokens is a `light-dark(light, dark)` pair. The site follows the
   system's setting until the reader picks a theme with the header button (`pb_pages/assets/theme.js`), kept in

@@ -1,0 +1,9 @@
+/* Shared by the blog cards: each is one 1200x630 SVG scene, rendered by ../post.mjs. */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=block');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600&display=block');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=block');
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #0b0d12; }
+svg { display: block; }
+.word { font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
+.mono { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+.chalk { font-family: 'Caveat', cursive; font-weight: 700; }

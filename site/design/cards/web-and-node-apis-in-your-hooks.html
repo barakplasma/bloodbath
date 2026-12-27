@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- npm packages dropping into the pocket -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<svg viewBox="0 0 1200 630" width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="glow"><stop offset="0" stop-color="#4f46e5" stop-opacity="0.55" /><stop offset="1" stop-color="#4f46e5" stop-opacity="0" /></radialGradient>
+  </defs>
+  <circle cx="600" cy="380" r="560" fill="url(#glow)" />
+  <g id="trails" stroke="#a5a8ff" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round"></g>
+  <g id="joey" transform="translate(254 62) scale(1.35)"></g>
+  <g id="boxes"></g>
+  <g id="pocket" transform="translate(254 62) scale(1.35)"></g>
+</svg>
+<script src="joey.js"></script>
+<script>
+  put('joey', JOEY)
+  put('pocket', POCKET + paw(178) + paw(334))
+  // A parcel seen from slightly above, its label on the front
+  const box = ([x, y, w, h, turn, name]) => {
+    const d = 26
+    return `<g transform="translate(${x} ${y}) rotate(${turn})"><g transform="translate(${-w / 2} ${-h / 2})">
+      <path d="M0 0 L${d} ${-d} H${w + d} L${w} 0 Z" fill="#e9bd85"/>
+      <path d="M${w} 0 L${w + d} ${-d} V${h - d} L${w} ${h} Z" fill="#a8713d"/>
+      <rect width="${w}" height="${h}" fill="#cf9558"/>
+      <path d="M${w / 2 - 14} 0 l${d} ${-d} h28 l${-d} ${d} v24 h-28 z" fill="#f4e3c5" fill-opacity="0.75"/>
+      <rect x="14" y="${h - 62}" width="${w - 28}" height="44" rx="5" fill="#f4f1ea"/>
+      <text x="${w / 2}" y="${h - 31}" text-anchor="middle" class="mono" font-size="28" fill="#1b1f2e">${name}</text>
+    </g></g>`
+  }
+  const parcels = [
+    [398, 292, 150, 122, -12, 'axios'],
+    [806, 292, 150, 122, 11, 'pdfkit'],
+    [180, 176, 262, 128, -17, 'jsonwebtoken'],
+    [1030, 176, 168, 124, 16, 'openai'],
+    [420, 104, 128, 104, 10, 'jose'],
+    [796, 92, 128, 104, -11, 'uuid'],
+    [150, 462, 200, 120, 9, 'csv-parse'],
+    [1040, 448, 128, 112, -10, 'joi'],
+  ]
+  put('boxes', parcels.map(box).join(''))
+  put('trails', parcels.slice(2, 6).map(([x, y, w, h]) =>
+    [-0.3, 0, 0.3].map((k) => `<path d="M${x + w * k} ${y - h / 2 - 44} v${-34 - 20 * (k === 0)}"/>`).join('')).join(''))
+</script>
