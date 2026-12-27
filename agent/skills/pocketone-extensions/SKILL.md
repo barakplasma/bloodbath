@@ -38,7 +38,7 @@ Read these before writing code (in a checkout they are `docs/contracts.md` and `
 
 A contract is a named, versioned promise (`remote/v1`): a Go interface in `ext/contracts/<id path>/vN/`
 (`mail.fallback/v1` lives in `ext/contracts/mail/fallback/v1/`). A **wire contract** marks methods
-as operations (`//op:`), and PocketOne turns those into an HTTP API at `/api/_c/<id>/<op>`, a `pocketone remote` command per
+as operations (`//op:`), and PocketOne turns those into an HTTP API at `/api/_c/<id>/<op>`, a `pocketone` command per
 operation, an MCP tool per JSON operation, Go and JS hooks, and a client. An **internal contract** has no operations: only code in the
 app calls it (`kv/v1`, `cache/v1`). Extensions never talk to each other directly; they meet through contracts.
 
