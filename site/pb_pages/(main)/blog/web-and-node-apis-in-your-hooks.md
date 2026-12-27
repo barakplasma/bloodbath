@@ -186,4 +186,4 @@ routerAdd("GET", "/add-raw", async (e) => {
 
 WebAssembly runs on your app's JavaScript thread, so put a slow program in a worker. The [WebAssembly docs](/docs/quickjs/webassembly) have a page for each language, and recipes for things like thumbnails and QR codes.
 
-All of this is in PocketOne v0.0.1-alpha.18.
+It ships in the next PocketOne alpha.
