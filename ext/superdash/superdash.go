@@ -53,10 +53,6 @@ var templateFiles embed.FS
 
 // Config is the extension's settings (pocketone.yaml's `superdash:` section).
 type Config struct {
-	// Collections are the auth collections whose accounts may sign in, each in the ways the collection allows. Empty:
-	// every auth collection. Superusers can always sign in. A password is tried in superusers first, then in this order.
-	Collections []string `json:"collections"`
-
 	// AppPages is whether the app's own files in pb_pages/_superdash are used. Default: true. Turn it off to open the
 	// dashboard when one of them breaks it.
 	AppPages *bool `json:"app_pages"`
@@ -64,22 +60,18 @@ type Config struct {
 
 // Settings is pocketone.yaml's `superdash` section.
 type Settings struct {
-	Enabled     *bool    `yaml:"enabled" doc:"On unless false. Off, PocketBase's own dashboard is the only one."`
-	Collections []string `yaml:"collections" doc:"The auth collections whose accounts may sign in to Superdash, besides superusers. In the standard extensions: superusers only."`
-	AppPages    *bool    `yaml:"app_pages" doc:"Whether the app's own files in pb_pages/_superdash are used. On unless false."`
+	Enabled  *bool `yaml:"enabled" doc:"On unless false. Off, PocketBase's own dashboard is the only one."`
+	AppPages *bool `yaml:"app_pages" doc:"Whether the app's own files in pb_pages/_superdash are used. On unless false."`
 }
 
 // Section is the `superdash` section of pocketone.yaml.
-var Section = extkit.NewSection(Name, Settings{}, "Superdash, the other dashboard at /_/: on or off, who may sign in besides superusers, and whether the app's own pages in it are used.")
+var Section = extkit.NewSection(Name, Settings{}, "Superdash, the other dashboard at /_/: on or off, and whether the app's own pages in it are used.")
 
 // Layer is the section as the extension's settings.
 func (s Settings) Layer() map[string]any {
 	m := map[string]any{}
 	if s.Enabled != nil {
 		m["enabled"] = *s.Enabled
-	}
-	if s.Collections != nil {
-		m["collections"] = s.Collections
 	}
 	if s.AppPages != nil {
 		m["app_pages"] = *s.AppPages
@@ -125,6 +117,13 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 	app.OnRecordAfterDeleteSuccess(core.CollectionNameSuperusers).BindFunc(func(e *core.RecordEvent) error {
 		if err := kvv1.Delete(e.App, prefsName(e.Record)); err != nil {
 			e.App.Logger().Error("superdash: deleting a superuser's preferences", "error", err)
+		}
+		return e.Next()
+	})
+	// a new collection with the same name gets the same id
+	app.OnCollectionAfterDeleteSuccess().BindFunc(func(e *core.CollectionEvent) error {
+		if err := SetSignIn(e.App, e.Collection, false); err != nil {
+			e.App.Logger().Error("superdash: a deleted collection may still sign in", "collection", e.Collection.Name, "error", err)
 		}
 		return e.Next()
 	})
@@ -195,8 +194,8 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		allowPanels(e)
 		page := map[string]any{
 			"nonce": nonce, "folders": d.folders(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
-			"version": version(),
-			"lucide":  strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
+			"version": version(), "signsIn": d.allows, "setSignIn": func(c *core.Collection, on bool) error { return SetSignIn(e.App, c, on) },
+			"lucide": strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
 				found, total := findIcons(search, limit)
 				names := make([]any, len(found))
 				for i, icon := range found {
@@ -261,10 +260,6 @@ func setCookie(e *core.RequestEvent, name, value string, maxAge int) {
 // overTLS is whether the browser uses https. Behind a proxy that ends TLS the request itself is plain HTTP.
 func overTLS(e *core.RequestEvent) bool {
 	return e.IsTLS() || e.Request.Header.Get("X-Forwarded-Proto") == "https"
-}
-
-func (d *dash) allows(c *core.Collection) bool {
-	return c.Name == core.CollectionNameSuperusers || len(d.cfg.Collections) == 0 || slices.Contains(d.cfg.Collections, c.Name)
 }
 
 // PageData is what the template set's pages get. Which fields are set depends on the page.

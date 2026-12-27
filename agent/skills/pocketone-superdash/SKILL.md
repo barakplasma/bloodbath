@@ -26,8 +26,8 @@ Before you start:
 - **The app needs Superdash.** The `pocketone` binary has it, unless `pocketone.yaml` says `superdash: {enabled: false}`. A
   Go build without the standard set adds it ([install](reference/docs/extensions/superdash/index.md#install)).
 - **Sign in at `/_/login`.** `/_/` is PocketBase's dashboard until the superuser chooses Superdash, and signing in there
-  chooses it. Only superusers may sign in until `superdash: {collections: [staff]}` in `pocketone.yaml` names other auth
-  collections.
+  chooses it. Only superusers may sign in until the **Superdash** switch on an auth collection's Sign-in tab is on, or a
+  migration sets it: `$kv.set('_superdash/sign-in', [staff.id])`, the ids of every collection that may.
 - **Read the Pages guide** if you don't know Pages: `pages.md` in the `pocketone` skill, or
   [pocketone.dev/docs/pages](https://pocketone.dev/docs/pages). Page code runs in the app's JS engine, not Node, and
   `ctx.pb()` and `ctx.app` return results directly, without `await`.

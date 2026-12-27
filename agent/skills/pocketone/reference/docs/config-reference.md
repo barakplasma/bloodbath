@@ -496,12 +496,11 @@ Owned by [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback).
 
 #### `superdash:`
 
-Superdash, the other dashboard at /_/: on or off, who may sign in besides superusers, and whether the app's own pages in it are used.
+Superdash, the other dashboard at /_/: on or off, and whether the app's own pages in it are used.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, PocketBase's own dashboard is the only one. |
-| `collections` | list of string |  | The auth collections whose accounts may sign in to Superdash, besides superusers. In the standard extensions: superusers only. |
 | `app_pages` | bool |  | Whether the app's own files in pb_pages/_superdash are used. On unless false. |
 
 Owned by [Superdash](https://pocketone.dev/docs/extensions/superdash).

@@ -20,7 +20,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
 	"pocketone.dev/ext/devusers"
-	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/superdash"
 	"pocketone.dev/ext/superdash/superdashtest"
 )
@@ -476,7 +475,8 @@ func expired(t *testing.T, r *core.Record, kind, secret string) string {
 // The links in PocketBase's emails are for every auth collection's accounts, also those that can't use the dashboard.
 func TestEmailLinks(t *testing.T) {
 	t.Parallel()
-	s := superdashtest.New(t, extkit.Config{{"collections": []any{"clients"}}})
+	s := superdashtest.New(t, nil)
+	s.LetIn("users", false)
 	u := user(s)
 	u.SetVerified(false)
 	if err := s.App.Save(u); err != nil {

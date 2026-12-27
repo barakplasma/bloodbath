@@ -6,7 +6,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -24,12 +23,6 @@ const (
 	setupPath         = LoginPath + "/pbinstall"
 	setupBackupPath   = setupPath + "/backup"
 )
-
-// signsInHere reports whether accounts of c are known to use the dashboard. An app's own users mostly don't, so the
-// pages of their links don't send them there.
-func (d *dash) signsInHere(c *core.Collection) bool {
-	return c.Name == core.CollectionNameSuperusers || slices.Contains(d.cfg.Collections, c.Name)
-}
 
 const badLink = "This link has expired or was already used."
 
@@ -66,7 +59,7 @@ func (d *dash) confirmVerification(e *core.RequestEvent) error {
 		return e.InternalServerError("", err)
 	}
 	if res.ok() {
-		return d.render(e, "message", http.StatusOK, PageData{Notice: email + " is confirmed.", SignIn: d.signsInHere(c)})
+		return d.render(e, "message", http.StatusOK, PageData{Notice: email + " is confirmed.", SignIn: d.allows(c)})
 	}
 	status, msg := linkProblem(res)
 	if res.wrong("token") != "" {
@@ -82,7 +75,7 @@ func (d *dash) confirmPasswordReset(e *core.RequestEvent) error {
 		claims, _ := security.ParseUnverifiedJWT(token)
 		id, _ := claims[core.TokenClaimCollectionId].(string)
 		c, err := d.app.FindCachedCollectionByNameOrId(id)
-		return d.render(e, "message", http.StatusBadRequest, PageData{Error: badLink, Forgot: err == nil && d.signsInHere(c)})
+		return d.render(e, "message", http.StatusBadRequest, PageData{Error: badLink, Forgot: err == nil && d.allows(c)})
 	}
 	data := PageData{Token: token, Email: rec.Email()}
 	if !e.Request.PostForm.Has("password") {
@@ -95,7 +88,7 @@ func (d *dash) confirmPasswordReset(e *core.RequestEvent) error {
 		return e.InternalServerError("", err)
 	}
 	if res.ok() {
-		return d.render(e, "message", http.StatusOK, PageData{Notice: "Your password is changed. You can sign in with the new one.", SignIn: d.signsInHere(rec.Collection())})
+		return d.render(e, "message", http.StatusOK, PageData{Notice: "Your password is changed. You can sign in with the new one.", SignIn: d.allows(rec.Collection())})
 	}
 	status, msg := linkProblem(res)
 	data.Error, data.Errors = refused(res, msg, "password", "passwordConfirm")
@@ -119,7 +112,7 @@ func (d *dash) confirmEmailChange(e *core.RequestEvent) error {
 		return e.InternalServerError("", err)
 	}
 	if res.ok() {
-		return d.render(e, "message", http.StatusOK, PageData{Notice: "Your email address is changed. You can sign in with " + email + ".", SignIn: d.signsInHere(rec.Collection())})
+		return d.render(e, "message", http.StatusOK, PageData{Notice: "Your email address is changed. You can sign in with " + email + ".", SignIn: d.allows(rec.Collection())})
 	}
 	if res.wrong("token") != "" { // the link is good, so it's the address
 		return d.render(e, "message", http.StatusBadRequest, PageData{Error: "Your email address can't be changed to " + email + "."})

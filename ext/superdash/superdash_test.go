@@ -107,14 +107,84 @@ func TestSuperuserIPs(t *testing.T) {
 	}
 }
 
-func TestCollectionsSetting(t *testing.T) {
+// A superuser decides on a collection's Sign-in tab whether its accounts may sign in here, from the next request on.
+func TestWhoMaySignIn(t *testing.T) {
 	t.Parallel()
-	s := superdashtest.New(t, extkit.Config{{"collections": []any{"clients"}}})
-	if res := s.Do("POST", superdash.LoginPath, creds(devusers.UserEmail, devusers.Password), nil); session(res) != nil {
-		t.Error("a collection that isn't listed signed in")
+	s := superdashtest.New(t, nil)
+	s.LetIn("users", false)
+	signsIn := func(email string) bool {
+		t.Helper()
+		return session(s.Do("POST", superdash.LoginPath, creds(email, devusers.Password), nil)) != nil
 	}
-	if res := s.Do("POST", superdash.LoginPath, creds(devusers.SuperuserEmail, devusers.Password), nil); session(res) == nil {
-		t.Error("superusers can always sign in")
+	if signsIn(devusers.UserEmail) || !signsIn(devusers.SuperuserEmail) {
+		t.Fatal("only superusers may sign in until a collection is let in")
+	}
+	const tab = "/_/collections/users/sign-in"
+	super := s.SignedIn(devusers.SuperuserEmail)
+	set := func(on string) {
+		t.Helper()
+		f := s.Form(tab, super)
+		if on == "" {
+			f.Values.Del("superdash")
+		} else {
+			f.Set("superdash", on)
+		}
+		s.Saved(s.Do("POST", tab, f.Values, super))
+		if got := s.Form(tab, super).Values.Has("superdash"); got != (on != "") {
+			t.Fatalf("the switch is on: %v", got)
+		}
+	}
+	before := s.Collection("users").Updated.String()
+	set("on")
+	if s.Collection("users").Updated.String() != before {
+		t.Error("the collection itself was saved")
+	}
+	user := s.SignedIn(devusers.UserEmail)
+	s.Page(tab, user, 404, nil, []string{`name="superdash"`})
+
+	// it follows a renamed collection
+	c := s.Collection("users")
+	c.Name = "members"
+	if err := s.App.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	if !signsIn(devusers.UserEmail) {
+		t.Error("a renamed collection can't sign in")
+	}
+	c.Name = "users"
+	if err := s.App.Save(c); err != nil {
+		t.Fatal(err)
+	}
+
+	set("") // and signs out who is signed in
+	if home := s.Body(s.Do("GET", "/_/logs/", nil, user)); !strings.Contains(home, `name="identity"`) || signsIn(devusers.UserEmail) {
+		t.Error("still signed in after the collection was stopped")
+	}
+	s.Page("/_/collections/_superusers/sign-in", super, 200, nil, []string{`name="superdash"`})
+}
+
+// A new collection with the name of a deleted one gets the same id, but not its place here.
+func TestDeletedCollection(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	add := func() *core.Collection {
+		t.Helper()
+		c := core.NewAuthCollection("staff")
+		if err := s.App.Save(c); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	c := add()
+	s.LetIn("staff", true)
+	if err := s.App.Delete(c); err != nil {
+		t.Fatal(err)
+	}
+	if again := add(); again.Id != c.Id {
+		t.Fatalf("ids %s and %s", c.Id, again.Id)
+	}
+	if v, _, err := kvv1.GetString(s.App, "_superdash/sign-in"); err != nil || strings.Contains(v, c.Id) {
+		t.Errorf("%s, %v", v, err)
 	}
 }
 

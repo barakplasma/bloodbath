@@ -12,7 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- [Superdash](../superdash/README.md) (`superdash`) joins the set, on by default: a second dashboard, which a superuser chooses with a link at the top of PocketBase's. Only superusers may sign in to it until `superdash: {collections: [...]}` names other auth collections. `superdash: {enabled: false}` turns it off. `set.Superdash` configures it in a Go build.
+- [Superdash](../superdash/README.md) (`superdash`) joins the set, on by default: a second dashboard, which a superuser chooses with a link at the top of PocketBase's. Only superusers may sign in to it until one turns on **Superdash** on another auth collection's Sign-in tab. `superdash: {enabled: false}` turns it off. `set.Superdash` configures it in a Go build.
 
 ### Changed
 

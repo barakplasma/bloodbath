@@ -8,6 +8,8 @@ import { accounts, emails, save, superusers, values } from '../_private/signin'
 import { known, logo } from '../_private/providers'
 
 const identity = 'passwordAuth.identityFields'
+// Superdash's own switch: who may sign in here isn't one of the collection's options, so it's saved apart (audience.go).
+const here = 'superdash'
 
 // A switch with a title and what it does, and the options that matter while it's on.
 type Method = { key: string; title: string; label: string; help?: string; fields?: Input[] }
@@ -41,8 +43,11 @@ function methods(coll: any): Method[] {
       { key: 'mfa.rule', label: 'Only when this is true', type: 'code', code: 'filter', help: "A rule about the account, such as email != ''. Empty asks everyone." },
     ] },
     { key: 'authAlert.enabled', title: 'Login alert', label: 'Email an account when someone signs in to it from a new location.' },
+    ...(isSuperusers ? [] : [{ key: here, title: 'Superdash', label: 'Let these accounts sign in to this dashboard, at /_/login. They see only the pages opened to them.' }]),
   ]
 }
+const dash = (ctx: pages.Context) => ctx.req.event.get('superdash')
+const collectionOf = (ctx: pages.Context, c: { id: string }) => ctx.app.findCollectionByNameOrId(c.id)
 const inputs = (list: Method[]): Input[] => list.flatMap(({ key, title, fields = [] }) => [{ key, label: title, type: 'bool' }, ...fields])
 
 export default {
@@ -50,7 +55,7 @@ export default {
     const { c, coll } = accounts(ctx)
     ctx.meta('title', c.name)
     const list = methods(coll), fields = inputs(list)
-    const now = { ...values(coll, fields), [identity]: coll.passwordAuth.identityFields }
+    const now = { ...values(coll, fields), [identity]: coll.passwordAuth.identityFields, ...(c.name === superusers ? {} : { [here]: dash(ctx).signsIn(collectionOf(ctx, c)) }) }
     const all = c.name === superusers || !coll.oauth2.providers.length ? [] : known(ctx)
     return {
       parents: crumbs(), tabs: tabs(ctx, c, 'Sign-in'), c, coll, methods: list, fields, identity, choices: identityFields(coll), values: now, was: print(now), errors: {}, more: [], problem: '',
@@ -63,10 +68,11 @@ export default {
   },
   post(ctx) {
     const { c, coll, fields, values: now } = ctx.data
-    const { saved, ...again } = save(ctx, fields, { now, coll: () => coll, typed: (sent) => ({ [identity]: [...(sent[identity] ?? [])] }) }, (change, typed) => {
+    const { saved, ...again } = save(ctx, fields, { now, coll: () => coll, typed: (sent) => ({ [identity]: [...(sent[identity] ?? [])] }) }, ({ [here]: letIn, ...change }, typed) => {
       const answer = Object.keys(change).length ? ctx.pb().collections.update(c.id, change) : coll
+      if (letIn !== undefined) dash(ctx).setSignIn(collectionOf(ctx, c), letIn)
       // PocketBase has rules of its own for some collections, and may keep an option as it was
-      const kept = fields.filter((f: Input) => f.type === 'bool' && at(answer, f.key) !== typed[f.key])
+      const kept = fields.filter((f: Input) => f.type === 'bool' && f.key !== here && at(answer, f.key) !== typed[f.key])
       return kept.map((f: Input) => `"${f.label}" ${at(answer, f.key) ? 'on' : 'off'}`)
     })
     if (!saved) return again

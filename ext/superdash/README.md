@@ -30,15 +30,30 @@ The module is `pocketone.dev/ext/superdash`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `collections` | superusers only in `pocketone`; every auth collection in a Go build that adds Superdash itself | The auth collections whose accounts may sign in, each in the ways the collection allows, in the order they're tried. Superusers always can. |
 | `app_pages` | `true` | Whether to use the app's own files in `pb_pages/_superdash/`. Turn it off to open the dashboard when one of them breaks it. |
 
 In `pocketone.yaml`:
 
 ```yaml
 superdash:
-  collections: [staff]
+  app_pages: false
 ```
+
+### Who may sign in
+
+Superusers always can. To let the accounts of another auth collection in, open the collection, go to its **Sign-in** tab,
+turn on **Superdash** and save. It works at once, without a restart. Turning it off signs out everyone in the collection
+who is signed in here. They see only the pages [opened to them](#add-your-own-pages).
+
+An app that creates the collection in a migration can turn it on there too. The value has the ids of all the collections
+that may sign in:
+
+```js
+app.save(staff)
+$kv.set("_superdash/sign-in", [staff.id])
+```
+
+In Go: `superdash.SetSignIn(app, collection, true)`.
 
 ## Use
 
@@ -160,7 +175,7 @@ each changed rule's old and new value first. An empty filter isn't saved, since 
 ### Sign-in options
 
 An auth collection's Sign-in tab has a switch for each way to sign in (password, OAuth2, one-time password), for
-multi-factor authentication and for the login alert. The options of each show while it's on.
+multi-factor authentication, for the login alert, and for [signing in to Superdash](#who-may-sign-in). The options of each show while it's on.
 
 - **Add provider** adds an OAuth2 provider, and the first one turns OAuth2 on. A saved client secret is never shown. Leave
   it empty to keep it. For Apple, the page can make the secret from your key. Pointing an OIDC provider at another server

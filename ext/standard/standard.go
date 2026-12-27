@@ -120,7 +120,7 @@ func New() *Set {
 		LLMSearch:   llmsearch.New(),
 		UICache:     uicache.New(),
 		// an app names its own collections in pocketone.yaml
-		Superdash: superdash.New(superdash.Config{Collections: []string{core.CollectionNameSuperusers}}),
+		Superdash: superdash.New(superdash.Config{}),
 		KV:        kv.New(),
 	}
 }

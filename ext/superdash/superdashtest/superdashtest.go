@@ -48,8 +48,8 @@ type Site struct {
 	Pages   string // the app's pb_pages
 }
 
-// New serves an app the way apis.Serve does, PocketBase's own dashboard included, with the devusers accounts. layers is
-// each extension's config, as pocketone.yaml has it; nil for none.
+// New serves an app the way apis.Serve does, PocketBase's own dashboard included, with the devusers accounts. Accounts in
+// users may sign in to Superdash; [Site.LetIn] lets others in, or stops them. layers is each extension's config, as pocketone.yaml has it; nil for none.
 func New(t *testing.T, layers extkit.Config, more ...extkit.Extension) *Site {
 	t.Helper()
 	app, err := tests.NewTestApp()
@@ -85,7 +85,16 @@ func New(t *testing.T, layers extkit.Config, more ...extkit.Extension) *Site {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.LetIn("users", true)
 	return s
+}
+
+// LetIn sets whether accounts of an auth collection may sign in to Superdash.
+func (s *Site) LetIn(collection string, on bool) {
+	s.T.Helper()
+	if err := superdash.SetSignIn(s.App, s.Collection(collection), on); err != nil {
+		s.T.Fatal(err)
+	}
 }
 
 // cheapPasswords lowers the hashing cost of the test app's passwords: every sign-in checks several, and at the real

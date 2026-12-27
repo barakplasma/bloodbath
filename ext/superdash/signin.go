@@ -144,7 +144,7 @@ func offers(c *core.Collection, method string) bool {
 }
 
 // collections are where an account may be that signs in with a method, in the order they are tried: superusers, then the
-// allowed auth collections in the setting's order, else by name. After the first of two steps it's the account's own, and
+// auth collections that may, in the order they were let in. After the first of two steps it's the account's own, and
 // only with another method.
 func (d *dash) collections(f flow, method string) ([]*core.Collection, error) {
 	cols, err := d.app.FindAllCollections(core.CollectionTypeAuth)
@@ -154,6 +154,7 @@ func (d *dash) collections(f flow, method string) ([]*core.Collection, error) {
 	cols = slices.DeleteFunc(cols, func(c *core.Collection) bool {
 		return !d.allows(c) || !offers(c, method) || (f.account != nil && (c.Id != f.account.Collection().Id || method == f.method))
 	})
+	order := d.audience()
 	last := func(c *core.Collection) int {
 		if c.Name == core.CollectionNameSuperusers {
 			return 0
@@ -161,7 +162,7 @@ func (d *dash) collections(f flow, method string) ([]*core.Collection, error) {
 		return 1
 	}
 	slices.SortFunc(cols, func(a, b *core.Collection) int {
-		return cmp.Or(cmp.Compare(last(a), last(b)), cmp.Compare(slices.Index(d.cfg.Collections, a.Name), slices.Index(d.cfg.Collections, b.Name)),
+		return cmp.Or(cmp.Compare(last(a), last(b)), cmp.Compare(slices.Index(order, a.Id), slices.Index(order, b.Id)),
 			strings.Compare(a.Name, b.Name))
 	})
 	return cols, nil
