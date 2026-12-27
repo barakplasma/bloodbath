@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -223,4 +224,28 @@ func TestReconnectMothershipRestart(t *testing.T) {
 		return s
 	})
 	waitChange(t, changes, x.Id, isBlocked(http.StatusConflict))
+}
+
+// An instance first asked for between Snapshot and Watch, while the host is starting, reaches the host when Watch starts.
+func TestAnswerBeforeWatch(t *testing.T) {
+	m := mothershipApp(t)
+	c := New(Config{URL: m.url, Email: "ms@test.local", Password: "pw-12345678", Self: "lax-1",
+		InternalURL: "http://10.0.0.5:8080", Heartbeat: time.Hour, Logger: quiet})
+	c.UseBucket(&memBucket{m: map[string][]byte{}})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	if _, err := c.Snapshot(ctx); err != nil {
+		t.Fatal(err)
+	}
+	x := save(t, m.app, "instances", "", map[string]any{"name": "x", "edge": c.SelfRecord(), "power": true})
+	if _, ok := lookup(t, c, "x.example.test"); !ok {
+		t.Fatal("x not answered before Watch")
+	}
+	changes, err := c.Watch(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := nextChange(t, changes, x.Id); got.Kind != instancetypesv1.Upsert {
+		t.Fatalf("the host isn't told about x: %+v", got)
+	}
 }

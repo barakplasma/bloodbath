@@ -9,6 +9,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Fixed
 
 - After its stream to the mothership reconnects, an edge asks again for the instances it was serving, until each is answered. Before, a power-off, a suspension or a changed setting didn't reach a running app until a request named one of its hostnames. An instance first served while the stream was down is followed too.
+- An instance first asked for while an edge is starting is reported to the edge's host. Before, it was served, but the host didn't hear of it until something about it changed.
 
 ## 0.0.2 (2026-12-20)
 

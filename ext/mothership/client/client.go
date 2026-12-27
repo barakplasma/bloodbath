@@ -105,6 +105,7 @@ type Client struct {
 	helloOnce sync.Once
 
 	started atomic.Bool
+	early   map[string]instancetypesv1.Change // each instance's last change before Watch, by id; sent when Watch starts
 	runOnce sync.Once
 	out     chan instancetypesv1.Change
 	done    <-chan struct{}
@@ -163,7 +164,8 @@ func New(cfg Config) *Client {
 	}
 	cfg.URL = strings.TrimRight(cfg.URL, "/")
 	return &Client{cfg: cfg, log: log, hc: hc, pending: map[string]*ask{}, byID: map[string]map[string]bool{},
-		followRetry: time.Second, served: map[string]instancetypesv1.Instance{}, hello: make(chan struct{}), out: make(chan instancetypesv1.Change, 1024)}
+		followRetry: time.Second, served: map[string]instancetypesv1.Instance{}, early: map[string]instancetypesv1.Change{},
+		hello: make(chan struct{}), out: make(chan instancetypesv1.Change, 1024)}
 }
 
 // FromSection returns a client for pocketone.yaml's `mothership` section, or nil when the section names no
@@ -492,9 +494,11 @@ func (c *Client) isStandingLocked(id string) bool {
 	return false
 }
 
-// emitLocked tells the host about a change (after Watch; before it, Snapshot's list carries the state).
+// emitLocked tells the host about a change. Before Watch it's kept for Watch to send: a request can come while the
+// host is still starting.
 func (c *Client) emitLocked(ch instancetypesv1.Change) {
 	if !c.started.Load() {
+		c.early[ch.Instance.ID] = ch
 		return
 	}
 	select {
@@ -543,14 +547,25 @@ func (c *Client) Snapshot(ctx context.Context) ([]instancetypesv1.Instance, erro
 	out := append([]instancetypesv1.Instance(nil), c.standing...)
 	for _, s := range out {
 		c.served[s.ID] = s
+		delete(c.early, s.ID) // the returned list carries it
 	}
 	return out, nil
 }
 
 // Watch implements [sourcev1.Source]: changes to instances the host was handed (an answer changed, the standing set
-// changed) until ctx is done.
+// changed) until ctx is done. Changes from before the first call come first.
 func (c *Client) Watch(ctx context.Context) (<-chan instancetypesv1.Change, error) {
-	c.started.Store(true)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.started.Load() {
+		// nothing reads the channel until this returns, so it needs room for every early change
+		c.out = make(chan instancetypesv1.Change, cap(c.out)+len(c.early))
+		for _, ch := range c.early {
+			c.out <- ch
+		}
+		c.early = nil
+		c.started.Store(true)
+	}
 	return c.out, nil
 }
 
