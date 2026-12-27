@@ -257,7 +257,7 @@ main.page{padding:28px 36px 64px;max-width:1320px}
 .views a[aria-current]{background:light-dark(#fff,#35332d);border-color:var(--edge);color:var(--fg);box-shadow:var(--shadow)}
 
 /* Tables. .scroll is the frame around one, which scrolls sideways. */
-.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin:12px 0 16px}
+.scroll{position:relative;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin:12px 0 16px}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{text-align:left;vertical-align:top;padding:8px 14px;border-top:1px solid var(--line);max-width:380px;overflow-wrap:break-word}
 td{min-width:80px}
