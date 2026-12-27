@@ -9,7 +9,15 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
+- **Skills:** `$mcp.addSkill` (Go: `mcpv1.AddSkill`) hands the agents that connect an [Agent Skill](https://agentskills.io) for your app, from a folder with `SKILL.md`. Clients that support MCP's Skills extension load it that way; others are told about it when they connect and read it with the new `mcp_read_skill` tool. `roles` limits who gets it ([Give agents a skill](docs/skills.md), [Skills](README.md#skills)).
+- Skill files are MCP resources too (`resources/list`, `resources/read`).
+- MCP protocol version `2026-07-28`, beside the earlier ones.
+- The app's `/llms.txt` names its public skills.
 - An agent a superuser connects is told where to get the [Agent Skills](https://pocketone.dev/docs/agents) for writing the app's code.
+
+### Changed
+
+- A request with an unsupported `MCP-Protocol-Version` gets error code `-32022` with the supported versions, instead of `-32600`.
 
 ## 0.0.3 (2026-12-20)
 

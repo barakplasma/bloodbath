@@ -1,6 +1,6 @@
 // ---- ext/mcp: $mcp ----
 
-/** MCP's types: the tools /mcp offers, each one REST endpoint, and the requests they make. */
+/** MCP's types: the tools /mcp offers, each one REST endpoint, the requests they make, and skills. */
 declare namespace mcp {
   /** The REST request a tool makes; a request transform may change it. */
   interface ToolRequest {
@@ -52,6 +52,22 @@ declare namespace mcp {
       truncated: boolean;
     }) => any;
   }
+  /** An Agent Skill (https://agentskills.io): a SKILL.md with instructions, and the files it refers to. */
+  interface Skill {
+    /** Up to 64 lowercase letters, digits and single hyphens. Default: the front matter of SKILL.md. */
+    name?: string;
+    /** What the skill does and when to use it, in up to 1024 characters. Default: the front matter of SKILL.md. */
+    description?: string;
+    /** The folder with SKILL.md, as an absolute path: `${__hooks}/blog/skill`. Give this or body. */
+    path?: string;
+    /** The text of SKILL.md, for a skill of one file. */
+    body?: string;
+    /**
+     * Auth collections whose accounts get the skill; to others it doesn't exist (default: everyone who can connect, and
+     * its name and description are in /llms.txt). ["_superusers"] is a skill for superusers.
+     */
+    roles?: string[];
+  }
 }
 
 /**
@@ -67,6 +83,15 @@ declare namespace mcp {
 declare var $mcp: {
   /** Declares a tool, at the top level of a pb_hooks file. Adding the same name again replaces it. */
   addEndpoint(def: mcp.Endpoint): void;
+  /**
+   * Hands an Agent Skill to the agents that connect, at the top level of a pb_hooks file. Adding the same name again
+   * replaces it. Throws when the skill can't be read or isn't valid.
+   *
+   * ```js
+   * $mcp.addSkill({ path: `${__hooks}/blog/skill` })
+   * ```
+   */
+  addSkill(skill: mcp.Skill): void;
   /** Escapes a value for one {name} part of a tool's path. */
   pathValue(value: string): string;
   /** Adds text to the server's instructions for the model. */

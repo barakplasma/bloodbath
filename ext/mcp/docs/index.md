@@ -69,6 +69,17 @@ tools, agents are told to prefer them over the built-in ones.
 [Build your own tools](custom-tools.md) walks through a whole set in TypeScript: arguments, reshaping requests and
 results, and a tool for each kind of account.
 
+## Teach agents your app
+
+A skill is a page of instructions for an agent, such as how to write and publish a post with your tools. Add one from
+`pb_hooks`, and every agent that connects can read it:
+
+```js
+$mcp.addSkill({ path: `${__hooks}/blog-skill` }) // a folder with SKILL.md
+```
+
+[Give agents a skill](skills.md) shows how to write one and choose who gets it.
+
 ## What's covered
 
 - **Limited to scopes:** with **Only these**, each call is checked like a request from an
@@ -97,7 +108,7 @@ token with scopes works only if one of them covers `/mcp`, so to limit an agent,
 ## Change it or turn it off
 
 MCP is on in every app, and an agent can do nothing until someone signs it in. Agents that browse your site find it
-through your app's [`/llms.txt`](/docs/llms-txt), where MCP adds a section with its address and how to sign in. To turn
+through your app's [`/llms.txt`](/docs/llms-txt), where MCP adds a section with its address, how to sign in and the names of your public skills. To turn
 MCP off, in `pocketone.yaml`:
 
 ```yaml

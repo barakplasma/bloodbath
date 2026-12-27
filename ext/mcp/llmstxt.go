@@ -35,8 +35,8 @@ func (s *Server) servesMCP() bool {
 	return ok && own.s == s
 }
 
-// LLMsTxt is MCP's section of /llms.txt for the request: the /mcp URL and how to sign in. It never lists tools (they
-// differ by caller) or the server's instructions (they're for a connected agent).
+// LLMsTxt is MCP's section of /llms.txt for the request: the /mcp URL and how to sign in. It names the skills
+// open to every caller, but never tools (they differ by caller), skills for some roles or the server's instructions (they're for a connected agent).
 func (s *Server) LLMsTxt(e *core.RequestEvent) string {
 	var b strings.Builder
 	b.WriteString("This app has an MCP server. Connect an MCP client to:\n\n")
@@ -49,6 +49,12 @@ func (s *Server) LLMsTxt(e *core.RequestEvent) string {
 	}
 	b.WriteString("- Metadata: " + s.publicOrigin(e) + mcpv1.MetadataPath + "\n")
 	b.WriteString("- Tools run as whoever signed in, with that account's API rules, so which tools you get depends on who you are. Ask the server (`tools/list`) once connected.\n")
+	if public := s.skillsFor(nil); len(public) > 0 { // what a caller without a role gets
+		b.WriteString("- Skills, instructions for using this app that you can read once connected:\n")
+		for _, sk := range public {
+			b.WriteString("  - " + skillLine(sk) + "\n")
+		}
+	}
 	b.WriteString("- Docs: [MCP for AI agents](" + docsURL + "): connecting a client, scopes, revoking\n")
 	return b.String()
 }

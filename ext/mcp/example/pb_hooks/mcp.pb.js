@@ -32,3 +32,6 @@ $mcp.addEndpoint({
 })
 
 $mcp.instructions('example_list_recent_users lists the newest app users.')
+
+// A skill: instructions an agent reads when it connects, from a folder with SKILL.md and the files it refers to.
+$mcp.addSkill({ path: `${__hooks}/recent-users` })

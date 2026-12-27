@@ -200,8 +200,8 @@ func TestProtocol(t *testing.T) {
 	}
 
 	r = h.rpc(tok, "initialize", map[string]any{"protocolVersion": "1999-01-01"})
-	if v := r.body["result"].(map[string]any)["protocolVersion"]; v != SupportedVersions[0] {
-		t.Fatalf("unknown version: want newest, got %v", v)
+	if v := r.body["result"].(map[string]any)["protocolVersion"]; v != "2025-11-25" {
+		t.Fatalf("unknown version: want the newest with a handshake, got %v", v)
 	}
 
 	if r = h.rpc(tok, "ping", nil); r.code != 200 || r.body["result"] == nil {
@@ -226,7 +226,7 @@ func TestProtocol(t *testing.T) {
 	if r = h.do(http.MethodPost, "/mcp", tok, `{"jsonrpc":"2.0","id":1,"method":"ping"}`, "Origin", "https://evil.example"); r.code != http.StatusForbidden {
 		t.Fatalf("foreign origin: want 403, got %d", r.code)
 	}
-	r = h.do(http.MethodPost, "/mcp", tok, `{"jsonrpc":"2.0","id":"abc","method":"resources/list"}`)
+	r = h.do(http.MethodPost, "/mcp", tok, `{"jsonrpc":"2.0","id":"abc","method":"prompts/list"}`)
 	if e, _ := r.body["error"].(map[string]any); e == nil || e["code"] != float64(codeMethodNotFound) || r.body["id"] != "abc" {
 		t.Fatalf("unknown method: %s", r.raw)
 	}

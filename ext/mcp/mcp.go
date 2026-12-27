@@ -47,7 +47,7 @@ const (
 )
 
 // SupportedVersions are the MCP protocol revisions this server speaks, newest first.
-var SupportedVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26"}
+var SupportedVersions = []string{VersionStateless, "2025-11-25", "2025-06-18", "2025-03-26"}
 
 // Config is set by whoever builds the binary (or, with Pocker, per instance).
 type Config struct {
@@ -59,7 +59,7 @@ type Config struct {
 	Description string
 	// Icons go to serverInfo.icons, e.g. [{"src": "https://…/logo.png", "mimeType": "image/png"}].
 	Icons []map[string]any
-	// Instructions are sent in initialize, before anything extensions and hooks add with [Server.AddInstructions].
+	// Instructions are sent on connect, before anything extensions and hooks add with [Server.AddInstructions].
 	Instructions string
 
 	// PublicURL is the origin clients reach the app at, used for the resource URL in protected resource metadata
@@ -310,6 +310,9 @@ func (s *Server) Path() string { return DefaultPath }
 
 // AddEndpoint registers a tool. It fails on an invalid or duplicate name, or a missing method or path.
 func (s *Server) AddEndpoint(t Endpoint) error {
+	if t.Name == ReadSkillTool {
+		return fmt.Errorf("mcp: the tool name %s is taken: it reads the app's skills", ReadSkillTool)
+	}
 	if !toolName.MatchString(t.Name) {
 		return fmt.Errorf("mcp: invalid tool name %q (1-128 of A-Za-z0-9_.-)", t.Name)
 	}
@@ -431,7 +434,7 @@ func (s *Server) tool(name string) *Endpoint {
 	return s.tools[name]
 }
 
-// AddInstructions appends a paragraph to the instructions sent in initialize (extensions describe their tools here).
+// AddInstructions appends a paragraph to the instructions sent on connect (extensions describe their tools here).
 func (s *Server) AddInstructions(text string) {
 	if text = strings.TrimSpace(text); text == "" {
 		return

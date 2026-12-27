@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
 	"pocketone.dev/ext/extkit/js"
 )
 
@@ -32,6 +33,7 @@ import (
 //	  response: ({ status, json, body }) => (status === 200 ? { published: json.id } : json),
 //	})
 //	$mcp.instructions("blog_publish_post also emails subscribers.")
+//	$mcp.addSkill({ path: `${__hooks}/blog/skill` }) // a folder with SKILL.md: how to use the app, for connected agents
 //	$mcp.tools() // -> ["blog_publish_post", "pb_check_health", …]
 //
 // request and response run on the app's VM (they may use the file's top-level variables); the REST call itself runs
@@ -132,6 +134,16 @@ func BindJS(app core.App, rt js.Runtime) {
 			}
 			return nil, addEndpoint(t)
 		}),
+		"addSkill": js.NativeFunc(func(c js.Call) (any, error) {
+			sk, err := skillFromJS(c.Arg(0).Object())
+			if err == nil {
+				err = mcpv1.AddSkill(app, sk)
+			}
+			if err != nil {
+				return nil, errors.New("$mcp.addSkill: " + err.Error())
+			}
+			return nil, nil
+		}),
 		"pathValue": func(v string) (string, error) { return PathValue(v) },
 		"instructions": func(text string) {
 			if s := For(app); s != nil {
@@ -153,6 +165,34 @@ func BindJS(app core.App, rt js.Runtime) {
 			return names
 		},
 	})
+}
+
+// skillFromJS reads $mcp.addSkill's argument. An unknown key is refused: a misspelled roles would hand a skill meant
+// for some to everyone.
+func skillFromJS(def js.Object) (sk mcpv1.Skill, err error) {
+	if def == nil {
+		return sk, errors.New("the argument must be an object")
+	}
+	for _, key := range def.Keys() {
+		v := def.Get(key)
+		text := map[string]*string{"name": &sk.Name, "description": &sk.Description, "path": &sk.Path, "body": &sk.Body}[key]
+		switch {
+		case key == "roles":
+			if sk.Roles, err = jsStrings(v); err != nil {
+				return sk, errors.New("roles: " + err.Error())
+			}
+		case text == nil:
+			return sk, fmt.Errorf("unknown option %q (name, description, path, body, roles)", key)
+		case v.Nullish():
+		default:
+			s, ok := v.Export().(string)
+			if !ok {
+				return sk, fmt.Errorf("%s must be a string", key)
+			}
+			*text = s
+		}
+	}
+	return sk, nil
 }
 
 const pendingKey = "mcp.pending"

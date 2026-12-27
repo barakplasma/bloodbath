@@ -84,10 +84,6 @@ func (s *Server) handlePost(e *core.RequestEvent) error {
 	if !s.originAllowed(e) {
 		return e.JSON(http.StatusForbidden, rpcError(nil, codeInvalidRequest, "Origin not allowed."))
 	}
-	if v := e.Request.Header.Get("MCP-Protocol-Version"); v != "" && !slices.Contains(SupportedVersions, v) {
-		return e.JSON(http.StatusBadRequest, rpcError(nil, codeInvalidRequest,
-			"Unsupported MCP-Protocol-Version "+v+"; supported: "+strings.Join(SupportedVersions, ", ")))
-	}
 
 	grant, err := s.cfg.Auth.Authenticate(e, s.ResourceURL(e))
 	if err != nil || grant == nil {
@@ -109,31 +105,67 @@ func (s *Server) handlePost(e *core.RequestEvent) error {
 	if msg.JSONRPC != "2.0" {
 		return e.JSON(http.StatusBadRequest, rpcError(msg.ID, codeInvalidRequest, "Invalid Request: expected a single JSON-RPC 2.0 message."))
 	}
+	p, bad := protocolOf(e.Request.Header, &msg)
+	if bad != nil {
+		return refuse(e, msg.ID, bad)
+	}
 	// Notifications (no id) and the client's responses (no method) need no answer.
 	if msg.Method == "" || len(msg.ID) == 0 || string(msg.ID) == "null" {
 		return e.NoContent(http.StatusAccepted)
 	}
 
-	return s.dispatch(e, grant, &msg)
+	return s.dispatch(e, grant, p, &msg)
 }
 
-func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, msg *rpcRequest) error {
+func refuse(e *core.RequestEvent, id json.RawMessage, r *refusal) error {
+	res := rpcError(id, r.code, r.message)
+	if r.data != nil {
+		res["error"].(map[string]any)["data"] = r.data
+	}
+	return e.JSON(http.StatusBadRequest, res)
+}
+
+func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, p protocol, msg *rpcRequest) error {
 	id := msg.ID
+	unknown := func() error {
+		status := http.StatusOK
+		if p.stateless {
+			status = http.StatusNotFound
+		}
+		return e.JSON(status, rpcError(id, codeMethodNotFound, "Method not found: "+msg.Method))
+	}
+	if ok, err := s.skillMethod(e, grant, p, msg); ok {
+		return err
+	}
+	if handshake := msg.Method == "initialize" || msg.Method == "ping"; handshake && p.stateless ||
+		msg.Method == "server/discover" && !p.stateless {
+		return unknown()
+	}
 	switch msg.Method {
+	case "server/discover":
+		skills := s.skillsFor(grant)
+		return e.JSON(http.StatusOK, rpcResult(id, s.cacheable(e, p, map[string]any{
+			"supportedVersions": SupportedVersions,
+			"capabilities":      s.capabilities(p, skills),
+			"instructions":      s.instructionsFor(grant, p, skills),
+		}, listTTL)))
+
 	case "initialize":
-		var p struct {
+		var in struct {
 			ProtocolVersion string `json:"protocolVersion"`
 		}
-		_ = json.Unmarshal(msg.Params, &p)
-		version := SupportedVersions[0]
-		if slices.Contains(SupportedVersions, p.ProtocolVersion) {
-			version = p.ProtocolVersion
+		_ = json.Unmarshal(msg.Params, &in)
+		versions := handshakeVersions()
+		version := versions[0]
+		if slices.Contains(versions, in.ProtocolVersion) {
+			version = in.ProtocolVersion
 		}
+		skills := s.skillsFor(grant)
 		return e.JSON(http.StatusOK, rpcResult(id, map[string]any{
 			"protocolVersion": version,
-			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
+			"capabilities":    s.capabilities(p, skills),
 			"serverInfo":      s.serverInfo(e),
-			"instructions":    s.instructionsFor(grant),
+			"instructions":    s.instructionsFor(grant, p, skills),
 		}))
 
 	case "ping":
@@ -160,31 +192,47 @@ func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, msg *rpcRequest) e
 			}
 			list = append(list, contractToolDef(t))
 		}
-		return e.JSON(http.StatusOK, rpcResult(id, map[string]any{"tools": list}))
+		if skills := s.skillsFor(grant); len(skills) > 0 && !p.skills {
+			list = append([]map[string]any{readSkillTool(skills)}, list...)
+		}
+		return e.JSON(http.StatusOK, rpcResult(id, s.cacheable(e, p, map[string]any{"tools": list}, listTTL)))
 
 	case "tools/call":
-		var p struct {
+		var in struct {
 			Name      string         `json:"name"`
 			Arguments map[string]any `json:"arguments"`
 		}
-		if err := json.Unmarshal(msg.Params, &p); err != nil {
+		if err := json.Unmarshal(msg.Params, &in); err != nil {
 			return e.JSON(http.StatusOK, rpcError(id, codeInvalidParams, "Invalid params: "+err.Error()))
 		}
-		if p.Arguments == nil {
-			p.Arguments = map[string]any{}
+		if in.Arguments == nil {
+			in.Arguments = map[string]any{}
 		}
-		t := s.tool(p.Name)
-		if t == nil {
-			if ct, ok := s.contractTool(p.Name); ok {
-				return e.JSON(http.StatusOK, rpcResult(id, s.runContractTool(e, grant, ct, p.Arguments)))
+		// call answers with run's result, once the headers say the same as the arguments
+		call := func(schema map[string]any, run func() map[string]any) error {
+			if p.stateless {
+				if bad := checkParamHeaders(e.Request.Header, schema, in.Arguments); bad != nil {
+					return refuse(e, id, bad)
+				}
 			}
-			return e.JSON(http.StatusOK, rpcError(id, codeInvalidParams, "Unknown tool: "+p.Name))
+			return e.JSON(http.StatusOK, rpcResult(id, s.complete(e, p, run())))
 		}
-		c := &Call{App: s.app, Event: e, Grant: grant, Tool: t, Args: p.Arguments, s: s}
-		return e.JSON(http.StatusOK, rpcResult(id, s.run(c)))
+		if in.Name == ReadSkillTool {
+			if skills := s.skillsFor(grant); len(skills) > 0 {
+				return call(nil, func() map[string]any { return s.runReadSkill(skills, in.Arguments) })
+			}
+		}
+		if t := s.tool(in.Name); t != nil {
+			c := &Call{App: s.app, Event: e, Grant: grant, Tool: t, Args: in.Arguments, s: s}
+			return call(t.InputSchema, func() map[string]any { return s.run(c) })
+		}
+		if t, ok := s.contractTool(in.Name); ok {
+			return call(t.InputSchema, func() map[string]any { return s.runContractTool(e, grant, t, in.Arguments) })
+		}
+		return e.JSON(http.StatusOK, rpcError(id, codeInvalidParams, "Unknown tool: "+in.Name))
 
 	default:
-		return e.JSON(http.StatusOK, rpcError(id, codeMethodNotFound, "Method not found: "+msg.Method))
+		return unknown()
 	}
 }
 
@@ -368,10 +416,13 @@ const skillsPointer = "To write this app's code (pb_hooks, pb_pages, pb_migratio
 	"Agent Skills. If you don't have them, tell the user how to install them: https://pocketone.dev/docs/agents"
 
 // instructionsFor adds where the Agent Skills are for a superuser (not when Config.Instructions says what the server is
-// for), which role the caller has when tools for other roles aren't listed, and, for a scoped connection, which scopes
-// it's limited to.
-func (s *Server) instructionsFor(g *Grant) string {
+// for), the caller's skills when the client didn't declare the Skills extension, which role the caller has when tools
+// for other roles aren't listed, and, for a scoped connection, which scopes it's limited to.
+func (s *Server) instructionsFor(g *Grant, p protocol, skills []*mcpv1.ServedSkill) string {
 	text := s.instructionsText()
+	if len(skills) > 0 && !p.skills {
+		text += "\n\n" + skillsText(skills)
+	}
 	if role(g) == core.CollectionNameSuperusers && strings.TrimSpace(s.cfg.Instructions) == "" {
 		text += "\n\n" + skillsPointer
 	}
