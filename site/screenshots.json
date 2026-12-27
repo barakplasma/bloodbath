@@ -447,6 +447,33 @@
       ],
       "feature": "dashboard: pages an app adds (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; add the guide's pb_pages/_superdash/packing, sign in as a staff account, open /_/packing, 1280x560 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/remote-target.webp",
+      "shows": "`pocketone remote vacuum status` and `pocketone restart`, each printing the app it's about to talk to",
+      "pages": [
+        "/blog/remote-commands"
+      ],
+      "feature": "cli: remotes (ext/remotes, ext/deploy)",
+      "retake": "a scratch app at http://shop.localhost:18092 linked as default, and a project with a few hooks deployed to it; run `pocketone remote vacuum status`, then `pocketone restart`, in a terminal and render its output as a dark terminal window (Menlo 15px, 1060 wide, scale 2) with site/screenshot.mjs"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/remote-link.webp",
+      "shows": "`pocketone link` asking before it points the default remote at another app",
+      "pages": [
+        "/blog/remote-commands"
+      ],
+      "feature": "cli: remotes (ext/remotes, ext/deploy)",
+      "retake": "a scratch app at http://shop.localhost:18092 linked as default, and a project with a few hooks deployed to it; run `pocketone link http://staging.localhost:18095`, answered n, in a terminal and render its output as a dark terminal window (Menlo 15px, 1060 wide, scale 2) with site/screenshot.mjs"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/remote-pull.webp",
+      "shows": "`pocketone pull` stopping over a file edited here",
+      "pages": [
+        "/blog/remote-commands"
+      ],
+      "feature": "cli: remotes (ext/remotes, ext/deploy)",
+      "retake": "a scratch app at http://shop.localhost:18092 linked as default, and a project with a few hooks deployed to it; run `pocketone pull`, after editing pb_hooks/orders.pb.js here, in a terminal and render its output as a dark terminal window (Menlo 15px, 1060 wide, scale 2) with site/screenshot.mjs"
     }
   ]
 }
