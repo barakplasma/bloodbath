@@ -41,6 +41,8 @@
       <a class="older" href="/blog/<%= older.slug %>"><small>Older</small><%= older.title %></a>
       <% } %>
     </nav>
+
+    <div class="prose"><%- ctx.comments() %></div>
   </article>
   <% } %>
 </main>

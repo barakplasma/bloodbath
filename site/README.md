@@ -97,11 +97,12 @@ scaled-down JPEGs. site/sync refuses a JPEG or a lossy WebP anywhere in the docs
   one). A limit used up still leaves the matching pages listed. The same question asked again within the hour gets
   the stored answer. Run locally with `--dir ./pb_data` (the docs folder is found from the app's folder, the one
   holding `pb_data`).
-- **Comments** (`pb_pages/_private/docs-footer.js`, `pb_pages/assets/docs.js`): each docs page ends with a
+- **Comments** (`pb_pages/_private/docs-footer.js`, `pb_pages/assets/docs.js`): each docs page and blog post ends with a
   [giscus](https://giscus.app) box backed by GitHub Discussions (the Q&A category of pocketonehq/pocketone). A page's
   thread is found by an exact term, not its URL: `pocketone.dev/docs/plugins/<name>` (the pre-rename URL, so old threads follow) for an extension and its guides,
   `pocketone.dev/<path>` for other pages. Front matter `discussion: <term>` picks another term (keep it when a page
-  moves, so its thread follows); `discussion: false` turns comments off. The docs home and the extension index have none.
+  moves, so its thread follows); `discussion: false` turns comments off. The docs home, the extension index and the
+  blog index have none.
   A thread is created on the first comment or reaction.
 - Docs links swap only the page body (Datastar, scoped to the nav). A swap gets the page without its layouts, so
   `docs-footer.js` sends the footer (edit link, comments, tab title) along with it.

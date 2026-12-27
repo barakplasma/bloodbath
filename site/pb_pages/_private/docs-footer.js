@@ -1,6 +1,5 @@
 // The footer under each docs page: the "Edit this page" link and the giscus comments slot (assets/docs.js loads
-// giscus into it, and keeps
-// the tab title in step).
+// giscus into it, and keeps the tab title in step). Blog posts get the comments slot alone, ctx.comments().
 //
 // Comments: one thread per page in the Q&A category, matched by an exact term. An extension's page and its guides (the
 // extra .md files beside its README; site/sync gives them `discussion:`) share the extension's thread; each page of an
@@ -27,23 +26,26 @@ module.exports = function () {
     return `pocketone.dev${path}`
   }
 
+  const comments = (ctx) => {
+    const t = term(ctx)
+    if (!t) return ''
+    return `<section class="comments" data-giscus-term="${esc(t)}"><h2>Questions and comments</h2><p>Comments are a <a href="https://github.com/pocketonehq/pocketone/discussions/categories/q-a" target="_blank">GitHub Discussions</a> thread; sign in with GitHub to post.</p><div class="giscus"></div></section>`
+  }
+
   const footer = (ctx) => {
     let html = ''
     const source = ctx.meta('source')
     if (source) {
       html += `<p class="edit-page"><a href="https://github.com/pocketonehq/pocketone/edit/main/${esc(source)}" target="_blank">Edit this page on GitHub</a></p>`
     }
-    const t = term(ctx)
-    if (t) {
-      html += `<section class="comments" data-giscus-term="${esc(t)}"><h2>Questions and comments</h2><p>Comments are a <a href="https://github.com/pocketonehq/pocketone/discussions/categories/q-a" target="_blank">GitHub Discussions</a> thread; sign in with GitHub to post.</p><div class="giscus"></div></section>`
-    }
-    return html
+    return html + comments(ctx)
   }
 
   return {
     name: 'docs-footer',
     extendContext(ctx) {
       ctx.docsFooter = () => footer(ctx)
+      ctx.comments = () => comments(ctx)
     },
     transform({ html, ctx, file }) {
       if (file !== ctx.route.file || ctx.req.header('Datastar-Request') !== 'true') return html
