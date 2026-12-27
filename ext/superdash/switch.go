@@ -21,7 +21,7 @@ const SwitchPath = "/_/switch"
 
 const (
 	stockDashboard = "stock"
-	stockQuery     = "classic" // HomePath?classic is PocketBase's dashboard this once, whatever the choice
+	stockQuery     = "classic" // HomePath?classic is PocketBase's dashboard this once, whatever the choice; ?classic=choose also chooses it
 )
 
 // prefs is what Superdash remembers about a superuser, in kv/v1.
@@ -98,8 +98,8 @@ func (d *dash) switchDashboard(e *core.RequestEvent) error {
 	if err != nil || !rec.IsSuperuser() {
 		return e.UnauthorizedError("", err)
 	}
-	if to == Name {
-		if err := d.prefer(rec, Name); err != nil {
+	if to == Name || to == stockDashboard {
+		if err := d.prefer(rec, strings.TrimPrefix(to, stockDashboard)); err != nil {
 			return e.InternalServerError("", err)
 		}
 	}

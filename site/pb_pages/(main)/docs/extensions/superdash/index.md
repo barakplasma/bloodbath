@@ -95,7 +95,7 @@ asked for.
 
 PocketBase's dashboard opens at `/_/` until you choose Superdash with **Try the new Superdash!**, at the top of
 PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, in the menu under your account's name at the bottom of the sidebar, chooses
-PocketBase's again. Each superuser has their own choice, saved with their account, so it's the same in every browser.
+PocketBase's again, and so does **Use the classic superadmin** on Superdash's sign-in page. Each superuser has their own choice, saved with their account, so it's the same in every browser.
 
 - Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
 - When you chose Superdash and sign in to PocketBase's dashboard in another browser, Superdash opens.

@@ -268,6 +268,13 @@ func TestSwitch(t *testing.T) {
 	ask(dashboard, "", false)
 	s.Page("/_/logs/", super, 200, []string{"<h1>Logs</h1>"}, nil)
 
+	// its sign-in page leads to PocketBase's, which sends that choice with its token
+	s.Page(superdash.LoginPath, nil, 200, []string{`href="/_/?classic=choose"`, "Use the classic superadmin"}, nil)
+	super = superdashtest.After(nil, ask(dashboard, "superdash", true))
+	stock("on the way from the sign-in page", "/_/?classic=choose", super, true)
+	ask(dashboard, "stock", false)
+	stock("chose PocketBase's from the sign-in page", "/_/", super, true)
+
 	// signing in on Superdash's own page chooses it, and signing in to see one of its pages doesn't
 	res := s.Do("GET", "/_/logs/", nil, nil)
 	res = s.Do("POST", superdash.LoginPath, creds(devusers.SuperuserEmail, devusers.Password), superdashtest.After(nil, res))

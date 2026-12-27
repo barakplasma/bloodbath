@@ -22,6 +22,10 @@
     const followChoice = async () => {
         // ?classic is this dashboard on purpose. The mark stops a second try when the browser refuses the session's cookie;
         // Superdash removes it.
+        if (isSuperuser() && new URLSearchParams(location.search).get("classic") == "choose") { // from Superdash's sign-in page
+            if (await opensSuperdash("stock").catch(() => true)) return; // not saved: stay here this once
+            return history.replaceState(null, "", location.pathname + location.hash);
+        }
         if (!isSuperuser() || new URLSearchParams(location.search).has("classic") || sessionStorage.getItem("superdash")) return;
         if (await opensSuperdash().catch(() => false)) {
             sessionStorage.setItem("superdash", "sent");

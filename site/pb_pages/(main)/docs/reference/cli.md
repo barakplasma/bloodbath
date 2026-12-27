@@ -719,13 +719,13 @@ From [llm.align/v1](/docs/contracts/llm.align/v1) (generated).
 
 ### pocketone llm align models
 
-Lists the alignment models of every provider in Settings → AI → Providers (llm.align/v1)
+Lists the alignment models of every provider in AI → Providers (llm.align/v1)
 
 ```
 pocketone llm align models
 ```
 
-Lists the alignment models of every provider in Settings → AI → Providers.
+Lists the alignment models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.align/v1/models (token scope: llm or llm:read).
 
@@ -990,13 +990,13 @@ From [llm.embed/v1](/docs/contracts/llm.embed/v1) (generated).
 
 ### pocketone llm embed models
 
-Lists the embedding models of every provider in Settings → AI → Providers (llm.embed/v1)
+Lists the embedding models of every provider in AI → Providers (llm.embed/v1)
 
 ```
 pocketone llm embed models
 ```
 
-Lists the embedding models of every provider in Settings → AI → Providers.
+Lists the embedding models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.embed/v1/models (token scope: llm or llm:read).
 
@@ -1042,13 +1042,13 @@ From [llm.image/v1](/docs/contracts/llm.image/v1) (generated).
 
 ### pocketone llm image models
 
-Lists the image models of every provider in Settings → AI → Providers (llm.image/v1)
+Lists the image models of every provider in AI → Providers (llm.image/v1)
 
 ```
 pocketone llm image models
 ```
 
-Lists the image models of every provider in Settings → AI → Providers.
+Lists the image models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.image/v1/models (token scope: llm or llm:read).
 
@@ -1096,13 +1096,13 @@ From [llm.ledger/v1](/docs/contracts/llm.ledger/v1) (generated).
 
 ### pocketone llm ledger remaining
 
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
+Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
 
 ```
 pocketone llm ledger remaining
 ```
 
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
+Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
 Calls GET /api/\_c/llm.ledger/v1/remaining (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
@@ -1244,13 +1244,13 @@ From [llm.music/v1](/docs/contracts/llm.music/v1) (generated).
 
 ### pocketone llm music models
 
-Lists the music models of every provider in Settings → AI → Providers (llm.music/v1)
+Lists the music models of every provider in AI → Providers (llm.music/v1)
 
 ```
 pocketone llm music models
 ```
 
-Lists the music models of every provider in Settings → AI → Providers.
+Lists the music models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.music/v1/models (token scope: llm or llm:read).
 
@@ -1728,13 +1728,13 @@ Calls llm.speech/v1
 
 ### pocketone llm speech models
 
-Lists the speech models of every provider in Settings → AI → Providers (llm.speech/v1)
+Lists the speech models of every provider in AI → Providers (llm.speech/v1)
 
 ```
 pocketone llm speech models
 ```
 
-Lists the speech models of every provider in Settings → AI → Providers.
+Lists the speech models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.speech/v1/models (token scope: llm or llm:read).
 
@@ -1857,13 +1857,13 @@ From [llm.text/v1](/docs/contracts/llm.text/v1) (generated).
 
 ### pocketone llm text models
 
-Lists the text models of every provider in Settings → AI → Providers (llm.text/v1)
+Lists the text models of every provider in AI → Providers (llm.text/v1)
 
 ```
 pocketone llm text models
 ```
 
-Lists the text models of every provider in Settings → AI → Providers.
+Lists the text models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.text/v1/models (token scope: llm or llm:read).
 
@@ -1934,13 +1934,13 @@ From [llm.transcribe/v1](/docs/contracts/llm.transcribe/v1) (generated).
 
 ### pocketone llm transcribe models
 
-Lists the transcription models of every provider in Settings → AI → Providers (llm.transcribe/v1)
+Lists the transcription models of every provider in AI → Providers (llm.transcribe/v1)
 
 ```
 pocketone llm transcribe models
 ```
 
-Lists the transcription models of every provider in Settings → AI → Providers.
+Lists the transcription models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.transcribe/v1/models (token scope: llm or llm:read).
 
@@ -2030,13 +2030,13 @@ From [llm.video/v1](/docs/contracts/llm.video/v1) (generated).
 
 ### pocketone llm video models
 
-Lists the video models of every provider in Settings → AI → Providers (llm.video/v1)
+Lists the video models of every provider in AI → Providers (llm.video/v1)
 
 ```
 pocketone llm video models
 ```
 
-Lists the video models of every provider in Settings → AI → Providers.
+Lists the video models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.video/v1/models (token scope: llm or llm:read).
 

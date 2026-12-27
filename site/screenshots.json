@@ -312,9 +312,10 @@
     },
     {
       "file": "ext/superdash/docs/sign-in.webp",
-      "shows": "Superdash's sign-in form",
+      "shows": "Superdash's sign-in form, with the link to PocketBase's dashboard",
       "pages": [
-        "/docs/superdash/open"
+        "/docs/superdash/open",
+        "/docs/superdash/switch-back"
       ],
       "feature": "dashboard: sign-in (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, access, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed out, /_/ → Try the new Superdash!, 1280x560 at scale 2"

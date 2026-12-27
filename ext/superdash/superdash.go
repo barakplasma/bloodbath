@@ -283,6 +283,7 @@ type PageData struct {
 	Providers []Provider // OAuth2
 	Second    bool       // the first of two steps is done
 	Again     string     // where to start over
+	Classic   bool       // the build has PocketBase's own dashboard to go to
 
 	// the pages of the links in emails, and first setup ("message", "reset-password", "change-email", "setup")
 	Token  string // the link's

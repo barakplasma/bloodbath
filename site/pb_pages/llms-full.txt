@@ -1531,7 +1531,7 @@ It's off until you turn it on.
 ## Turn it on
 
 1. Open your app's dashboard at `https://<your app>/_/` and sign in as a superuser.
-2. Click **Database** in the sidebar, then the **Size** tab.
+2. Click **Settings**, then **Vacuum** under **Extensions**.
 3. Turn on **Compact the databases on a schedule**, pick **How often** (every day, every week or every 30 days), and
    click **Save**.
 
@@ -1551,7 +1551,7 @@ vacuum:
   every: 168h   # weekly; at least 1h
 ```
 
-The file only applies until someone saves **Database > Size** in the dashboard. After that, the saved settings are
+The file only applies until someone saves **Settings > Extensions > Vacuum** in the dashboard. After that, the saved settings are
 used.
 
 ## Check it from your terminal
@@ -1562,7 +1562,7 @@ pocketone vacuum status
 
 ## When your host compacts for you
 
-Some hosts compact their apps' databases themselves. Then **Database > Size** says so, shows the
+Some hosts compact their apps' databases themselves. Then **Settings > Extensions > Vacuum** says so, shows the
 host's schedule and last run, and has nothing to change.
 
 ## Reference
@@ -1806,14 +1806,14 @@ before.
 
 ## Create a token in the dashboard
 
-1. Sign in to the dashboard as a superuser and open **Settings > Access > API tokens**.
+1. Sign in to the dashboard as a superuser and open **Settings > Extensions > API tokens**.
 2. Click **New token** and fill in a **Name**, so you can recognize the token later.
 3. Optionally set **Expires in days**. Leave it empty and the token never expires.
-4. The token is yours by default. To make one for another account, open **Make it for another account** and fill in
-   **Account** (an email or id) and **In the collection**.
-5. Under **What can it do?**, keep **Only what I choose** and choose the access it needs. Each row names something in the
-   app and says what each choice allows. Most offer **Read only** or **Full access**. For a token without limits, choose
-   **Everything its owner can do**.
+4. The token is yours by default. To make one for another account, fill in **Acts as** (an email or id) and **In the
+   collection**.
+5. Under **What can it do?**, choose the access it needs. Each row names something in the
+   app and says what each choice allows. Most offer **Read only** or **Full access**. For a token without limits, turn
+   on **Everything its owner can do**.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:
@@ -1884,7 +1884,7 @@ empty for every value.
 - **No way around a revoke:** a token can't be traded for a PocketBase auth token, so revoking it really ends its
   access.
 
-Only superusers see **Settings > Access > API tokens**. Other signed-in users manage their own tokens through the
+Only superusers see **Settings > Extensions > API tokens**. Other signed-in users manage their own tokens through the
 [token API](https://pocketone.dev/docs/contracts/api-tokens/v1). A token with scopes can only create tokens within those scopes.
 
 ## Change it or turn it off
@@ -3209,8 +3209,8 @@ use [API rules](https://pocketone.dev/docs/api-rules).
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Search engines**.
-That page holds every setting below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Extensions**.
+That page holds every setting below and the file as it's served. Change what you need and click **Save**.
 
 ## Keep pages out of search
 
@@ -3297,7 +3297,7 @@ $robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
 ```
 
 Each call adds one line: `disallow` or `allow` a path prefix, or another `sitemap`. `userAgent` picks the crawler
-(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field, under **More options**, does the same
+(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field does the same
 as `disallow` without code.
 
 ## Write the whole file yourself
@@ -3356,7 +3356,7 @@ doesn't mention it.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **sitemap.xml** under **Search engines**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **sitemap.xml** under **Extensions**.
 That page holds the settings below and the file as it's served. Change what you need and click **Save**.
 
 ## Leave a page out
@@ -3455,11 +3455,11 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 ## Before your first campaign
 
-1. Sign in to the dashboard as a superuser and open **Settings > Mail > Sender and server**. Set up your mail
+1. Sign in to the dashboard as a superuser and open **Settings > Mail settings**. Set up your mail
    server and sender there, as you would for any PocketBase app. Campaigns send through them.
-2. Open **Settings > Mail > Bulk mail** and fill in **Postal address**. It's shown in every campaign footer, and
+2. Open **Mail > Settings** and fill in **Postal address**. It's shown in every campaign footer, and
    anti-spam laws require one: campaigns wait for it. Click **Save**.
-3. Open **Settings > General** and check that **Application URL** is the address people reach your app on.
+3. Open **Settings > Application** and check that **Application URL** is the address people reach your app on.
    Unsubscribe links are built from it.
 
 ## Send a campaign from the dashboard
@@ -3468,28 +3468,29 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
    (see [Topics](#topics)). It starts as a draft for the verified users of `users`.
 2. On **Message**, fill in **Subject** and **Message (HTML)**. Use `{{record.name}}` (any field of the user's record),
    `{{email}}` and `{{campaign.name}}` to fill in each message.
-3. Click **Save and preview** to see it for the first recipient. To mail yourself a copy, click **Send test** there.
+3. Click **Preview and test** to save it and see it for the first recipient. To mail yourself a copy, click **Send test**
+   there. Pictures from the web show in the test, not in the preview.
 4. On **Audience**, pick who gets it: the **Collection**, an optional **Filter** in the same syntax as API rules (such
    as `verified = true`), and the **Email field**. Click **Count recipients** to see how many match, how many are
-   suppressed, and a few sample addresses. Then click **Next: send**.
+   suppressed, and a few sample addresses.
 5. **Send** lists anything still missing, each with a link to where you fill it in. When it says the campaign is ready,
-   click **Review and send**. A panel says how many people it reaches and asks before it sends.
+   click **Send…**. A question says how many people it reaches, and nothing is sent until you answer it.
 
 The campaign then opens on **Results**, with its progress and who it went to. While it runs, you can pause, resume or
 cancel it. To send a canceled campaign after all, click **Duplicate** in its **⋯** menu and send the copy.
 
-To delete a campaign, click **Delete** in its **⋯** menu, there or in the list. Pause or cancel it first if it's sending.
+To delete a campaign, open it and click **Delete** in its **⋯** menu. Pause or cancel it first if it's sending.
 
 To send later, set **Send at (UTC)** on the **Send** tab. To send slower than your app's limit, set **Most messages a
-second** there, under **More options**.
+second** there.
 
-For audiences a filter can't express, choose **An SQL query** and write a read-only `SELECT` that returns an
+For audiences a filter can't express, choose **A SQL query** and write a read-only `SELECT` that returns an
 `email` column. Every other column it returns can be used in the message as `{{record.column}}`. A view works too:
 pick it as the **Collection**.
 
 ## Send it again to new users
 
-Each address gets a run at most once. Click **Send to new matches** on a finished campaign and only users who match now but weren't
+Each address gets a run at most once. Click **Send to new matches…** on a finished campaign and only users who match now but weren't
 mailed by its last run get it.
 
 ## Repeat it
@@ -3509,7 +3510,7 @@ tick the topics they want (only those they've had mail about: one audience never
 **Subscribe again** on the same page brings back the topics they had picked.
 
 **Mail > Topics** lists your topics. Click one to rename or describe it (the description shows on the preferences page).
-Its **⋯** menu moves it up or down, to set the order people see, or deletes it when no campaign or mail template uses it.
+The arrows in its row set the order people see. **Delete** is in its **⋯** menu, for a topic no campaign or mail template uses.
 
 An account notice, such as a billing change, isn't about a topic: pick **None: a notice about their account** as
 its topic. It has no unsubscribe link and still reaches people who unsubscribed, so keep it to the notice itself.
@@ -3536,8 +3537,8 @@ onRecordAfterUpdateSuccess((e) => {
 }, "users")
 ```
 
-The `key` makes it once-only: sending it again for the same user sends nothing. **Save and
-preview** shows it for any record and can send you a test. The **Sends** tab lists every send with its status, and has
+The `key` makes it once-only: sending it again for the same user sends nothing. **Preview
+and test** shows it for any record and can send you a test. The **Sends** tab lists every send with its status, and has
 **Cancel** for sends still waiting. **Pause**, in the **⋯** menu, holds all its sends until you unpause. You can change the wording there any time.
 
 ## From your terminal
@@ -3586,19 +3587,19 @@ campaigns.
   whatever the audience says: unsubscribes from everything, bounces and complaints are added automatically. **One topic**
   has the people who unsubscribed from one topic and still get the others. Each row links to the campaign that caused it.
   Type a whole address in the search to see what it gets. Click **Add address** to add one by hand, or **Export as CSV**
-  in the **⋯** menu to download the list. Each topic's count on **Topics** opens its list.
+  to download the list. Each topic's count on **Topics** opens its list.
 - **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
   credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on
-  **Settings > Mail > Amazon SES** ([Amazon SES](https://pocketone.dev/docs/ses)).
+  **Settings > Extensions > Amazon SES** ([Amazon SES](https://pocketone.dev/docs/ses)).
 - **Campaigns wait for bounce reporting.** Until a bounce has come back from your provider, campaigns don't send (test
-  sends do): **Settings > Mail > Bulk mail** says why, with a link to the setup. If your mail server can't report bounces, tick
+  sends do): **Mail > Settings** says why, with a link to the setup. If your mail server can't report bounces, tick
   **Send without bounce reporting** there; addresses that bounce or complain then keep getting mail, which can get
   your mail blocked.
 
 ## Limits
 
-- Your app sends at most **5 messages a second** and **5,000 a day** (UTC), across all campaigns. **Settings >
-  Mail > Bulk mail** shows your app's limits and how many it sent today. A host may set other limits for your app.
+- Your app sends at most **5 messages a second** and **5,000 a day** (UTC), across all campaigns. **Mail >
+  Settings** shows your app's limits and how many it sent today. A host may set other limits for your app.
 - A message counts as sent only once the mail server accepts it, so a restart doesn't send twice or skip anyone.
 - A permanent error from the mail server fails that recipient. Other errors are retried, up to three attempts.
 - A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass 0.3%
@@ -3615,9 +3616,9 @@ pocketone serve --dev
 ## Change it
 
 Every campaign ends with a footer of two links, **Unsubscribe** and **Settings**, then your postal address. To word it
-your way, open **Edit the footer** on **Settings > Mail > Bulk mail**: HTML with
-`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. **Preview the footer in a new tab** shows it
-before you save. Empty it and save to put the default back. To set it for the app in code instead,
+your way, edit **Footer** on **Mail > Settings**: HTML with
+`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. The preview under it shows it
+before you save. **Reset to default** puts the default back. To set it for the app in code instead,
 put it in `pocketone.yaml`; the setting wins over it:
 
 ```yaml
@@ -3628,7 +3629,7 @@ bulkmail:
     <a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>
 ```
 
-Sending uses the server and sender on **Settings > Mail > Sender and server**. To slow one campaign down, set
+Sending uses the server and sender on **Settings > Mail settings**. To slow one campaign down, set
 **Most messages a second** on its **Send** tab.
 
 ## How it works
@@ -3651,15 +3652,15 @@ one. This extension receives those reports, so your app knows which addresses to
 [Bulk mail](https://pocketone.dev/docs/bulk-mail), an address that bounced for good or complained is never sent another campaign.
 
 Every PocketOne app has it; it waits until your app sends through SES. Sending itself goes
-through SES's SMTP server, set on **Settings > Mail > Sender and server** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
+through SES's SMTP server, set on **Settings → Mail settings** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
 
 ## Connect SES
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Mail > Amazon SES**. It lists the steps, with
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Amazon SES**. It lists the steps, with
 the next one open. Click **Mark as done** on the ones you do in the AWS console; your app sees the others itself.
 
 1. In **SES**, verify the domain you send from and request production access.
-2. In your app, set SES's SMTP server on **Settings > Mail > Sender and server**.
+2. In your app, set SES's SMTP server on **Settings → Mail settings**.
 3. In **SNS**, create a topic. In **SES**, open your sending identity, and under **Notifications** set that topic for
    **Bounce** and **Complaint** feedback. Turn on **Include original email headers**, so each report says which message
    and campaign it was about.
@@ -3671,7 +3672,7 @@ the next one open. Click **Mark as done** on the ones you do in the AWS console;
 
 AWS has to reach the endpoint, so this works on your live app, not on `localhost`. The endpoint starts with your
 **Application URL**. If that's a separate site AWS can't reach your app through, set your app's address on
-**Settings > API URL** first.
+**Settings → Extensions → API URL** first.
 
 Bulk mail holds campaigns until this works (see [Bulk mail](https://pocketone.dev/docs/bulk-mail)). A real bounce or complaint counts too.
 If you change the SMTP server, test again.
@@ -3790,7 +3791,7 @@ and a page's `.ts`), and in Go. The Go examples call the contract packages (`tex
 
 ## Add a provider
 
-Open your dashboard, go to **Settings → AI → Providers** and press **Add provider**:
+Open your dashboard, go to **AI → Providers** and press **Add provider**:
 
 - **Vultr** (Serverless Inference): every kind, music and video included. Paste your API key.
 - **Cloudflare Workers AI**: text, pictures, speech, transcription and embeddings, with a free daily allowance. Enter
@@ -3815,7 +3816,7 @@ the model. With providers named `vultr`, `cf` and `or`:
 | `or/black-forest-labs/flux.2-klein-4b` | OpenRouter's FLUX.2 Klein |
 
 To see what you can use, ask: `$llm.text.modelsAsync()`, `$llm.image.modelsAsync()` and so on list each provider's models of that
-kind, with their prices where the provider lists them. **Settings → AI → Models** has the same lists in the dashboard.
+kind, with their prices where the provider lists them. **AI → Models** has the same lists in the dashboard.
 
 Keep model names in one place in your app (a `_private/models.ts` module, say), so changing provider is one edit.
 
@@ -3855,12 +3856,12 @@ try {
 
 | Code | Means |
 |---|---|
-| `not_configured` | No provider in Settings → AI → Providers yet. |
+| `not_configured` | No provider in AI → Providers yet. |
 | `unknown_model` | No model named, or no provider by that name. |
 | `not_supported` | That kind of provider doesn't do this (music on Cloudflare, say). |
 | `provider` | The provider said no: a wrong key, no credits, a model it doesn't have. Its message is kept, with your provider's name in front. |
 | `timeout` | The provider didn't answer in time, and the request was cancelled. The message names the model and what ran out. Worth a retry. |
-| `limit` | A limit refused the call before it reached the provider: one in Settings → AI → Limits or your own ([Limits](https://pocketone.dev/docs/ai/guides/limits)). |
+| `limit` | A limit refused the call before it reached the provider: one in AI → Limits or your own ([Limits](https://pocketone.dev/docs/ai/guides/limits)). |
 
 ### Time limits
 
@@ -4071,7 +4072,7 @@ learn it can connect to `/mcp`.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **llms.txt** under **Search engines**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **llms.txt** under **Extensions**.
 That page holds the settings below and the file as it's served. Change what you need and click **Save**.
 
 ## Say what your app is
@@ -5222,22 +5223,22 @@ This is on for every PocketOne app. You don't need to set anything up.
 PocketOne records every change to your database as it happens and keeps **the last 72 hours**. You can restore to any
 second inside that window.
 
-For an older moment, restore one of your PocketBase backups on **Backups** instead. Turn on automatic backups
+For an older moment, restore one of your PocketBase backups on **Settings > Backups** instead. Turn on automatic backups
 there if you want to go back further than the history does.
 
 ## Restore from the dashboard
 
-1. Sign in to the dashboard as a superuser and open **Backups > Point-in-time restore**.
+1. Sign in to the dashboard as a superuser and open **Settings > Extensions > Litestream**.
 2. The top of the page says how far back you can go.
-3. Under **Restore to**, pick the date and time to go back to, in UTC, then click **Restore**.
-4. The next page says what will be replaced. Click **Restore** there to go ahead.
+3. Under **Restore to**, pick the date and time to go back to, in your own time zone, then click **Restore…**.
+4. A panel says what will be replaced. Type the date and time it shows, then click **Restore** to go ahead.
 
 The app keeps serving while it rebuilds the old data, then restarts with it. That takes a few seconds for most apps.
 
 ## Go back to before a restore
 
 Changes keep being recorded after a restore, so if you picked the wrong time, restore again. The page shows when the
-last restore ran. Click **Use the time just before it** to fill in that time, then click **Restore**. Anything changed
+last restore ran. Click **Use the time just before it** to fill in that time, then click **Restore…**. Anything changed
 since the first restore is replaced too.
 
 ## What's covered
@@ -5280,8 +5281,7 @@ one.
 ## Keep history somewhere safer
 
 By default, history is kept on the same disk as your database. That protects you from mistakes, but not from losing the
-disk. To keep it in your own S3-compatible bucket, open **Backups > Point-in-time restore**, then **The history is kept
-on the server's disk** below the form. Turn on **Keep the history in my own S3 bucket**, fill in the bucket details,
+disk. To keep it in your own S3-compatible bucket, open **Settings > Extensions > Litestream**. Turn on **Keep the history in my own S3 bucket**, fill in the bucket details,
 click **Test**, then **Save**.
 
 ## Change how far back it goes, or turn it off
@@ -7006,13 +7006,13 @@ From [llm.align/v1](https://pocketone.dev/docs/contracts/llm.align/v1) (generate
 
 ### pocketone llm align models
 
-Lists the alignment models of every provider in Settings → AI → Providers (llm.align/v1)
+Lists the alignment models of every provider in AI → Providers (llm.align/v1)
 
 ```
 pocketone llm align models
 ```
 
-Lists the alignment models of every provider in Settings → AI → Providers.
+Lists the alignment models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.align/v1/models (token scope: llm or llm:read).
 
@@ -7277,13 +7277,13 @@ From [llm.embed/v1](https://pocketone.dev/docs/contracts/llm.embed/v1) (generate
 
 ### pocketone llm embed models
 
-Lists the embedding models of every provider in Settings → AI → Providers (llm.embed/v1)
+Lists the embedding models of every provider in AI → Providers (llm.embed/v1)
 
 ```
 pocketone llm embed models
 ```
 
-Lists the embedding models of every provider in Settings → AI → Providers.
+Lists the embedding models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.embed/v1/models (token scope: llm or llm:read).
 
@@ -7329,13 +7329,13 @@ From [llm.image/v1](https://pocketone.dev/docs/contracts/llm.image/v1) (generate
 
 ### pocketone llm image models
 
-Lists the image models of every provider in Settings → AI → Providers (llm.image/v1)
+Lists the image models of every provider in AI → Providers (llm.image/v1)
 
 ```
 pocketone llm image models
 ```
 
-Lists the image models of every provider in Settings → AI → Providers.
+Lists the image models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.image/v1/models (token scope: llm or llm:read).
 
@@ -7383,13 +7383,13 @@ From [llm.ledger/v1](https://pocketone.dev/docs/contracts/llm.ledger/v1) (genera
 
 ### pocketone llm ledger remaining
 
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
+Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
 
 ```
 pocketone llm ledger remaining
 ```
 
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
+Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
 Calls GET /api/\_c/llm.ledger/v1/remaining (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
@@ -7531,13 +7531,13 @@ From [llm.music/v1](https://pocketone.dev/docs/contracts/llm.music/v1) (generate
 
 ### pocketone llm music models
 
-Lists the music models of every provider in Settings → AI → Providers (llm.music/v1)
+Lists the music models of every provider in AI → Providers (llm.music/v1)
 
 ```
 pocketone llm music models
 ```
 
-Lists the music models of every provider in Settings → AI → Providers.
+Lists the music models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.music/v1/models (token scope: llm or llm:read).
 
@@ -8015,13 +8015,13 @@ Calls llm.speech/v1
 
 ### pocketone llm speech models
 
-Lists the speech models of every provider in Settings → AI → Providers (llm.speech/v1)
+Lists the speech models of every provider in AI → Providers (llm.speech/v1)
 
 ```
 pocketone llm speech models
 ```
 
-Lists the speech models of every provider in Settings → AI → Providers.
+Lists the speech models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.speech/v1/models (token scope: llm or llm:read).
 
@@ -8144,13 +8144,13 @@ From [llm.text/v1](https://pocketone.dev/docs/contracts/llm.text/v1) (generated)
 
 ### pocketone llm text models
 
-Lists the text models of every provider in Settings → AI → Providers (llm.text/v1)
+Lists the text models of every provider in AI → Providers (llm.text/v1)
 
 ```
 pocketone llm text models
 ```
 
-Lists the text models of every provider in Settings → AI → Providers.
+Lists the text models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.text/v1/models (token scope: llm or llm:read).
 
@@ -8221,13 +8221,13 @@ From [llm.transcribe/v1](https://pocketone.dev/docs/contracts/llm.transcribe/v1)
 
 ### pocketone llm transcribe models
 
-Lists the transcription models of every provider in Settings → AI → Providers (llm.transcribe/v1)
+Lists the transcription models of every provider in AI → Providers (llm.transcribe/v1)
 
 ```
 pocketone llm transcribe models
 ```
 
-Lists the transcription models of every provider in Settings → AI → Providers.
+Lists the transcription models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.transcribe/v1/models (token scope: llm or llm:read).
 
@@ -8317,13 +8317,13 @@ From [llm.video/v1](https://pocketone.dev/docs/contracts/llm.video/v1) (generate
 
 ### pocketone llm video models
 
-Lists the video models of every provider in Settings → AI → Providers (llm.video/v1)
+Lists the video models of every provider in AI → Providers (llm.video/v1)
 
 ```
 pocketone llm video models
 ```
 
-Lists the video models of every provider in Settings → AI → Providers.
+Lists the video models of every provider in AI → Providers.
 
 Calls GET /api/\_c/llm.video/v1/models (token scope: llm or llm:read).
 
@@ -9147,7 +9147,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_align` | Says when each line and word of the text is said in the audio. |  | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `llm_align_models` | Lists the alignment models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_align_models` | Lists the alignment models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -9172,7 +9172,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_embed` | Returns one vector per input text, in order. |  | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `llm_embed_models` | Lists the embedding models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_embed_models` | Lists the embedding models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -9181,7 +9181,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_image_generate` | Makes pictures from a prompt, and from the reference pictures it's given. |  | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `llm_image_models` | Lists the image models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_image_models` | Lists the image models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -9189,7 +9189,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_ledger_remaining` | Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
+| `llm_ledger_remaining` | Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
 | `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
@@ -9203,7 +9203,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_music_create` | Starts making music. |  | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
 | `llm_music_get` | Says how a job is going. | yes | `llm` | `id` (string) |
 | `llm_music_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
-| `llm_music_models` | Lists the music models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_music_models` | Lists the music models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -9240,7 +9240,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `llm_speech_speak` | Reads the text aloud and returns the audio. |  | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
 | `llm_speech_voices` | Lists a model's voices, when the provider says. | yes | `llm` | `model` (string) |
-| `llm_speech_models` | Lists the speech models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_speech_models` | Lists the speech models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -9251,7 +9251,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_text_complete` | Answers a prompt or a conversation. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | yes | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `llm_text_models` | Lists the text models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_text_models` | Lists the text models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -9260,7 +9260,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_transcribe` | Writes down what's said in the audio. |  | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `llm_transcribe_models` | Lists the transcription models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_transcribe_models` | Lists the transcription models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -9271,7 +9271,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_video_create` | Starts making a video. |  | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
 | `llm_video_get` | Says how a job is going. | yes | `llm` | `id` (string) |
 | `llm_video_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
-| `llm_video_models` | Lists the video models of every provider in Settings → AI → Providers. | yes | `llm` | `provider` (string) |
+| `llm_video_models` | Lists the video models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## mail.feedback/v1
 
@@ -9332,12 +9332,12 @@ Every section the `pocketone` binary understands, from `pocketone config --json`
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access → Permissions adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access → Permissions. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
 
 Owned by [Access](https://pocketone.dev/docs/extensions/access).
 
@@ -9400,12 +9400,12 @@ Owned by [Auto TLS](https://pocketone.dev/docs/extensions/autotls).
 
 #### `bulkmail:`
 
-Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
+Bulk mail: the campaign footer. Mail → Settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. |
-| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
 
 Owned by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail).
 
@@ -9568,7 +9568,7 @@ Owned by [Litestream](https://pocketone.dev/docs/extensions/litestream).
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → AI → Providers.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in AI → Providers.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -9738,7 +9738,7 @@ Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `robots-txt:`
 
-The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Search engines → robots.txt are used instead.
+The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Extensions → robots.txt are used instead.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -10021,7 +10021,7 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | Admin settings | what the app's superusers change while it runs ([how to add them](https://pocketone.dev/docs/writing-an-extension#admin-settings)) | the settings API and MCP tools |
 | Migrations | its own tables, tracked apart from the app's `pb_migrations` | `_<name>_*` collections |
 | `BindJS`, `TypeScript()` | a global for hooks and page code (`$llm`, `$kv`) and its types | the [JavaScript API](https://pocketone.dev/docs/reference/javascript) |
-| Dashboard pages | a [folder of pages](https://pocketone.dev/docs/writing-an-extension#dashboard-pages) through `superdash.pages/v1` | the dashboard's sidebar and tabs |
+| Dashboard pages | a [`ui/main.js`](https://pocketone.dev/docs/writing-an-extension#dashboard-pages) and a folder of pages through `superdash.pages/v1` | PocketBase's dashboard, and Superdash |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
 Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
@@ -10141,7 +10141,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Docker](https://pocketone.dev/docs/extensions/docker) | A host provider that runs each instance in its own container. |
 | [Edge](https://pocketone.dev/docs/extensions/edge) | Forwards each request to the edge that owns the instance. |
 | [Firewall](https://pocketone.dev/docs/extensions/firewall) | Peer allow-lists, trusted proxies and rate limits for a host. |
-| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in Superdash of a fleet's edges and the requests they serve. |
+| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in the dashboard of a fleet's edges and the requests they serve. |
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](https://pocketone.dev/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |
@@ -10666,11 +10666,11 @@ ran `pocketone serve`.
 Open your app's dashboard at `https://<your app>/_/`. **Billing > Overview** lists the steps: connect a processor, choose
 which one takes checkouts if you installed several, and add something to sell.
 
-**Settings > Billing > Checkout** lists the installed processors, each with a link to its own page. That page has its
-keys, a **Test the key** button, and the webhook address and events to set at the processor. Follow your processor's
+**Billing → Settings** lists the installed processors, each with a link to its own page. That page has its
+keys, a **Test** button, and the webhook address and events to set at the processor. Follow your processor's
 page: [Stripe](https://pocketone.dev/docs/billing/stripe), [Paddle](https://pocketone.dev/docs/billing/paddle) or [Creem](https://pocketone.dev/docs/billing/creem).
 
-Checkout also has Billing's own settings:
+**Billing → Settings** also has Billing's own settings:
 
 | Setting | What it does |
 |---|---|
@@ -10679,10 +10679,10 @@ Checkout also has Billing's own settings:
 | After paying, After going back | Where the processor sends buyers back. Both default to the Application URL. |
 | When a quantity or plan changes | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | Compare with the processors every day | Reads every item that hasn't ended from its processor once a day and corrects those that are different there. |
-| Who buys (under **More options**) | The auth collection whose records buy (`users`). |
+| Who buys | The auth collection whose records buy (`users`). |
 
 Webhook and checkout-page URLs start with your Application URL. If that's a separate site, set this app's address on
-**Settings > App > API URL** first.
+**Settings → Extensions → API URL** first.
 
 Then add what you sell: [SKUs and prices](https://pocketone.dev/docs/billing/skus).
 
@@ -10717,8 +10717,8 @@ prices for your SKUs, in a collection of its own, in its own words:
 | Creem | `_creem_skus` | `sku`, `product_id` (`prod_...`), `sells` |
 
 To add a price in the dashboard, make it at the processor and copy its id. The form for a new SKU asks for the id at each
-processor you've connected. For a SKU you have, open it on **Billing > SKUs** and press **Add a price**. The menu on
-**Billing > SKUs** opens the collections themselves (**All Stripe prices**).
+processor you've connected. For a SKU you have, open it on **Billing > SKUs** and press **Add a price**. **All prices**
+on **Billing > SKUs** opens the collections themselves.
 
 `sells` marks the price new checkouts of the SKU use, one per SKU. A price with `sells` off still sells its SKU for
 the subscriptions already on it: their renewals and changes map back to the SKU. So to change what a SKU costs,
@@ -10735,8 +10735,8 @@ goes up by 15. Entitlements from different SKUs add up: `pro` plus an `extra-sea
 
 ## One SKU, several processors
 
-Each processor you install can have a price for a SKU. The one chosen on **Settings > Billing >
-Checkout** takes new checkouts; the others' prices matter only when you switch. See [Payment processors](https://pocketone.dev/docs/billing/processors).
+Each processor you install can have a price for a SKU. The one chosen on **Billing →
+Settings** takes new checkouts; the others' prices matter only when you switch. See [Payment processors](https://pocketone.dev/docs/billing/processors).
 
 
 ---
@@ -10826,7 +10826,7 @@ The result has `url` (send the browser there) and `processor` (which one took it
 
 ## Pay first
 
-With **Let visitors buy before they have an account** on in **Settings > Billing > Checkout**, a visitor can buy before signing up. Pass `null` as
+With **Let visitors buy before they have an account** on in **Billing → Settings**, a visitor can buy before signing up. Pass `null` as
 the auth record:
 
 ```ts
@@ -11016,27 +11016,28 @@ when it returns.
 ## The Billing pages
 
 The dashboard's **Billing** pages are for you and your support team. Open your app's dashboard at
-`https://<your app>/_/` as a superuser and click **Billing** in the sidebar:
+`https://<your app>/_/` as a superuser and click **Billing** in the header:
 
 - **Overview**: totals, what needs attention (failed payments, disputes, webhook errors this week), and the latest
   changes to items. Until something is sold, it lists the steps to set up billing.
 - **Customers**: every item, by status or a search, and **Grant a SKU**. A customer's page shows their entitlements and
-  every item. An item's actions are in the menu at the end of its row.
+  every item. Click an item to see its details and actions.
 - **SKUs**: your SKUs and their prices, checked at each processor.
-- **Events**: every webhook Billing received and what it did with it. **Errors** shows only those that failed.
+- **Events**: every webhook Billing received and what it did with it. **Errors only** shows those that failed. Click one for its
+  details.
 
-The processors and Billing's settings are on **Settings > Billing > Checkout**.
+The processors and Billing's settings are on **Billing → Settings**.
 
 On a subscription, a superuser can cancel (at the period end or now), resume, and set the quantity. On a paid item,
 **Sync** reads it from the processor again and **Refund** asks the processor to refund it in full: the order, or a
-subscription's latest payment. Each action says what it will do, and nothing changes until you confirm it. Some processors
-approve refunds themselves, so a refund can stay pending until they do; the item changes when their webhook arrives.
+subscription's latest payment. Each action says what it will do, with the amount for a refund, and nothing changes until
+you confirm it. Some processors approve refunds themselves, so a refund can stay pending until they do; the item changes when their webhook arrives.
 A partial refund is a call from code: `refund` with an `amount` in minor units (cents).
 
 ## Manual grants
 
 A grant gives a user a SKU without a payment: a comp, a partner, a support credit. Press **Grant a SKU** on
-**Billing > Customers** and enter the user's email or account id, or press it on their own page. Pick the SKU and
+**Billing > Customers** and choose the account, or press it on their own page. Pick the SKU and
 quantity, and add a note saying why. The next step says what they get, and **Grant** gives it to them.
 
 A search on **Billing > Customers** also finds accounts that have bought nothing.
@@ -11056,10 +11057,10 @@ billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
 
 With **Compare with the processors every day** on, Billing reads every item that hasn't ended from its processor once a
 day. It corrects those whose status or quantity is different there, for example after a webhook was missed while your
-app was down. The setting is on **Settings > Billing > Checkout**.
+app was down. The setting is on **Billing → Settings**.
 
-To do it at once, press **Compare now** there, then **See what would change** or **Compare and correct**. From code, it's
-`POST /api/_c/billing/v1/reconcile`, and `{"dryRun": true}` changes nothing.
+To do it at once, press **Compare now** there, then **See what would change**. **Change them** then makes the changes.
+From code, it's `POST /api/_c/billing/v1/reconcile`, and `{"dryRun": true}` changes nothing.
 
 
 ---
@@ -11085,7 +11086,7 @@ Each is its own extension and Go module: `pocketone.dev/ext/stripe`, `pocketone.
 
 ## Several at once
 
-Install more than one and **New checkouts go to**, on **Settings > Billing > Checkout**, picks the one that takes them. Every
+Install more than one and **New checkouts go to**, on **Billing → Settings**, picks the one that takes them. Every
 installed processor keeps receiving webhooks and serving the items sold through it: renewals, cancels, refunds and the
 customer portal all go to the processor that made the sale.
 
@@ -11093,7 +11094,7 @@ customer portal all go to the processor that made the sale.
 
 1. Install the new processor alongside the old one and set its keys and webhook.
 2. Add its price to each SKU: open the SKU on **Billing > SKUs** and press **Add a price**. The list checks each price.
-3. On **Settings > Billing > Checkout**, switch **New checkouts go to** to the new one.
+3. On **Billing → Settings**, switch **New checkouts go to** to the new one.
 
 New buyers pay through the new processor. Existing subscriptions keep renewing through the old one until they end;
 keep it installed until then. Your code doesn't change: entitlements add up across processors.
@@ -11128,14 +11129,14 @@ The module is `pocketone.dev/ext/creem`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Creem**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Creem**.
 
 | Setting | Where to find it |
 |---|---|
 | API key | **Developers** in Creem's dashboard. With **Test Mode** on, the key starts `creem_test_` and uses Creem's test API. |
 | Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
 
-Press **Test the key** to check it, then **Save**.
+Press **Test** to check it, then **Save**.
 
 ## Webhooks
 
@@ -11206,7 +11207,7 @@ The module is `pocketone.dev/ext/paddle`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Paddle**. All three come from Paddle's **Developer tools**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Paddle**. All three come from Paddle's **Developer tools**.
 
 | Setting | Where to find it |
 |---|---|
@@ -11214,7 +11215,7 @@ Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Bill
 | Client-side token | Same page (`test_` in the sandbox, `live_` in production). The checkout page loads Paddle.js with it; it isn't secret. |
 | Webhook secret key | The `pdl_ntfset_` secret of the notification destination below. |
 
-The API key and token must come from the same account: both sandbox or both live. Press **Test the key** to check it,
+The API key and token must come from the same account: both sandbox or both live. Press **Test** to check it,
 then **Save**.
 
 Paddle's sandbox is a separate account at [sandbox-vendors.paddle.com](https://sandbox-vendors.paddle.com), with its own
@@ -11242,7 +11243,7 @@ cloudflared tunnel --url http://localhost:8090
 # or: ngrok http 8090
 ```
 
-Set the app's **Application URL** (**Settings > App > General**) to the tunnel's address too, so the checkout page and
+Set the app's **Application URL** (**Settings → Application**) to the tunnel's address too, so the checkout page and
 return URLs use it. Use sandbox keys, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and
 CVC `100`.
 
@@ -11297,7 +11298,7 @@ The module is `pocketone.dev/ext/stripe`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Stripe**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Stripe**.
 
 | Setting | Where to find it |
 |---|---|
@@ -11305,7 +11306,7 @@ Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Bill
 | Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
 | Managed Payments | Stripe is merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
 
-Press **Test the key** to check it, then **Save**.
+Press **Test** to check it, then **Save**.
 
 ## Webhooks
 
@@ -18516,7 +18517,7 @@ Source: https://pocketone.dev/docs/contracts/llm.align/v1
 A model says when each line and each word of a known text is said in its audio. Nothing is transcribed or guessed:
 every word that comes back is one you sent, in order. For captions timed to a narration, karaoke-style highlighting,
 or finding a phrase in a recording. Every call names its model as `provider/model`: a provider the app's admins added
-in Settings → AI → Providers, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
+in AI → Providers, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
 errors) are in [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.align/v1` ([align.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/align/v1/align.go)), one provider. The
@@ -18594,7 +18595,7 @@ Says when each line and word of the text is said in the audio.
 
 ### models
 
-Lists the alignment models of every provider in Settings → AI → Providers.
+Lists the alignment models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -18677,7 +18678,7 @@ type Align interface {
 	//
 	//op: POST align
 	Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error)
-	// Models lists the alignment models of every provider in Settings → AI → Providers.
+	// Models lists the alignment models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -19519,7 +19520,7 @@ Source: https://pocketone.dev/docs/contracts/llm.embed/v1
 
 # llm.embed/v1
 
-A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -19586,7 +19587,7 @@ Returns one vector per input text, in order.
 
 ### models
 
-Lists the embedding models of every provider in Settings → AI → Providers.
+Lists the embedding models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -19708,7 +19709,7 @@ type Embed interface {
 	//
 	//op: POST embed
 	Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error)
-	// Models lists the embedding models of every provider in Settings → AI → Providers.
+	// Models lists the embedding models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -19758,7 +19759,7 @@ Source: https://pocketone.dev/docs/contracts/llm.image/v1
 
 # llm.image/v1
 
-A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -19853,7 +19854,7 @@ Makes pictures from a prompt, and from the reference pictures it's given.
 
 ### models
 
-Lists the image models of every provider in Settings → AI → Providers.
+Lists the image models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -19996,7 +19997,7 @@ type Image interface {
 	//
 	//op: POST generate
 	Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error)
-	// Models lists the image models of every provider in Settings → AI → Providers.
+	// Models lists the image models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -20087,7 +20088,7 @@ Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all g
 
 ### remaining
 
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
+Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
 | | |
 |---|---|
@@ -20376,7 +20377,7 @@ func (c *Client) Summary(ctx context.Context, _ extkit.Auth, in SummaryInput) (S
 
 ```go
 type Ledger interface {
-	// Remaining is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in
+	// Remaining is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
 	//op: GET remaining perm=usage owned=subject
@@ -20551,7 +20552,7 @@ Source: https://pocketone.dev/docs/contracts/llm.music/v1
 
 # llm.music/v1
 
-A model makes music from a prompt (and lyrics). It takes a while, so it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model makes music from a prompt (and lyrics). It takes a while, so it's a job. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -20656,7 +20657,7 @@ Fetches one of a done job's files.
 
 ### models
 
-Lists the music models of every provider in Settings → AI → Providers.
+Lists the music models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -20841,7 +20842,7 @@ type Music interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the music models of every provider in Settings → AI → Providers.
+	// Models lists the music models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -21367,7 +21368,7 @@ var (
 	ErrInvalidName = &extkit.Error{Code: "bad_request", Status: 400, Message: "a bucket name is letters, digits, - and _, at most 64, starting with a letter or digit"}
 	ErrTooLarge    = &extkit.Error{Code: "too_large", Status: 413, Message: "over the bucket's limit"}
 	ErrNotText     = &extkit.Error{Code: "bad_request", Status: 400, Message: "only text files (Markdown, text, code) or a zip of them can be added"}
-	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in Settings → AI → Providers"}
+	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in AI → Providers"}
 )
 ```
 
@@ -22425,7 +22426,7 @@ Source: https://pocketone.dev/docs/contracts/llm.speech/v1
 
 # llm.speech/v1
 
-A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -22521,7 +22522,7 @@ Lists a model's voices, when the provider says.
 
 ### models
 
-Lists the speech models of every provider in Settings → AI → Providers.
+Lists the speech models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -22717,7 +22718,7 @@ type Speech interface {
 	//
 	//op: POST voices read
 	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
-	// Models lists the speech models of every provider in Settings → AI → Providers.
+	// Models lists the speech models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -22807,7 +22808,7 @@ Source: https://pocketone.dev/docs/contracts/llm.text/v1
 
 # llm.text/v1
 
-A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -22934,7 +22935,7 @@ Says about how many tokens a text or a conversation is, for budgeting what to se
 
 ### models
 
-Lists the text models of every provider in Settings → AI → Providers.
+Lists the text models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -23185,7 +23186,7 @@ type Text interface {
 	//
 	//op: POST count read
 	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
-	// Models lists the text models of every provider in Settings → AI → Providers.
+	// Models lists the text models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -23205,7 +23206,7 @@ Source: https://pocketone.dev/docs/contracts/llm.transcribe/v1
 
 # llm.transcribe/v1
 
-A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -23273,7 +23274,7 @@ Writes down what's said in the audio.
 
 ### models
 
-Lists the transcription models of every provider in Settings → AI → Providers.
+Lists the transcription models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -23409,7 +23410,7 @@ type Transcribe interface {
 	//
 	//op: POST transcribe
 	Transcribe(ctx context.Context, a extkit.Auth, in TranscribeInput) (Result, error)
-	// Models lists the transcription models of every provider in Settings → AI → Providers.
+	// Models lists the transcription models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -23447,7 +23448,7 @@ Source: https://pocketone.dev/docs/contracts/llm.video/v1
 
 # llm.video/v1
 
-A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -23553,7 +23554,7 @@ Fetches one of a done job's files.
 
 ### models
 
-Lists the video models of every provider in Settings → AI → Providers.
+Lists the video models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -23741,7 +23742,7 @@ type Video interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the video models of every provider in Settings → AI → Providers.
+	// Models lists the video models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -24434,7 +24435,7 @@ type Status struct {
 	LastReport time.Time `json:"lastReport,omitzero"`
 	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
 	Summary string `json:"summary"`
-	// SetupURL is the dashboard page where it's set up and tested ("/_/ses/").
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/extensions/ses").
 	SetupURL string `json:"setupUrl"`
 }
 ```
@@ -25636,9 +25637,8 @@ func (*Extension) Migrations() []extkit.Migration {
 ```
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
-[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section, and give it a page in a
-[dashboard page](https://pocketone.dev/docs/contracts/superdash.pages/v1). Return that page from `Info` as `SetupURL: "/_/<name>/"`, so
-Billing links to it. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
+[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section. Return its page from
+`Info` as `SetupURL: "#/settings/extensions/<name>"`, so Billing links to it. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
 
 ## Extensions
 
@@ -25904,7 +25904,7 @@ type Info struct {
 	Sandbox          bool   `json:"sandbox"`          // test mode, test keys
 	Configured       bool   `json:"configured"`       // has the keys it needs
 
-	// SetupURL is the dashboard page where its keys are set ("/_/stripe/"). Billing links to it, and
+	// SetupURL is the dashboard page where its keys are set ("#/settings/extensions/stripe"). Billing links to it, and
 	// shows the webhook URL there. Empty when it has none.
 	SetupURL string `json:"setupUrl,omitempty"`
 }
@@ -27180,12 +27180,12 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](https://pocketone.dev/docs/writing-an-extension#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help), so a dashboard can draw its form. [Superdash](https://pocketone.dev/docs/extensions/superdash) doesn't yet. A field
+`readonly`, help), so the dashboards can draw its form. A field
 with `ShowIf`, the key of a `bool` field, is only for while that one is on; `TestIf` on the `Info` does the same for
 Test. For a saved `secret`, `null` removes it: read the field with `settingsv1.Secret`, and say in `OnRemove` what stops
 working without it. A section without a `Save` method is read-only: the host sets the values.
 
-A page of the extension's own is a [dashboard page](https://pocketone.dev/docs/contracts/superdash.pages/v1).
+More than a form is a [screen of the extension's own](https://pocketone.dev/docs/writing-an-extension#dashboard-pages).
 
 `ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`, for a page to link to.
 
@@ -27543,8 +27543,9 @@ type Info struct {
 	// ViewPath is a path on the app that shows what the settings produce, such as "/robots.txt". The page links to it.
 	ViewPath string `json:"viewPath,omitempty"`
 
-	// Fields describe the section's values as a form, so a page can be drawn from them.
-	// Each field's Key is a top-level key of Values.
+	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
+	// Each field's Key is a top-level key of Values. A section without fields has
+	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -27581,7 +27582,7 @@ type Notice struct {
 }
 ```
 
-Notice is one line on a settings page of PocketBase or another extension. A dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
 
 <a id="go-noticer"></a>
 
@@ -29045,8 +29046,8 @@ extension's.
 
 Settings an app's superusers change go through the [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) contract. You
 register a section with its fields, and the HTTP API and MCP read, change and test it. You write no route.
-[Superdash](https://pocketone.dev/docs/extensions/superdash) draws the form from the fields, on a page you add with two short files
-([Dashboard pages](#dashboard-pages)).
+PocketBase's dashboard draws the form from the fields, at Settings > Extensions. Superdash draws it on a page you add with
+two short files ([Dashboard pages](#dashboard-pages)).
 
 This is a whole extension with settings, `signupalert.go`. It posts to a webhook when someone signs up:
 
@@ -29057,9 +29058,11 @@ package signupalert
 import (
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"strings"
@@ -29086,6 +29089,9 @@ type Settings struct {
 
 // Section is `signup-alert:` in pocketone.yaml.
 var Section = extkit.NewSection(Name, Settings{}, "Posts to a webhook when someone signs up.")
+
+//go:embed ui
+var uiFiles embed.FS
 
 // Extension posts to a webhook when someone signs up.
 type Extension struct{}
@@ -29126,6 +29132,11 @@ func (*Extension) Register(app core.App, cfg extkit.Config) error {
 			}
 		})
 		return e.Next()
+	})
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		ui, _ := fs.Sub(uiFiles, "ui")
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
+		return se.Next()
 	})
 	return nil
 }
@@ -29254,6 +29265,18 @@ func post(ctx context.Context, s Settings, user string) error {
 }
 ```
 
+Its `ui/main.js` adds to the form's page in Settings → Extensions:
+
+```js
+// Shows what the webhook receives, under the Signup alert form.
+document.addEventListener("mount:settingsSection:signup-alert", (e) => {
+    e.detail.append(
+        t.p({ className: "txt-hint m-t-sm" }, "Each alert is a POST with this body:"),
+        t.pre({}, t.code({}, '{"event": "signup", "user": "<the new user\'s id>"}')),
+    );
+});
+```
+
 To run it, from a checkout of the repository:
 
 ```bash
@@ -29327,14 +29350,47 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 ```
 
 `settingsv1.PageOf("billing")` is for another extension's settings, for something they depend on. `Copy` adds a value to
-copy: Billing gives each processor its webhook URL that way. The text is plain, a sentence or two. Superdash doesn't
-show these lines yet.
+copy: Billing gives each processor its webhook URL that way. The text is plain, a sentence or two.
 
 ## Dashboard pages
 
-An extension's pages in the dashboard, [Superdash](https://pocketone.dev/docs/extensions/superdash), are a folder of
-[Pages](https://pocketone.dev/docs/extensions/pages) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its `+superdash.ts` gives the
-pages an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
+People choose between PocketBase's dashboard and [Superdash](https://pocketone.dev/docs/extensions/superdash), so an extension with a screen
+has it in both. `go run ./.github/extensions check` fails when one is missing.
+
+- **Settings need only half of that.** PocketBase's dashboard draws the form of the
+  [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) fields at Settings > Extensions, and
+  `window.pocketone.settingsPages["<name>"]` draws more under it. Superdash needs the two short files below.
+- **Keep the work in Go**, behind your contract's operations or JS API. Both screens call those, so each is only what's
+  shown.
+- **Link to an extension's settings** as `#/settings/extensions/<name>`, such as in a contract's `SetupURL`. Superdash's
+  `ui.link` and `ui.button` open the extension's first tab in Settings for it.
+
+### In PocketBase's dashboard
+
+A `ui/` folder with a `main.js` is added in `OnServe`:
+
+```go
+//go:embed ui
+var uiFiles embed.FS
+
+files, _ := fs.Sub(uiFiles, "ui")
+se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: files})
+```
+
+`main.js` uses what PocketBase's dashboard has: `t` to make elements, `store` for state, `app.routes.superuserOnly("#/reports", ...)`
+for a screen and `app.store.headerLinks` for its link.
+
+The screens go in the extension that has the feature, in `ui/` and `superdash/`, never in a contract's package. The one
+exception is the form that [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) draws for every extension with settings fields.
+
+Use only what PocketBase gives an extension for this. Don't add server routes under `/_/`, replace the dashboard's own
+functions, or change its screens. The check fails when a script in `ext/` changes a PocketBase screen, apart from
+Superdash's and the settings contract's.
+
+### In Superdash
+
+The pages are a folder of [Pages](https://pocketone.dev/docs/extensions/pages) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its
+`+superdash.ts` gives them an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
 [superdash.pages/v1](https://pocketone.dev/docs/contracts/superdash.pages/v1):
 
 ```go
@@ -29349,10 +29405,6 @@ Superdash finds the pages when the app starts, so nothing else lists yours. Decl
 
 - **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
 - **What's set up once goes in Settings**: `heading: 'Settings'` with `group: 'Mail'`, or another group.
-- **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
-- **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Extension pages go in Superdash, and
-  `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one
-  exception is Superdash's own link back to it.
 
 ## Host extensions
 
@@ -29462,7 +29514,8 @@ ext/<name>/
   conformance_test.go  the shared extension test (below)
   modes_test.go     the feature on the real binary, in every mode it runs in (below)
   example/main.go   a minimal program that builds cleanly and shows the feature
-  superdash.go      optional: provides superdash/, its pages in the dashboard (see Dashboard pages)
+  ui/main.js        optional: its screens in PocketBase's dashboard (see Dashboard pages)
+  superdash.go      optional: provides superdash/, the same screens in Superdash
   docs/             optional: end-user docs (tutorials, guides), as pages (below)
   blog/             optional: posts for the pocketone.dev blog
 ```
@@ -29753,8 +29806,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings > Access > Permissions**, in the app's dashboard (`/_/`): every row of the policy, with a switch that turns
-   it on or off, and **Add permission** for your own.
+3. **Settings > Extensions > Access**, in the app's dashboard (`/_/`): every row of the policy. The ones from extensions
+   and `pocketone.yaml` have a switch that turns them on or off. **New permission** adds your own.
 
 ```yaml
 access:
@@ -29774,10 +29827,13 @@ access:
 | `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
 | `description` | Shown in the dashboard. |
 
-In the dashboard, **Add permission** asks who gets it (**Who**, and a filter in **Only those that match**), what they
-**May use**, and whose data it reaches: **The account's own**, or **Everyone's** (`@all`). To edit your own rows as
-text, choose **Edit yours as text** in the **…** menu. A row is a line, `who [where filter] => grant, grant`, such as
-`users where role = 'support' => billing:read`.
+In the dashboard, **New permission** asks who gets it (**Who**, and a filter in **Only those that match**) and what they
+**Can use**. Each thing they can use has a switch for **Everyone's data** (`@all`); off, it reaches the account's own.
+Click one of your permissions to change or remove it. **Edit as text** shows all of yours, one per line: `who [where
+filter] => grant, grant`, such as `users where role = 'support' => billing:read`.
+
+A row that's switched off stays off while its extension is turned off, and when it's back. When two people edit the
+permissions at once, the second save is refused instead of undoing the first.
 
 A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
@@ -29786,12 +29842,12 @@ or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` 
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access → Permissions adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access → Permissions. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
 
 ## Use
 
@@ -29822,7 +29878,6 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 - [KV](https://pocketone.dev/docs/extensions/kv): what the page saves is stored at `_access/settings`.
 - [API tokens](https://pocketone.dev/docs/extensions/api-tokens): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](https://pocketone.dev/docs/extensions/mcp): `tools/list` shows each caller only the contract tools its grants allow.
-- [Superdash](https://pocketone.dev/docs/extensions/superdash): **Settings > Access > Permissions** lists the policy, switches rows off and adds your own.
 
 ## Example
 
@@ -29893,12 +29948,12 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings > Mail > Amazon SES** is a checklist that ends with a test bounce. The SMTP server itself is set on
-**Settings > Mail > Sender and server**; while it's SES's, a line there says whether bounce reporting works and links to
+**Settings → Extensions → Amazon SES** is a checklist that ends with a test bounce. The SMTP server itself is set on
+**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to
 this page. The steps:
 
 1. **Verify your domain in SES and request production access**, in the AWS console.
-2. **Send this app's mail through SES**: set SES's SMTP server on Sender and server.
+2. **Send this app's mail through SES**: set SES's SMTP server on Mail settings.
 3. **Send bounces and complaints to an SNS topic**: create the topic, and in SES set it as the identity's bounce and
    complaint notification topic. Turn on **Include original headers** for those notifications, so events carry the headers
    the app put on each message (Bulk Mail reads its campaign from them).
@@ -29960,7 +30015,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Mail > Amazon SES has the setup checklist, with the SNS endpoint to copy, and the setting. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same setup is at Settings > Mail > Amazon SES there. |
 
 ## Example
 
@@ -29970,7 +30025,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Mail → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //
@@ -30052,7 +30107,7 @@ clicmdv1.Mount(app, app.RootCmd) // the token command
 app.Start()
 ```
 
-The page in the dashboard needs [Superdash](https://pocketone.dev/docs/extensions/superdash). Without it, use the token API and the `token`
+The page in the dashboard needs [Settings](https://pocketone.dev/docs/extensions/settings). Without it, use the token API and the `token`
 command.
 
 To use `$apiTokens` in `pb_hooks`, bind it in jsvm's `OnInit` (the stock binary does):
@@ -30083,14 +30138,14 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 | `deploy:read` | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
 | `<name>`, `<name>:read` | each [contract](https://pocketone.dev/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `litestream`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](https://pocketone.dev/docs/contracts/adding#access-and-scopes)) | per contract |
 
-Contract scopes are registered when the app serves, so **Settings > Access > API tokens** on the running app lists every
+Contract scopes are registered when the app serves, so **Settings > Extensions > API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
 `deploy:read`, and `token create --scope litestream` fails with `unknown scope "litestream"`. Create a token with a
 contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 
 ### Your own scopes
 
-Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings > Access > API tokens** and on
+Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings > Extensions > API tokens** and on
 [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server)'s consent page:
 
 ```js
@@ -30171,15 +30226,17 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 
 ### From the dashboard
 
-1. In the dashboard (`/_/`), open **Settings > Access > API tokens**. Only superusers see it.
+1. In the dashboard (`/_/`), open **Settings > Extensions > API tokens**. Only superusers see it.
 2. Click **New token** and fill in a **Name**. **Expires in days** is optional; empty means never.
-3. The token is yours by default. To make one for another account, open **Make it for another account** and fill in
-   **Account** (an email or id) and **In the collection**.
-4. Under **What can it do?**, keep **Only what I choose** and choose the access it needs. Each row names something in the
+3. The token is yours by default. To make one for another account, fill in **Acts as** (an email or id) and **In the
+   collection**.
+4. Under **What can it do?**, choose the access it needs. Each row names something in the
    app and says what each choice allows. Most offer **Read only** or **Full access**. A scope that takes values shows a
    box when chosen: leave it empty for every value, or list some, separated by commas. For a token without limits,
-   choose **Everything its owner can do**.
+   turn on **Everything its owner can do**.
 5. Click **Create token** and copy it. It's shown only once and never stored.
+
+Click a token in the list to see all it can do and when it was last used, and to revoke it.
 
 The list shows each token's name, its first characters, owner, what it can do, expiry and when it was last used. Times
 are in UTC. Tokens issued by [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) also show `oauth: <client id>`. Click a
@@ -30257,8 +30314,9 @@ What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](https://po
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | **Settings > Access > API tokens** lists, makes and revokes tokens. |
-| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Access > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | **Settings > Access > API tokens** there lists, makes and revokes tokens. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | **Settings > Extensions > API tokens** lists, makes and revokes tokens. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Extensions > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
@@ -30344,7 +30402,7 @@ or `{"valid": false, "reason": "invalid" | "expired"}`. In Go, `verifyv1.NewClie
 [`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/example/main.go) runs one app with API tokens: Settings → Access → API tokens in the dashboard, the token API (`/api/_c/api-tokens/v1`) and the `token` command.
 
 ```go
-// Command example runs one PocketOne app with API tokens: Settings → Access → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
+// Command example runs one PocketOne app with API tokens: Settings → Extensions → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
 // and the `token` command.
 //
 //	go run ./example serve
@@ -30365,9 +30423,7 @@ import (
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/pages"
-	"pocketone.dev/ext/superdash"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
@@ -30380,10 +30436,8 @@ func main() {
 	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
 	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
 	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
-	jsvm.MustRegister(app, jsvm.Config{}) // runs the dashboard's pages
-	// Superdash is the dashboard, with the API tokens page. Setup closes registration, so it comes last.
-	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
-	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+	// Setup closes registration, so it comes last.
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	clicmdv1.Mount(app, app.RootCmd) // the token command; the standard set does this for pocketone
@@ -30476,7 +30530,7 @@ The module is `pocketone.dev/ext/api-url`.
 
 ## Configure
 
-In the dashboard (`/_/`), open **Settings > App > API URL**. A line on **Settings > App > General** says
+In the dashboard (`/_/`), open **Settings > Extensions > API URL**. A line on **Settings > Application** says
 which address is in use and links there, and so does a line on the settings page of each extension that uses it.
 
 | Setting | What it does |
@@ -30503,8 +30557,8 @@ base, err := apiurlv1.Base(app) // https://api.example.com
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Unsubscribe and email settings links start with this address. |
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Webhook and checkout-page URLs start with it. |
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | The SNS endpoint starts with it. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the setting (settings/v1), and shows the lines that link to it. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > App > API URL is the form for the setting. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Has the form for the setting (settings/v1), and shows the lines that link to it. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The setting is at Settings > App > API URL there. |
 
 ## Example
 
@@ -30516,7 +30570,7 @@ An app with the setting, and an endpoint that shows the address in use.
 //	go run ./example serve
 //	curl http://127.0.0.1:8090/address
 //
-// Set another one in the dashboard, Settings → App → API URL, and run curl again.
+// Set another one in the dashboard, Settings → Extensions → API URL, and run curl again.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main
@@ -30801,19 +30855,18 @@ The limits are fixed in the binary; `pocketone` uses the defaults:
 In a custom build, set them with `bulkmail.Config{Rate, Daily}`. `Daily: bulkmail.NoBulkMail` forbids sending; the
 pages then say so.
 
-### Settings > Mail > Bulk mail
+### Mail > Settings
 
-Campaigns send through the app's own mail server and sender, both set on **Settings > Mail > Sender and server**.
-Bulk Mail's own settings are on **Settings > Mail > Bulk mail**:
+Campaigns send through the app's own mail server and sender, both set on **Settings > Mail settings**.
+Bulk Mail's own settings are on **Mail > Settings** (**Settings > Extensions** links there too):
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
   sends except [transactional](#transactional) ones: Start, test sends and mail template sends say so, and a campaign sending when
   it's cleared pauses until it's back.
-- **Footer**, under **Edit the footer**: the campaign footer as a template, over the built-in one and `bulkmail.footer` in `pocketone.yaml`. It
+- **Footer**: the campaign footer as a template, over the built-in one and `bulkmail.footer` in `pocketone.yaml`. It
   starts as the default, and you edit it from there. It must contain `{{unsubscribe_url}}` and `{{postal_address}}`.
-  **Preview the footer in a new tab** shows it as typed, before you save, with its plain-text version and the reason
-  when it can't be saved. Empty it and save to bring the default back. Saved as the default, it follows
-  `pocketone.yaml`.
+  The preview under it shows it as you type, with its plain-text version and the reason when it can't be saved.
+  **Reset to default** brings the default back. Saved as the default, it follows `pocketone.yaml`.
 - **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
   accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
   the owner confirms an address again. Off, the address is only suppressed.
@@ -30825,7 +30878,7 @@ Bulk Mail's own settings are on **Settings > Mail > Bulk mail**:
   [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) provider's `Status`, with a link to where it's set up.
   Campaigns that aren't transactional wait (Start, mail template sends, Resume, and mid-send, which pauses) until a provider that
   carries the app's mail has verified its reports arrive: [Amazon SES](https://pocketone.dev/docs/extensions/ses) by a test bounce on
-  **Settings > Mail > Amazon SES**. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
+  **Settings > Extensions > Amazon SES**. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
 - **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
   report bounces; addresses that bounce or complain keep getting mail.
 
@@ -30834,9 +30887,9 @@ provider's reports. Bulk Mail knows no provider.
 
 The top of the page shows this app's limits and how many messages it sent today.
 
-Unsubscribe links are built from **Settings > General > Application URL**, so set it to
+Unsubscribe links are built from **Settings > Application > Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
-frontend, say), set **Settings > API URL** to the address that does. For example, with the site on Vercel at
+frontend, say), set **Settings > Extensions > API URL** to the address that does. For example, with the site on Vercel at
 `https://example.com` (the Application URL, which PocketBase's own password-reset and verification links must open)
 and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
@@ -30848,41 +30901,41 @@ backups. The page never shows secrets again after saving; the app's own code can
 
 #### `bulkmail:`
 
-Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
+Bulk mail: the campaign footer. Mail → Settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. |
-| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
 
 ## Use
 
-The dashboard's **Mail** section has **Campaigns**, **Templates**, **Topics** and **Suppressions**. Only superusers
-see them.
+The dashboard's **Mail** section has **Campaigns**, **Templates**, **Topics**, **Suppressions** and **Settings**. Click a
+row in a list to open it. Only superusers see them.
 
 ### Write a campaign
 
 1. Open **Mail > Campaigns** and click **New campaign**. Fill in **Name** and pick its **Topic** (see
    [Topics](#topics)): one of yours, **A new topic…**, or **None: a notice about their account** (see
-   [Transactional](#transactional)). It starts as a draft for verified users of `users`, with three tabs: **Message**,
-   **Audience** and **Send**. A tab with nothing left to do has a check mark.
+   [Transactional](#transactional)). It starts as a draft for verified users of `users`, with four tabs: **Message**,
+   **Audience**, **Send** and **Results**. **Save changes** saves all of them.
 2. On **Message**, fill in **Subject** and **Message (HTML)**. **Variables** holds values the message uses
-   ([Placeholders](#placeholders)). **Save and preview** shows the message as the first recipient would get it.
-   **Send test** in the preview mails it to the addresses you type, or to you (the signed-in superuser) when that's empty.
+   ([Placeholders](#placeholders)). **Preview and test** saves, then shows the message as the first recipient
+   would get it. **Send test** in the preview mails it to the addresses you type, or to you (the signed-in superuser) when that's empty.
 3. On **Audience**, choose who gets it:
-   - **A collection and a filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API
+   - **A collection or view**: a **Collection** (or a view), an optional **Filter** in the same syntax as API
      rules, and the **Email field** that holds the address (an email or text field, or a view's computed column).
-   - **An SQL query**: a read-only `SELECT` that returns an `email` column. Every other column is available to the
+   - **A SQL query**: a read-only `SELECT` that returns an `email` column. Every other column is available to the
      message (`{{record.<column>}}`), as it was when sending started.
 
    Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses. It counts
    what's in the form, saved or not.
 4. **Send** lists what the campaign still needs, or how many people it's ready to go to. Optional: **Send at (UTC)**;
    **Repeat** (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** (see
-   [Repeat](#repeat)); and, under **More options**, **Most messages a second** to send slower than the app's limit.
+   [Repeat](#repeat)); and **Most messages a second** to send slower than the app's limit.
 
-The preview runs no scripts and is kept apart from the dashboard, whatever the message holds. Its pictures load.
-**Open it in a new tab** shows the message by itself.
+The preview runs no scripts and is kept apart from the dashboard, whatever the message holds. Pictures
+from the web don't show in it; a test send has them.
 
 A view is the easy way to build a dynamic audience: it picks who gets mail and computes the columns the message
 uses. The [example](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/example/demo.go) creates one called `newsletter_audience`.
@@ -30895,7 +30948,7 @@ In the subject and body:
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
   `{{settings_url}}` (the reader's topics).
 - Campaign vars, added under **Variables** on the campaign's **Message** tab: a name, a type (Text, Number, SQL or JSON) and its value. A
-  var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
+  var `promo` is `{{promo}}`. A SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
@@ -30905,17 +30958,17 @@ added ([Configure](#configure) changes it), except to a [transactional](#transac
 
 ### Send
 
-On the **Send** tab, click **Review and send**. A panel says how many people it reaches, how many it leaves out, and when
-it repeats, and asks before it sends or schedules anything. Each time a campaign sends is a **run**: a campaign that
+Click **Send…**. A question says how many people it reaches, how many it leaves out and when it repeats, and nothing is
+sent or scheduled until you answer it. Each time a campaign sends is a **run**: a campaign that
 doesn't repeat has one, a repeating one gets a run each time it repeats.
 
-A campaign that was started opens on **Results**: its progress and how many messages were sent, are waiting, were skipped
-or failed, over all its runs. With one run, its recipients are listed below, and you can search them and filter them by
+A campaign that was started opens on **Results**. With one run, that's its progress and its recipients, and you can search them and filter them by
 status. With more, the runs are listed; click one for its recipients. The numbers update by themselves while a campaign
 sends.
 
 While it runs you can **Pause** or **Resume** it. **Cancel campaign**, in the **⋯** menu, asks first and says how many
-people won't get it. Pause and Cancel take effect at once: at most the one message already going out is sent, and the
+people won't get it. A campaign paused before its run started asks again when you click **Resume**, since that sends it.
+Pause and Cancel take effect at once: at most the one message already going out is sent, and the
 sender's own updates (progress counters, finishing the run) never undo them. A canceled campaign can't be started again.
 **Duplicate** makes a new draft of any campaign, with no time set.
 
@@ -30939,6 +30992,7 @@ over the API) sends again every that many days:
 - When a run starts, the campaign's next run is scheduled (`_bulkmail_runs`, status `scheduled`), `repeat_days` after
   this run's scheduled time (or after it started, when it wasn't scheduled). A run that starts late keeps the series'
   time of day. The campaign shows `scheduled` with that time as `scheduled_at`; changing `scheduled_at` moves it.
+  The dashboard refuses to clear that time or set one that has passed, since the run would go out at once.
 - No run is scheduled after **Repeat until** (`repeat_until`). Empty: until you cancel the campaign.
 - Each run has its own ledger and resolves its audience when it starts, so everyone who matches then is mailed,
   including addresses an earlier run already mailed. Use the audience to drop the people who are done (a filter or
@@ -30960,8 +31014,8 @@ unsubscribe per topic:
 - Everyone gets every topic until they unsubscribe from it.
 
 **Mail > Topics** lists them (`_bulkmail_topics`: `name`, `description`, `sort`). Click a topic to rename or describe
-it (the description shows on the preferences page). Its **⋯** menu moves it up or down (the preferences page's order) or
-deletes it, when no campaign or mail template uses it. Campaigns and unsubscribes point at a topic's id, so renaming it changes nothing else. To ship topics
+it (the description shows on the preferences page). The arrows in its row move it up or down (the preferences page's
+order). **Delete**, in its **⋯** menu, works when no campaign or mail template uses it. Campaigns and unsubscribes point at a topic's id, so renaming it changes nothing else. To ship topics
 with an app, create them in a migration with fixed ids; after that they're edited here.
 
 Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`, `source`, `campaign`). An
@@ -31006,8 +31060,8 @@ onRecordAfterUpdateSuccess((e) => {
 - Template sends go out first, ahead of campaigns, under the same rate and daily limit. A template that isn't
   transactional waits while bounce reporting is unverified, like campaigns.
 - **Pause** in the template's **⋯** menu holds its sends until you unpause; too many failures or complaints pause it too.
-- The template's **Message** tab shows the code that sends it. **Save and preview** shows it for a record or an address
-  and sends a test. The **Sends** tab lists its sends (`_bulkmail_template_sends`) with their status and reason.
+- The template's **Message** tab shows the code that sends it. **Preview and test** saves it, shows it for a record or an
+  address and sends a test. The **Sends** tab lists its sends (`_bulkmail_template_sends`) with their status and reason.
 - Edit the wording in the dashboard any time; the wiring stays in `pb_hooks`.
 
 From Go, `bulkmail.For(app).Send(name, bulkmail.SendInput{To, Key, Vars, Hold, App})`; `To` takes a
@@ -31042,9 +31096,8 @@ provider or your code), and the campaign or mail template that caused it, linked
 filter by reason or topic. Search for a whole address to see what it gets: whether it's on the list and why, or which
 topics it unsubscribed from.
 
-**Add address** (**Unsubscribe someone** on **One topic**) adds one by hand. Click an address to edit it, or to take it
-off with **Remove from the list** (**Subscribe again** on **One topic**). **Export as CSV**, in the **⋯** menu, downloads
-what the list shows. The list, filter and search are in the page's address, and each topic's count on **Topics** links to
+**Add address** adds one by hand. Click an address to edit it, or to take it off with **Remove** (**Subscribe again** on
+**One topic**) in its **⋯** menu. **Export as CSV** downloads what the list shows, every page of it. The list, filter and search are in the page's address, and each topic's count on **Topics** links to
 its unsubscribes.
 
 ### Unsubscribing
@@ -31112,7 +31165,7 @@ What it adds to `pb_hooks` and page code: [Bulk Mail JavaScript API](https://poc
 |---|---|
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Bulk Mail is a standard member, so every PocketOne app has it, standalone or an instance on a multisite host (reconfigure it with `set.BulkMail = bulkmail.New(...)` on the host's standard set). On Pocker each instance can override its limits (below). `$bulkmail` only reaches the instance's own data, so it's safe for untrusted tenants. |
 | [Mailtrap](https://pocketone.dev/docs/extensions/mailtrap) | In dev mode with SMTP off, campaign mail lands in the local inbox instead of being sent. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The dashboard has its pages: Mail > Campaigns, Templates, Topics and Suppressions, and Settings > Mail > Bulk mail. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same pages are under Mail there, and the settings at Settings > Mail > Bulk mail. |
 
 ### Per-instance settings (Pocker)
 
@@ -31175,7 +31228,7 @@ secret is never returned):
 | [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) | The suppression list (check, suppress, unsuppress) and the unsubscribe link in every message (public, signed). Bulk Mail keeps it by default; when another extension provides it, Bulk Mail asks that one before queueing and before each send. |
 
 Its dashboard pages also call a few unpublished routes under `/api/_ext/bulkmail/` (superusers only), such as the
-footer preview on Settings > Mail > Bulk mail. They change with the pages and aren't for other callers.
+footer preview on Mail > Settings. They change with the pages and aren't for other callers.
 
 Campaigns and suppressions are created and edited through the regular records API. A campaign's `from_name` and
 `from_address` override the app's sender, but only through the records API, JS or Go (the dashboard doesn't show
@@ -33569,7 +33622,7 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 
 | Extension | How they fit |
 |---|---|
-| [Access](https://pocketone.dev/docs/extensions/access), [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe), [Superdash](https://pocketone.dev/docs/extensions/superdash) | Keep their settings and keys here, and need a provider of kv/v1. |
+| [Access](https://pocketone.dev/docs/extensions/access), [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe) | Keep their settings and keys here, and need a provider of kv/v1. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$kv`. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance that runs PocketOne has its own store, in its own `_params`. |
@@ -33693,8 +33746,8 @@ A shorter `snapshot_interval` makes restores faster and uses more storage.
 By default the history is kept next to your database, in `pb_data/litestream/`. That protects you from mistakes in
 your data, but not from losing the disk. To keep it somewhere else, use your own S3-compatible bucket:
 
-1. Open **Backups > Point-in-time restore** in the dashboard.
-2. Below the form, open **The history is kept on the server's disk**. Turn on **Keep the history in my own S3 bucket**
+1. Open **Settings > Extensions > Litestream** in the dashboard.
+2. Turn on **Keep the history in my own S3 bucket**
    and fill in the endpoint, bucket, region, access key and secret. Turn on **Force path-style addressing** for MinIO
    and similar servers. The prefix defaults to `litestream`.
 3. Click **Test** to check that the bucket accepts a write, then **Save**.
@@ -33727,19 +33780,19 @@ by default).
 
 ### Restore from the dashboard
 
-1. In the dashboard (`/_/`), open **Backups > Point-in-time restore**. It shows how far back you can go. Where the
-   history is kept is folded below the form.
-2. Under **Restore to**, pick a date and time in UTC, then click **Restore**.
-3. The next page says what will be replaced. Click **Restore** there to go ahead.
+1. In the dashboard (`/_/`), open **Settings > Extensions > Litestream**. It shows how far back you can go. Where the
+   history is kept is below that.
+2. Under **Restore to**, pick a date and time in your own time zone, then click **Restore…**.
+3. A panel says what will be replaced. Type the date and time it shows, then click **Restore** to go ahead.
 4. The app keeps serving while the old database is rebuilt, then restarts with it. The page reloads when it's back.
 
 Only superusers see this page. A moment from before the history starts is refused: restore a PocketBase backup under
-**Backups** instead.
+**Settings > Backups** instead.
 
 ### Go back to before a restore
 
 History keeps recording after a restore, so you can restore again, to just before it. The page shows when the last
-restore ran and to what time. **Use the time just before it** fills in the form, then click **Restore**. That's an
+restore ran and to what time. **Use the time just before it** fills in the form, then click **Restore…**. That's an
 ordinary restore: changes made since the first one are replaced too. The button is there while the history still
 reaches that time.
 
@@ -33796,10 +33849,10 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 | Extension | How they fit |
 |---|---|
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Litestream is in the standard set, so every instance that runs PocketOne has it, and a restore restarts only that instance. With an isolate runtime ([Pocker](https://pocketone.dev/docs/extensions/pocker)), the `litestream` section sets the defaults for all of them, each instance can override `enabled` and `retention` (below), and sleeping instances cost nothing. |
-| [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | Mount `litestream` on a backend and every app without its own bucket keeps its history there, under its own prefix. An app's own bucket (Backups > Point-in-time restore) still wins. |
+| [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | Mount `litestream` on a backend and every app without its own bucket keeps its history there, under its own prefix. An app's own bucket (Settings > Extensions > Litestream) still wins. |
 | [Multitenant](https://pocketone.dev/docs/extensions/tenants) (planned) | Sets each instance's `enabled` and `retention` from its plan, for example a plan without Litestream. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The dashboard with the **Backups > Point-in-time restore** page. Without it, use the command, the API or an agent. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | The form for your own bucket, on the same page. The page needs it. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same page is at Backups > Point-in-time restore there. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | The form for your own bucket, on the same page. The page needs it; without it, use the command, the API or an agent. |
 | PocketBase backups | `pb_data/litestream/` is left out of backup zips, and restoring a zip doesn't wipe it. |
 
 ### Per-instance settings (pocker)
@@ -33837,7 +33890,7 @@ A bucket in an instance's settings is refused, so credentials never sit in insta
 
 ```go
 // Command example runs one PocketOne app with point-in-time restore: Litestream copies data.db continuously into
-// pb_data/litestream/, and the commands below work on it. The dashboard page needs ext/settings and ext/superdash.
+// pb_data/litestream/, and the commands below work on it. The dashboard page needs ext/settings.
 //
 //	go run ./example serve
 //	go run ./example litestream status
@@ -33908,7 +33961,7 @@ Source: https://pocketone.dev/docs/extensions/llm
 Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
-embeddings. You add providers in Settings → AI → Providers, each with your own key, and every call names its model as
+embeddings. You add providers in AI → Providers, each with your own key, and every call names its model as
 `provider/model`:
 
 ```ts
@@ -33952,14 +34005,14 @@ The module is `pocketone.dev/ext/llm`.
 
 ## Configure
 
-In [Superdash](https://pocketone.dev/docs/extensions/superdash), superusers add providers, see their models and set limits in **Settings → AI**.
+In PocketBase's dashboard, superusers add providers, see their models and set limits under **AI**, in the header.
 **AI → Usage** has what the app has used and spent.
 
-In **Settings → AI → Providers**, press **Add provider** and choose the company. Then give the provider a name (the part
+In **AI → Providers**, press **Add provider** and choose the company. Then give the provider a name (the part
 before the slash in a model) and its key. Cloudflare also needs the account ID, and a token with Workers AI permission.
 An OpenAI-compatible API needs its endpoint, with the version path, like `https://api.groq.com/openai/v1`; for the others
 the endpoint is under **More options**. Vultr, Cloudflare and OpenRouter providers can't be saved without a key; an
-`openai` one can (a local Ollama has none). **Test** in the form, or **Test the key** in a provider's menu, checks a key
+`openai` one can (a local Ollama has none). **Test**, in the form or on a provider's row, checks a key
 without spending anything. Saving applies at once.
 
 The pages never show a saved key again, only its first characters, and a key is never sent to an endpoint other than
@@ -33967,7 +34020,7 @@ the one it was entered for: change a provider's name, type, endpoint or account 
 settings are in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) as `_llm/settings`, where the app's own code can read them,
 keys included.
 
-**Settings → AI → Limits** has the limits on what the app spends: the whole app, each signed-in user, each guest or all
+**AI → Limits** has the limits on what the app spends: the whole app, each signed-in user, each guest or all
 guests together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one
 kind or model. Every call passes them before it reaches a provider, and a used-up limit refuses it with code `limit` (429).
 Page code says whom a call is for with `$llm.for(ctx)` (a page's `ctx` or a route's `e`): its signed-in user, or else a
@@ -33985,7 +34038,7 @@ host, an instance's `extensions.llm`), and with it `$llm` and the `llm.*` contra
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → AI → Providers.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in AI → Providers.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -34047,7 +34100,7 @@ No prices means the price isn't known. Extras a call may not use (web search, ca
 listed, and a model with a price in a unit that can't be put in these (per inference step) lists none rather than
 look cheaper than it is.
 
-**Settings → AI → Models** lists the models of each kind across your providers, with their prices. Search them, pick a
+**AI → Models** lists the models of each kind across your providers, with their prices. Search them, pick a
 provider, and sort by price or name. Open a model for the name to use in calls, its prices, its context and its languages.
 
 **Errors** have a code: `not_configured` (no providers yet), `unknown_model` (no model named, or no provider by that
@@ -34162,15 +34215,15 @@ What it adds to `pb_hooks` and page code: [LLM JavaScript API](https://pocketone
 | [Settings](https://pocketone.dev/docs/extensions/settings) | The providers and limits are its `settings/v1` section `llm`. The AI pages need it. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | A token with the `llm` scope can call the contracts over HTTP, and MCP clients get them as tools. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Each instance has its own providers, keys and limits. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | **AI → Usage**, and Providers, Models and Limits in **Settings → AI**. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same pages are there: **AI → Usage**, and Providers, Models and Limits in **Settings → AI**. |
 
 ## Example
 
-The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in Settings → AI → Providers, answers
+The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in AI → Providers, answers
 one question at start-up and logs it.
 
 ```go
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → AI →
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in AI →
 // Providers (or change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 
@@ -34341,7 +34394,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 ```go
 // Command example is a PocketBase app with stored chats: the llm extension answers, llm-chat keeps the
-// conversations. Run `go run . serve`, add a provider in Settings → AI → Providers, and ask over HTTP as a
+// conversations. Run `go run . serve`, add a provider in AI → Providers, and ask over HTTP as a
 // superuser:
 //
 //	POST /api/_c/llm.chat/v1/new  {"title": "Support"}            -> {"id": "..."}
@@ -34438,7 +34491,7 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in **Settings → AI → Providers** (Vultr's `qwen3-embedding-4b`,
+Searching needs an AI provider with embedding models in **AI → Providers** (Vultr's `qwen3-embedding-4b`,
 say). There's nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
@@ -34447,7 +34500,7 @@ say). There's nothing else to set:
   its progress shown there, and search keeps working meanwhile (chunks not yet done are still found by their words).
   Content added before there's a provider waits, and is embedded once there is one.
 - **Each bucket** has a title, a description of what belongs in it, and limits: at most 2,000 documents and 50 MB of
-  text. Change them with **Settings** in the menu beside the bucket's title, which also has
+  text. Change them with the gear beside the bucket's title, which also has
   **Delete bucket**. A document is at most 10 MB, a zip 100 MB.
 
 Turn the extension off on a single app with `llm-search: {enabled: false}` in pocketone.yaml (on a host, an instance's
@@ -34455,14 +34508,14 @@ Turn the extension off on a single app with `llm-search: {enabled: false}` in po
 
 ## Use
 
-**In the dashboard.** AI → Search in [Superdash](https://pocketone.dev/docs/extensions/superdash) lists the app's buckets, for superusers:
+**In the dashboard.** **AI → Search**, in the header of PocketBase's dashboard, lists the app's buckets, for superusers:
 
-- A bucket's **Sources** tab shows each source with its size, when it was read, and whether it's ready to search, with
-  **Refresh**, **New version** and **Remove** in its menu. It follows along while content is embedded.
+- A bucket's **Sources** tab shows each source with its size and whether it's ready to search. Click one to see when it was
+  read, and to press **Refresh**, **New version** or **Remove**. It follows along while content is embedded.
 - **Documents** lists what the sources became. Open one to see its text, its chunks, what embedding it cost, and why it
   failed if it did.
 - **Add source** takes files, zips and folders, a web page or Git repository, pasted text, or a collection to follow.
-- **Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
+- **AI → Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
   **Chat** answers questions from the buckets you pick, with the passages behind each answer.
 
 **Buckets.** `$llm.search.ensure({ name, title?, description?, owner? })` makes a bucket if it's missing and
@@ -34588,7 +34641,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the app's embedding model. |
 | [Sandbox](https://pocketone.dev/docs/extensions/sandbox) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Each instance keeps its own buckets and model in its own database. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Its page: AI → Search. Without it there's no page; the API and `$llm.search` still work. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same pages are at AI → Search there. |
 
 ## Example
 
@@ -34600,8 +34653,8 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //	POST /api/_c/llm.search/v1/add      {"bucket": "docs", "name": "install.md", "text": "# Install\n..."}
 //	POST /api/_c/llm.search/v1/search   {"buckets": ["docs"], "query": "how do I install it"}
 //
-// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). With
-// Superdash in the build, AI → Search has pages for all of it.
+// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). The
+// dashboard has pages for all of it, in AI → Search.
 package main
 
 import (
@@ -34672,9 +34725,9 @@ The module is `pocketone.dev/ext/llms-txt`.
 
 ## Configure
 
-**Settings > Search engines > llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
+**Settings > Extensions > llms.txt** shows the file as it's served, and has one field, the **preamble**: Markdown placed after the `# <app name>`
 heading and before the sections. Start it with your own `# ` heading to replace the app name (the name comes from
-**Settings > App > General**). It's kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_llms-txt/settings`, so it rides
+**Settings > Application**). It's kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_llms-txt/settings`, so it rides
 along in backups. The usual shape is a one-line summary as a quote, then a paragraph:
 
 ```markdown
@@ -34756,7 +34809,7 @@ What it adds to `pb_hooks` and page code: [llms.txt JavaScript API](https://pock
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the preamble (settings/v1). |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Search engines > llms.txt has the preamble, and shows the file as it's served. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The settings are at Settings > Search engines > llms.txt there. |
 
 ### Add a section from Go
 
@@ -37018,8 +37071,8 @@ The module is `pocketone.dev/ext/robots-txt`.
 
 ## Configure
 
-In the app's dashboard (`/_/`), open **Settings > Search engines > robots.txt**. **Crawlers these choices are for** and
-**Paths crawlers shouldn't open** are under **More options**. The page has these fields:
+In the app's dashboard (`/_/`), open **Settings > Extensions > robots.txt**. The page shows the file as it's served, and has
+these fields:
 
 | Field | What it does |
 |---|---|
@@ -37072,7 +37125,7 @@ pocker's `isolate_config` does, for every instance).
 
 #### `robots-txt:`
 
-The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Search engines → robots.txt are used instead.
+The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Extensions → robots.txt are used instead.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -37147,7 +37200,7 @@ Declare `WorksWith: extkit.IDs("robotstxt/v1")`. Rules that change at run time c
 
 Another extension can provide `robotstxt/v1` and serve the file its own way from `robotstxtv1.Rules(app)`. This one
 then steps aside: no file, no `noindex` header.
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Search engines > robots.txt is the form for the settings. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The settings are at Settings > Search engines > robots.txt there. |
 
 ## Example
 
@@ -37611,9 +37664,9 @@ An app with one extension that has settings, [`signupalert`](https://github.com/
 [Admin settings](https://pocketone.dev/docs/writing-an-extension#admin-settings) in the extension guide explains its code.
 
 ```go
-// Command example is a PocketOne app with one extension that has admin settings, signupalert:
-// `curl -H "Authorization: <superuser token>" http://127.0.0.1:8090/api/_c/settings/v1`.
-// With a `signup-alert: {url: ...}` section in pocketone.yaml, its settings are read-only.
+// Command example is a PocketOne app with one extension that has admin settings, signupalert: Settings → Extensions →
+// Signup alert in the dashboard, and `curl -H "Authorization: <superuser token>" http://127.0.0.1:8090/api/_c/settings/v1`.
+// With a `signup-alert: {url: ...}` section in pocketone.yaml, the same page is read-only.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main
@@ -37697,7 +37750,7 @@ extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{
 
 ## Configure
 
-**Settings > Search engines > sitemap.xml**:
+**Settings > Extensions > sitemap.xml** shows the file as it's served, and has these fields:
 
 | Field | What it does |
 |---|---|
@@ -37705,7 +37758,7 @@ extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{
 | **Extra URLs** | One per line: a path on this app (`/pricing`) or a full URL. |
 
 They're kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_sitemap-xml/settings`, so they ride along in backups.
-Pages, private paths and noindex are set where they live: in `pb_pages` and in **Settings > Search engines > robots.txt**.
+Pages, private paths and noindex are set where they live: in `pb_pages` and in **Settings > Extensions > robots.txt**.
 
 To turn the extension off on a single app, in `pocketone.yaml`:
 
@@ -37768,7 +37821,7 @@ What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](https://p
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_sitemap-xml/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Search engines > sitemap.xml has the settings, and shows the file as it's served. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The settings are at Settings > Search engines > sitemap.xml there. |
 
 ### Add URLs from Go
 
@@ -38219,7 +38272,7 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's superusers turn it on and set how often in the dashboard, under **Database > Size** (a settings/v1
+The app's superusers turn it on and set how often in the dashboard, under **Settings > Extensions > Vacuum** (a settings/v1
 section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
 they do:
 
@@ -38249,7 +38302,7 @@ Once on, every `every` while the app serves, Vacuum checks `data.db` and `auxili
 enough free space (PocketBase's own online `VACUUM`; writes wait while it runs). `VACUUM` needs free disk space about the
 size of the database it compacts.
 
-**Database > Size** shows each database's size and the free space in it, the last run with what it gave back and
+**Settings > Extensions > Vacuum** shows each database's size and the free space in it, the last run with what it gave back and
 skipped, and the next run. **Compact now** runs it at once, with or without a schedule, and skips a database with too
 little free space like a scheduled run does.
 
@@ -38273,7 +38326,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The dashboard with the **Database > Size** page. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same page is at Database > Size there. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. The dashboard page needs it. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | A host may compact its instances itself: when it provides [vacuum/v1](https://pocketone.dev/docs/contracts/vacuum/v1) for them, Vacuum steps aside in each instance: the page shows the host's schedule and last run, with nothing to change. |
 | [Litestream](https://pocketone.dev/docs/extensions/litestream) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
@@ -38950,7 +39003,7 @@ Source: https://pocketone.dev/docs/extensions/fleet-map
 
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
-A page in [Superdash](https://pocketone.dev/docs/extensions/superdash), **Fleet > Map**, with a fleet's edges on a map and their requests drawn
+A page in the dashboard, **Fleet**, with a fleet's edges on a map and their requests drawn
 over it as they happen. It works with whatever manages the fleet, such as a [mothership](https://pocketone.dev/docs/extensions/mothership).
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -38968,16 +39021,16 @@ It needs [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1)
 ## Configure
 
 There are no settings. An edge is on the map when its `region` is a code the map knows, such as `lax`, `fra` or `sgp`
-(the list is in [map.js](https://github.com/pocketonehq/pocketone/blob/main/ext/fleet-map/superdash/map.js)). The page names the edges it has no place for.
+(the list is in [main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/fleet-map/ui/main.js)). The page names the edges it has no place for.
 
 ## Use
 
-Open `/_/fleet-map`. Only superusers can.
+In the dashboard (`/_/`), open **Fleet** in the header. Only superusers can.
 
-- **Dots** are edges: green is online, yellow is draining or 30 seconds without a heartbeat, and red is offline
+- **Dots** are edges: green is online, orange is draining or 30 seconds without a heartbeat, and red is offline
   or 60 seconds without one.
-- **Moving points** are requests that another edge served: pale blue on the way there, and on the way back green, yellow
-  (4xx) or red (5xx). **Rings** are requests that the edge served itself. The page draws a sample of up to 40 requests
+- **Moving points** are requests that another edge served: blue on the way there, and on the way back green, orange (4xx)
+  or red (5xx). **Rings** are requests that the edge served itself. The page draws a sample of up to 40 requests
   per edge each second, and says how many there were.
 - **Click an edge** for its last report: requests, errors, where its visitors are, and its busiest hosts and IP addresses.
 
@@ -38988,7 +39041,7 @@ browser's IP address and the dashboard's address.
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The page is in its sidebar, under Fleet. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same map is at Fleet > Map there. |
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | Provides the contract for its edges. |
 
 ## Example
@@ -38998,7 +39051,7 @@ browser's IP address and the dashboard's address.
 //
 //	go run ./example serve
 //
-// Open http://127.0.0.1:8090/_/fleet-map and sign in with admin@example.com / password (ext/devusers, local testing only).
+// Open http://127.0.0.1:8090/_/#/fleet-map and sign in with admin@example.com / password (ext/devusers, local testing only).
 package main
 
 import (
@@ -39008,18 +39061,12 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	fleetmap "pocketone.dev/ext/fleet-map"
-	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/kv"
-	"pocketone.dev/ext/pages"
-	"pocketone.dev/ext/superdash"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com, password "password"
-	jsvm.MustRegister(app, jsvm.Config{})
 	if _, err := extkit.Setup(app, []extkit.Extension{
-		kv.New(), pages.New(pages.Config{}), superdash.New(superdash.Config{}),
 		&madeUpFleet{}, fleetmap.New(),
 	}, nil, nil); err != nil {
 		log.Fatal(err)
@@ -40625,7 +40672,7 @@ process: isolates (an isolate runtime such as [Pocker](https://pocketone.dev/doc
 Stock PocketBase falls back to the host's `sendmail` when SMTP is off. With apps sharing a process, that would run
 `sendmail` on the shared host for every tenant. With this extension:
 
-- **SMTP on** in an instance's Settings > Mail > Sender and server: the app sends the mail itself. Bring your own SMTP always wins.
+- **SMTP on** in an instance's Settings → Mail settings: the app sends the mail itself. Bring your own SMTP always wins.
 - **SMTP off:** the mail goes through your relay as `<instance>@<Domain>`, within per-instance limits. `sendmail`
   never runs.
 
@@ -40675,9 +40722,9 @@ Limits set in Go win over this section. Each instance can override it (see [Per-
 
 Once it's in, there's nothing to run. Each instance's mail is relayed whenever its SMTP is off.
 
-- **Settings > Mail > Sender and server** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
+- **Settings → Mail settings** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
   the address it's sent as and the daily limit. When sending is off for the instance, it says so and to turn on SMTP.
-- **Settings > Mail > Mail relay** says the same, with how many messages went out today and the limits. Only the host can change
+- **Settings → Extensions → Mail Relay** says the same, with how many messages went out today and the limits. Only the host can change
   them.
 - **The app's log** (Admin > Logs, which Pocker copies to the instance's own log) gets one line per message, with
   masked addresses: `mailrelay: sent from=blog@… to=a***@x.org`. Refusals and upstream failures are warnings.
@@ -40694,7 +40741,7 @@ Once it's in, there's nothing to run. Each instance's mail is relayed whenever i
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | What it's built for: isolates, instances that share the host's process (an isolate runtime such as [Pocker](https://pocketone.dev/docs/extensions/pocker)). Every instance gets the relay, its own address and its own limits. |
 | [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap) | In development, point `SMTPUpstream` at the trap's SMTP port and every relayed message lands in one inbox, tagged with the instance. The example below does this. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Campaigns go through PocketBase's mailer by default, so with SMTP off they are relayed and count against the instance's limits. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Mail > Mail relay says whether the host sends the app's mail, as which address, and how much of today's limit is used. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same status is at Settings > Mail > Mail relay there. |
 
 ### Per-instance settings (pocker)
 
@@ -40733,7 +40780,7 @@ password reset on any instance:
 curl -X POST http://alpha.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 ```
 
-Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings > Mail > Sender and server. `--listen`
+Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings → Mail settings. `--listen`
 changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change the trap's.
 
 ```go
@@ -40748,7 +40795,7 @@ changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change th
 //	curl -X POST http://beta.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 //
 // and read it in PocketOne's dev mail trap at http://127.0.0.1:8025 (filter by instance; P1_MAILTRAP_HTTP and
-// P1_MAILTRAP_SMTP change its ports). Settings → Mail → Sender and server in each dashboard shows the relay.
+// P1_MAILTRAP_SMTP change its ports). Settings → Mail settings in each dashboard shows the relay.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main
@@ -40938,7 +40985,7 @@ subscription, order or manual grant), `_billing_events` (every webhook) and `_bi
 
 ## Configure
 
-Open **Settings > Billing > Checkout** in the dashboard. It lists the installed processors and links to each one's page,
+Open **Billing → Settings** in the dashboard. It lists the installed processors and links to each one's page,
 where its keys are.
 
 | Setting | What it does |
@@ -40948,7 +40995,7 @@ where its keys are.
 | After paying, After going back | Where the processor sends buyers back. Both default to the Application URL. |
 | When a quantity or plan changes | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | Compare with the processors every day | Reads every item that hasn't ended from its processor at 04:17 UTC and corrects those that are different there. **Compare now** does it at once, and can show what would change first. |
-| Who buys (under **More options**) | The auth collection whose records buy (`users`). |
+| Who buys | The auth collection whose records buy (`users`). |
 
 Copy each processor's webhook address from its settings page into the processor's dashboard. Webhook and checkout-page URLs
 start with the app's [API URL](https://pocketone.dev/docs/extensions/api-url), else the Application URL.
@@ -40998,19 +41045,19 @@ In the dashboard, superusers have these pages:
 | Page | What it does |
 |---|---|
 | Billing > Overview | The steps to set up billing. Once something is sold: how many items are active, trialing, cancelling or paid, what needs attention (failed payments, disputes, webhook errors this week) and the latest changes. |
-| Billing > Customers | Search by email, SKU, account, subscription or customer id, and grant a SKU. A customer's page lists their entitlements and items, with cancel, resume, change quantity, sync, refund and revoke in each item's menu. Each action says what it will do before it does it. |
+| Billing > Customers | Search by email, SKU, account, subscription or customer id, and grant a SKU. A customer's page lists their entitlements and items, with cancel, resume, change quantity, sync, refund and revoke on each item. Each action says what it will do before it does it. |
 | Billing > SKUs | Add, edit and delete SKUs, add their prices, and see each price checked at its processor. |
 | Billing > Events | Every webhook, all or errors only, with a search, and what Billing did with it. |
-| Settings > Billing > Checkout | The processors and the settings above. |
+| Billing → Settings | The processors and the settings above. |
 
 ## Integrations
 
 | Extension | How they fit |
 |---|---|
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, on Settings > Billing > Checkout, and the webhook address on each processor's page. Without it, Checkout shows only the processors and a link to compare with them. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, on Billing → Settings, and the webhook address on each processor's page. Without it, that page shows only the processors and a link to compare with them. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The pages above. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same pages are under Billing there, and the settings at Settings > Billing > Checkout. |
 
 ## Example
 
@@ -41080,14 +41127,14 @@ The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP
 
 ## Configure
 
-Open **Settings > Billing > Creem** in the dashboard.
+Open **Settings → Extensions → Creem** in the dashboard.
 
 | Setting | What it does |
 |---|---|
 | API key | Your Creem API key, from **Developers** in Creem's dashboard. A test-mode key (`creem_test_`, shown with **Test Mode** on) uses Creem's test API, `test-api.creem.io`. |
 | Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
 
-**Test the key** checks the key with one read call.
+**Test** checks the key with one read call.
 
 In Creem, add a webhook (**Developers → Webhooks**) at the address shown on the settings page
 (`<your app>/api/_c/billing/v1/webhook?provider=creem`), with these events:
@@ -41137,7 +41184,7 @@ links to single objects in its dashboard, so Billing shows none.
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Creem provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_creem/settings`. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Billing > Creem has the keys, the webhook address and events to copy, and a test of the API key. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same setup is at Settings > Billing > Creem there. |
 
 ## Example
 
@@ -41147,7 +41194,7 @@ links to single objects in its dashboard, so Billing shows none.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings > Billing > Creem, paste a test-mode API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Creem, paste a test-mode API key
 // (creem_test_...), and add a SKU with its Creem product id on Billing > SKUs. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
@@ -41353,7 +41400,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Settings > Billing > Paddle** in the dashboard.
+Open **Settings → Extensions → Paddle** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -41361,7 +41408,7 @@ Open **Settings > Billing > Paddle** in the dashboard.
 | Client-side token | From the same page (`live_` or `test_`). The checkout page loads Paddle.js with it. It isn't secret. |
 | Webhook secret key | The secret key (`pdl_ntfset_`) of the notification destination below. |
 
-**Test the key** checks the API key with one read call.
+**Test** checks the API key with one read call.
 
 In Paddle, add a notification destination (**Developer tools → Notifications**) at the address shown on the
 settings page (`<your app>/api/_c/billing/v1/webhook?provider=paddle`), with these events:
@@ -41404,7 +41451,7 @@ so reading one makes a second call for the customer.
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_paddle/settings`. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Billing > Paddle has the keys, the webhook address and events to copy, and a test of the API key. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same setup is at Settings > Billing > Paddle there. |
 
 ## Example
 
@@ -41414,7 +41461,7 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings > Billing > Paddle, paste a sandbox API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Paddle, paste a sandbox API key
 // (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU with its
 // price id on Billing > SKUs. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
@@ -41481,7 +41528,7 @@ API version `2026-04-22.dahlia`.
 
 ## Configure
 
-Open **Settings > Billing > Stripe** in the dashboard.
+Open **Settings → Extensions → Stripe** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -41489,7 +41536,7 @@ Open **Settings > Billing > Stripe** in the dashboard.
 | Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
 | Managed Payments | Stripe sells as merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
 
-**Test the key** checks the key with one read call.
+**Test** checks the key with one read call.
 
 In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the address shown on the settings page
 (`<your app>/api/_c/billing/v1/webhook?provider=stripe`), with these events:
@@ -41537,7 +41584,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Stripe provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_stripe/settings`. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Billing > Stripe has the keys, the webhook address and events to copy, and a test of the secret key. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same setup is at Settings > Billing > Stripe there. |
 
 ## Example
 
@@ -41547,7 +41594,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings > Billing > Stripe, paste a test secret key (sk_test_...),
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Stripe, paste a test secret key (sk_test_...),
 // and add a SKU with its price id on Billing > SKUs. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
 // and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},
@@ -42203,11 +42250,11 @@ asked for.
 
 PocketBase's dashboard opens at `/_/` until you choose Superdash with **Try the new Superdash!**, at the top of
 PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, in the menu under your account's name at the bottom of the sidebar, chooses
-PocketBase's again. Each superuser has their own choice, saved with their account, so it's the same in every browser.
+PocketBase's again, and so does **Use the classic superadmin** on Superdash's sign-in page. Each superuser has their own choice, saved with their account, so it's the same in every browser.
 
 - Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
 - When you chose Superdash and sign in to PocketBase's dashboard in another browser, Superdash opens.
-- PocketBase's dashboard has PocketBase's screens only. The extensions' pages are in Superdash.
+- The extensions' screens are in both. PocketBase's dashboard has their settings in Settings > Extensions.
 - Superdash's other addresses, such as `/_/logs/`, open Superdash whatever you chose.
 - Your app's own users sign in at `/_/login`. Once they're signed in, `/_/` is Superdash for them, since PocketBase's
   dashboard is for superusers only.
@@ -43980,7 +44027,7 @@ Everything the [LLM](https://pocketone.dev/docs/extensions/llm) extension adds t
 ## $llm
 
 Cloud models, as $llm. $llm.for(e) is the same API with every call counted for whom the request is for (its user,
-else its guest), so the limits in Settings → AI → Limits can cap each user and each guest: pass a route's e or a page's ctx.
+else its guest), so the limits in AI → Limits can cap each user and each guest: pass a route's e or a page's ctx.
 A call a limit refuses throws with code "limit" (429), naming the limit and when it resets.
 
 ### $llm.withContext()
@@ -44074,7 +44121,7 @@ Returns `number`.
 $llm.text.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44106,7 +44153,7 @@ Returns `Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>`.
 $llm.image.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44150,7 +44197,7 @@ Returns `Promise<{ id: string; name?: string; language?: string; gender?: string
 $llm.speech.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44180,7 +44227,7 @@ Returns `Promise<{ text: string; language?: string; model: string; usage: LlmUsa
 $llm.transcribe.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44212,7 +44259,7 @@ Returns `Promise<{ duration: number lines: { index: number; text: string; start:
 $llm.align.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44273,7 +44320,7 @@ Returns `Promise<LlmFile>`.
 $llm.music.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44332,7 +44379,7 @@ Returns `Promise<LlmFile>`.
 $llm.video.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44362,7 +44409,7 @@ Returns `Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>`.
 $llm.embed.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model.
+This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44710,7 +44757,7 @@ spent answer about that request's user or guest; on plain $llm, name a subject (
 $llm.ledger.remaining(opts?: { subject?: string }): LlmLimitLeft[]
 ```
 
-For each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left: the tightest first.
+For each limit in AI → Limits that counts the subject's calls, how much is used and left: the tightest first.
 
 | Parameter | Type | |
 |---|---|---|
@@ -44767,7 +44814,7 @@ $llm.onCall(handler: (e: LlmCallEvent) => void | Promise<void>): void
 ```
 
 Runs before every call that reaches a provider, every kind: change e.model, e.subject or e.input, then e.next();
-or throw e.refuse("...") to refuse it. Runs before the limits in Settings → AI → Limits, which count what it settled on.
+or throw e.refuse("...") to refuse it. Runs before the limits in AI → Limits, which count what it settled on.
 
 | Parameter | Type | |
 |---|---|---|
@@ -45920,7 +45967,7 @@ refuse.
 onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the alignment models of every provider in Settings → AI → Providers.
+Models lists the alignment models of every provider in AI → Providers.
 
 Runs on every models call to llm.align/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46088,7 +46135,7 @@ refuse.
 onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the embedding models of every provider in Settings → AI → Providers.
+Models lists the embedding models of every provider in AI → Providers.
 
 Runs on every models call to llm.embed/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46118,7 +46165,7 @@ refuse.
 onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the image models of every provider in Settings → AI → Providers.
+Models lists the image models of every provider in AI → Providers.
 
 Runs on every models call to llm.image/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46133,7 +46180,7 @@ refuse.
 onLlmLedgerRemaining(handler: (e: contracts.CallEvent<contracts.llm.ledger.v1.RemainingInput>) => void): void
 ```
 
-Remaining is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in
+Remaining is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in
 its current window, the tightest first.
 
 Runs on every remaining call to llm.ledger/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
@@ -46240,7 +46287,7 @@ refuse.
 onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the music models of every provider in Settings → AI → Providers.
+Models lists the music models of every provider in AI → Providers.
 
 Runs on every models call to llm.music/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46613,7 +46660,7 @@ refuse.
 onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the speech models of every provider in Settings → AI → Providers.
+Models lists the speech models of every provider in AI → Providers.
 
 Runs on every models call to llm.speech/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46674,7 +46721,7 @@ refuse.
 onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the text models of every provider in Settings → AI → Providers.
+Models lists the text models of every provider in AI → Providers.
 
 Runs on every models call to llm.text/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46704,7 +46751,7 @@ refuse.
 onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the transcription models of every provider in Settings → AI → Providers.
+Models lists the transcription models of every provider in AI → Providers.
 
 Runs on every models call to llm.transcribe/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -46765,7 +46812,7 @@ refuse.
 onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the video models of every provider in Settings → AI → Providers.
+Models lists the video models of every provider in AI → Providers.
 
 Runs on every models call to llm.video/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -50980,7 +51027,7 @@ const answer = await $llm.text.completeAsync({
 // answer.text is the answer; answer.passages are the passages it was grounded in
 ```
 
-It uses the provider you added in Settings → AI → Providers ([AI in your app](https://pocketone.dev/docs/ai)), which needs embedding models
+It uses the provider you added in AI → Providers ([AI in your app](https://pocketone.dev/docs/ai)), which needs embedding models
 (Vultr's, for one). The embedding model is picked for you and kept; you never name one.
 
 ## Why not just put everything in the prompt?
@@ -51039,11 +51086,11 @@ source is a single row you can refresh, replace or remove, however many document
   keeps up as they're saved and deleted.
 
 Adding something with the same name as a source replaces it: files that didn't change cost nothing, and files it no
-longer has are removed. For a new version under another name (`guide-v2.zip`), use **New version** in the old one's row
-menu. A source's status says when it's ready to search. Open a source to see its documents, and a document to see its
+longer has are removed. For a new version under another name (`guide-v2.zip`), click the old one and press
+**New version**. A source's status says when it's ready to search. Click a source to refresh or remove it or open its documents, and a document to see its
 text, its chunks and what embedding it cost.
 
-To test a bucket, press **Try it**. **Search** shows the hybrid search results: exactly what `$llm.search` and `enrich`
+To test a bucket, open **AI → Try it**. **Search** shows the hybrid search results: exactly what `$llm.search` and `enrich`
 get. **Chat** answers questions with the model and buckets you pick, and shows the passages behind each answer
 (follow-ups keep the conversation).
 
@@ -51164,7 +51211,7 @@ Source: https://pocketone.dev/docs/ai/guides/limits
 # Limits
 
 Every model call spends money on your provider account. On a page anyone can open, every visitor spends it. Limits cap
-that: you set them in **Settings → AI → Limits**, and every call passes them before it reaches a provider. A call a
+that: you set them in **AI → Limits**, and every call passes them before it reaches a provider. A call a
 used-up limit refuses never reaches the provider and costs nothing.
 
 The limits on this screen are PocketOne's built-in limits: one handler on the hook every call passes through
@@ -51178,11 +51225,11 @@ left.
 
 ## Setting a limit
 
-In the dashboard, open **Settings → AI → Limits**. It has a section each for the whole app, signed-in users and guests.
+In the dashboard, open **AI → Limits**. It has a section each for the whole app, signed-in users and guests.
 Press **Add limit** in the section of the people it's for (**Allow guests** for the first one for guests), fill it in and
-press **Add limit**. Click a limit to change it; **Remove** is in its menu. Limits apply from the next call, with no restart.
+press **Add limit**. Click a limit to change or remove it. Limits apply from the next call, with no restart.
 
-![Settings → AI → Limits with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
+![AI → Limits with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
 
 Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
 together, also shows how much of it is used and left.
@@ -51227,7 +51274,7 @@ So guest calls are refused until there's a limit on all guests together that cou
 call fails with:
 
 ```
-guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → AI → Limits
+guest calls are off until the app caps what all guests together may spend: add a limit for all guests in AI → Limits
 ```
 
 and the **Guests** section says **Off**. Its **Allow guests** button adds that limit. The page can't see your code, so it
@@ -51514,7 +51561,7 @@ model, whom it was for, what it used and what it cost. The limits count from it,
 
 **AI → Usage** has the totals and the calls:
 
-![AI → Usage over the last 30 days: dollars spent, calls and tokens above a bar for each day, then the totals for each model and the latest calls](https://pocketone.dev/docs/ai/guides/usage.webp)
+![AI → Usage over the last 30 days: dollars spent, calls and tokens above a bar for each day, then the totals for each model](https://pocketone.dev/docs/ai/guides/usage.webp)
 
 Pick a period, from today to the last 12 months. The box at the top has what was spent, how many calls were made (and how
 many were refused) and how many tokens they used. Click one of them to draw it in the chart, a bar for each day or month.
@@ -51547,7 +51594,7 @@ each returns its result and an error.
 
 ## What's left
 
-`remaining()` lists every limit in Settings → AI → Limits that counts the subject's calls, with how much is used and left in
+`remaining()` lists every limit in AI → Limits that counts the subject's calls, with how much is used and left in
 its current window, the tightest first:
 
 ```ts
@@ -52038,7 +52085,7 @@ Source: https://pocketone.dev/docs/ai/guides/custom-limits
 
 # Custom limits
 
-The [limits in Settings → AI → Limits](https://pocketone.dev/docs/ai/guides/limits) cover how much the app, each user and each guest may spend per day or month.
+The [limits in AI → Limits](https://pocketone.dev/docs/ai/guides/limits) cover how much the app, each user and each guest may spend per day or month.
 Anything that depends on your app, such as a user's plan, credits they bought, or the team they belong to, goes in your
 own code, in two hooks every model call passes through:
 
@@ -52047,7 +52094,7 @@ own code, in two hooks every model call passes through:
 - **`$llm.onCallDone`** runs after a call that reached a provider, with what it used and cost. It can't refuse; the
   call has happened.
 
-The limits in Settings → AI → Limits are themselves an `onCall` handler, built in. Yours run before it, so the built-in limits
+The limits in AI → Limits are themselves an `onCall` handler, built in. Yours run before it, so the built-in limits
 count the model and the user your code settled on.
 
 Bind them once, when the app starts: in a hook file in TypeScript, or in your build's Go code. The Go hooks are
@@ -52293,7 +52340,7 @@ llmc.OnCall(app).BindFunc(func(e *llmc.CallEvent) error {
 
 Counting every guest under one subject of your own makes their shared total one `spent` call. The ledger then shows
 `guests` instead of each guest's id; keep the subject as it is if you'd rather see each one. Only set `guestsCapped`
-when your code really does cap what guests spend. Otherwise add the limit in Settings → AI → Limits.
+when your code really does cap what guests spend. Otherwise add the limit in AI → Limits.
 
 ## Order and the built-in limits
 
@@ -56674,7 +56721,7 @@ Its files are in [`ext/pages/starters/ask`](https://github.com/pocketonehq/pocke
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
 `pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)
 bucket that's read again whenever they change. Each answer is one model call, counted for the visitor, so the limits in
-Settings → AI → Limits keep a public copy from running up a bill.
+AI → Limits keep a public copy from running up a bill.
 
 ```bash
 pocketone pages create mydocs --starter ask
@@ -56685,8 +56732,8 @@ pocketone serve --dir ./pb_data
 
 Then, in the dashboard (http://127.0.0.1:8090/_/):
 
-1. **Settings → AI → Providers:** add a provider with chat and embedding models (Vultr has both).
-2. **Settings → AI → Limits:** press **Allow guests** and set a limit for all guests together, such as $1 a day. Answers to
+1. **AI → Providers:** add a provider with chat and embedding models (Vultr has both).
+2. **AI → Limits:** press **Allow guests** and set a limit for all guests together, such as $1 a day. Answers to
    visitors who aren't signed in are refused until there is one.
 3. Open http://127.0.0.1:8090 and ask something. The first question after a start waits a moment while the docs are
    embedded; **AI → Search** in the dashboard shows the `docs` bucket and its progress.
@@ -57042,7 +57089,7 @@ Open `/_/`, where PocketBase's dashboard is. Click **Try the new Superdash!** un
 
 Superdash's own sign-in form opens, at `/_/login`. Use the same email and password.
 
-![Superdash's sign-in form: email or username, and password](https://pocketone.dev/docs/superdash/sign-in.webp)
+![Superdash's sign-in form: email or username, password, and the link Use the classic superadmin](https://pocketone.dev/docs/superdash/sign-in.webp)
 
 ### 3. You're in
 
@@ -57116,6 +57163,12 @@ This changes only your account. Other superusers keep the dashboard they chose, 
 [users you let in](https://pocketone.dev/docs/superdash/open#let-your-users-in) still sign in to Superdash at `/_/login`.
 
 To return to Superdash, click **Try the new Superdash!** at the top.
+
+## If you're signed out
+
+Click **Use the classic superadmin** under Superdash's sign-in form, at `/_/login`, and sign in there.
+
+![Superdash's sign-in form, with the link Use the classic superadmin at the bottom](https://pocketone.dev/docs/superdash/sign-in.webp)
 
 
 ---
@@ -58182,14 +58235,14 @@ Job statuses.
 ```go
 var (
 	ErrNotConfigured = &extkit.Error{Code: "not_configured", Status: 503,
-		Message: "no providers yet: add one in Settings → AI → Providers, then name a model as provider/model"}
+		Message: "no providers yet: add one in AI → Providers, then name a model as provider/model"}
 	ErrUnknownModel = &extkit.Error{Code: "unknown_model", Status: 400,
 		Message: "no such model: name one as provider/model from this kind's models list"}
 	ErrNotSupported = &extkit.Error{Code: "not_supported", Status: 400, Message: "that provider doesn't do this"}
 	ErrProvider     = &extkit.Error{Code: "provider", Status: 502, Message: "the provider answered with an error"}
-	// ErrLimit: a limit in Settings → AI → Limits refused the call before it reached the provider. Each refusal says which
+	// ErrLimit: a limit in AI → Limits refused the call before it reached the provider. Each refusal says which
 	// limit and when its window resets ("try again after 00:00 UTC").
-	ErrLimit = &extkit.Error{Code: "limit", Status: 429, Message: "a limit in Settings → AI → Limits refused this call"}
+	ErrLimit = &extkit.Error{Code: "limit", Status: 429, Message: "a limit in AI → Limits refused this call"}
 	// ErrTimeout: the provider didn't answer in time and the request was cancelled. Its message names the model and
 	// what ran out: a streamed answer that went quiet ("the provider sent nothing for 10s"), or the call's time limit
 	// ("no answer in 3m0s"). Worth a retry, unlike a bad answer. A caller's own deadline or cancellation (a Go
@@ -58346,7 +58399,7 @@ JobRef names a job, for get.
 ```go
 type ModelInfo struct {
 	ID       string   `json:"id"`       // "provider/model", what a call names
-	Provider string   `json:"provider"` // the provider's name in Settings → AI → Providers
+	Provider string   `json:"provider"` // the provider's name in AI → Providers
 	Type     string   `json:"type"`     // the provider's type: vultr, cloudflare, openrouter, openai
 	Name     string   `json:"name,omitempty"`
 	Kinds    []string `json:"kinds"`
@@ -58377,7 +58430,7 @@ ModelInfo is one model, as each contract's models operation lists it. Every fiel
 ```go
 type Models struct {
 	Models []ModelInfo `json:"models"`
-	// SetupURL is the dashboard page where the app's admins add providers ("/_/llm/providers"), to send someone
+	// SetupURL is the dashboard page where the app's admins add providers ("#/settings/extensions/llm"), to send someone
 	// to when Models is empty; "" when there's none.
 	SetupURL string `json:"setupUrl,omitempty"`
 	// Failed are the providers whose models couldn't be listed, so Models is missing theirs. It's not an error: Models
@@ -58398,7 +58451,7 @@ type ModelsInput struct {
 }
 ```
 
-ModelsInput narrows a models operation to one provider (its name in Settings → AI → Providers).
+ModelsInput narrows a models operation to one provider (its name in AI → Providers).
 
 <a id="go-options"></a>
 
@@ -58434,7 +58487,7 @@ Price is one of a model's prices: USD per Unit, one of the Unit constants. A pri
 
 ```go
 type ProviderFailure struct {
-	Provider string `json:"provider"` // its name in Settings → AI → Providers
+	Provider string `json:"provider"` // its name in AI → Providers
 	Error    string `json:"error"`    // what went wrong, for a person to read
 }
 ```
@@ -58732,7 +58785,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.align/v1/align` | Says when each line and word of the text is said in the audio. | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `GET /api/_c/llm.align/v1/models` | Lists the alignment models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.align/v1/models` | Lists the alignment models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -58757,7 +58810,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.embed/v1/embed` | Returns one vector per input text, in order. | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `GET /api/_c/llm.embed/v1/models` | Lists the embedding models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.embed/v1/models` | Lists the embedding models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -58766,7 +58819,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.image/v1/generate` | Makes pictures from a prompt, and from the reference pictures it's given. | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `GET /api/_c/llm.image/v1/models` | Lists the image models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.image/v1/models` | Lists the image models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -58774,7 +58827,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
+| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
 | `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `GET /api/_c/llm.ledger/v1/summary` | Is what calls used, grouped by model, kind, subject or day. | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `GET /api/_c/llm.ledger/v1/calls` | Lists the ledger's rows, newest first. | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
@@ -58788,7 +58841,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.music/v1/create` | Starts making music. | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
 | `POST /api/_c/llm.music/v1/get` | Says how a job is going. | `llm` | `id` (string) |
 | `POST /api/_c/llm.music/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
-| `GET /api/_c/llm.music/v1/models` | Lists the music models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.music/v1/models` | Lists the music models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -58826,7 +58879,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 |---|---|---|---|
 | `POST /api/_c/llm.speech/v1/speak` | Reads the text aloud and returns the audio. | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
 | `POST /api/_c/llm.speech/v1/voices` | Lists a model's voices, when the provider says. | `llm` | `model` (string) |
-| `GET /api/_c/llm.speech/v1/models` | Lists the speech models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.speech/v1/models` | Lists the speech models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -58837,7 +58890,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.text/v1/complete` | Answers a prompt or a conversation. | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `POST /api/_c/llm.text/v1/stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. (stream) | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `POST /api/_c/llm.text/v1/count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `GET /api/_c/llm.text/v1/models` | Lists the text models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.text/v1/models` | Lists the text models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -58846,7 +58899,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.transcribe/v1/transcribe` | Writes down what's said in the audio. | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `GET /api/_c/llm.transcribe/v1/models` | Lists the transcription models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.transcribe/v1/models` | Lists the transcription models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -58857,7 +58910,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.video/v1/create` | Starts making a video. | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
 | `POST /api/_c/llm.video/v1/get` | Says how a job is going. | `llm` | `id` (string) |
 | `POST /api/_c/llm.video/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
-| `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in AI → Providers. | `llm` | `provider` (string) |
 
 ## mail.feedback.ses/v1
 

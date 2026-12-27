@@ -17,7 +17,7 @@ Open `/_/`, where PocketBase's dashboard is. Click **Try the new Superdash!** un
 
 Superdash's own sign-in form opens, at `/_/login`. Use the same email and password.
 
-![Superdash's sign-in form: email or username, and password](sign-in.webp)
+![Superdash's sign-in form: email or username, password, and the link Use the classic superadmin](sign-in.webp)
 
 ### 3. You're in
 

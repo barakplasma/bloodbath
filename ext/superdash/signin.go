@@ -228,7 +228,7 @@ func (d *dash) signIn(e *core.RequestEvent, status int) error {
 }
 
 func (d *dash) signInPage(e *core.RequestEvent, f flow, status int, identity, problem string) error {
-	data := PageData{Identity: identity, Error: problem}
+	data := PageData{Identity: identity, Error: problem, Classic: hasStock()}
 	if err := d.ways(f, &data); err != nil {
 		return e.InternalServerError("", err)
 	}
