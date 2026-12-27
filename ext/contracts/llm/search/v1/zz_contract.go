@@ -111,12 +111,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "delete",
-		Desc:   "Removes a bucket and everything in it.",
-		Method: "POST",
-		Path:   "delete",
-		In:     reflect.TypeOf(Ref{}),
-		Out:    extkit.OutJSON,
+		Name:        "delete",
+		Desc:        "Removes a bucket and everything in it.",
+		Method:      "POST",
+		Path:        "delete",
+		Destructive: true,
+		In:          reflect.TypeOf(Ref{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -183,12 +184,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "prune",
-		Desc:   "Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.",
-		Method: "POST",
-		Path:   "prune",
-		In:     reflect.TypeOf(PruneInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "prune",
+		Desc:        "Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.",
+		Method:      "POST",
+		Path:        "prune",
+		Destructive: true,
+		In:          reflect.TypeOf(PruneInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in PruneInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -278,12 +280,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "remove",
-		Desc:   "Takes sources out of a bucket, with their documents.",
-		Method: "POST",
-		Path:   "remove",
-		In:     reflect.TypeOf(RemoveInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "remove",
+		Desc:        "Takes sources out of a bucket, with their documents.",
+		Method:      "POST",
+		Path:        "remove",
+		Destructive: true,
+		In:          reflect.TypeOf(RemoveInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in RemoveInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

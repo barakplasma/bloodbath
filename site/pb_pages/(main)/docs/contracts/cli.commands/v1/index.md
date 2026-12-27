@@ -27,6 +27,8 @@ The generated commands, for any contract:
   stops it when done. That app runs no scheduled jobs and sends no queued bulk mail. An operation marked `serving`
   (`restart`, `logs`, `bulkmail start`) needs a server that is already running. `--remote=<name or URL>` runs the command
   on a linked app, and `--remote` alone on the project's default one.
+- **Asking first:** with `--remote`, an operation marked `destructive` (`litestream restore`, `bulkmail start`) asks
+  before it runs. `--yes` skips the question. Without a terminal to ask in, the command stops unless `--yes` is given.
 - **Flags:** one per field of the operation's input (`--at`, `--email`, `--campaign`), plus `--json` for the
   whole input (`@file`, `-` for stdin). Times take RFC 3339, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`).
 - **Output:** the answer as JSON; streams print one JSON line per entry until Ctrl-C.
@@ -46,7 +48,8 @@ their flags, aliases and help (not `PreRun` and the other run hooks):
 clicmdv1.Provide(app, &cobra.Command{Use: "token", Short: "Manage API tokens", ...})
 ```
 
-For a command that calls an app, provide a `Command` with `Remote: true`; it gets the `--remote` flag. The same path as a
+For a command that calls an app, provide a `Command` with `Remote: true`; it gets the `--remote` flag. With
+`Destructive: true` it also asks before it runs on a linked app, and gets `--yes`. The same path as a
 generated command replaces it; a new path adds one:
 
 ```go
@@ -75,7 +78,7 @@ providers:
 ```
 
 A cobra command that works over HTTP marks itself with `clicmdv1.Client(cmd)`, adds the flag with `clicmdv1.RemoteFlag(cmd)`
-and gets the app from `clicmdv1.From(cmd).Remote()`. The binary doesn't open the app in the folder for such a command.
+and gets the app from `clicmdv1.From(cmd).Remote()`. `clicmdv1.Destructive(cmd)` makes that call ask first on a linked app. The binary doesn't open the app in the folder for such a command.
 
 A binary builds its tree with `clicmdv1.Mount(app, rootCmd)` once the app's contracts are sealed; the standard set
 does it in `Register`.
@@ -126,6 +129,16 @@ func Client(c *cobra.Command) *cobra.Command
 ```
 
 Client marks c as a command that works over HTTP: the binary runs it without opening the app in this folder ([IsClient](#go-isclient)), and [Ctx.Remote](#go-ctxremote) opens it when it's needed.
+
+<a id="go-destructive"></a>
+
+#### Destructive
+
+```go
+func Destructive(c *cobra.Command) *cobra.Command
+```
+
+Destructive marks c as a command that deletes data or does something that can't be taken back, and gives it the --yes flag: [Ctx.Remote](#go-ctxremote) asks before it runs on a linked app.
 
 <a id="go-isclient"></a>
 
@@ -217,6 +230,10 @@ type Command struct {
 	// Remote commands call an app through [Ctx.Remote]: they take --remote, and don't open this folder's app unless they
 	// need it. Serving ones also need that app to keep running.
 	Remote, Serving bool
+
+	// Destructive commands delete data or do something that can't be taken back: [Ctx.Remote] asks before one runs on a
+	// linked app, unless --yes is given.
+	Destructive bool
 	// contains filtered or unexported fields
 }
 ```
@@ -348,6 +365,8 @@ func (c *Ctx) Remote() (*remoteclient.Client, error)
 Remote is the app the command talks to: the one --remote names, else the app in this folder ([remoteclient.LocalName](/pocketone.dev/ext/contracts/remote/v1/remoteclient#LocalName)). It prints which app that is on stderr ([remoteclient.Client.PrintTarget](/pocketone.dev/ext/contracts/remote/v1/remoteclient#Client.PrintTarget)), so call it once.
 
 With --remote and no login it still returns the client, unauthenticated, so public operations work and the rest fail with the remote's own "sign in first". The app in this folder is the one \`serve\` runs; when none runs, it's started for this command and stopped after it. It asks for a sign-in when there's none and someone is there to answer.
+
+A [Destructive](#go-destructive) command with --remote asks here whether to go on, so check its arguments first.
 
 <a id="go-ctxserving"></a>
 

@@ -65,7 +65,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - `pocketone docker seed` and `docker update` are there only when `pocketone.yaml` has a `docker` section, which they need anyway. Run them in the folder that has the file, or pass `--config`.
 - In Go, an extension provides its commands through [`cli.commands/v1`](ext/contracts/cli/commands/v1/README.md) instead of `app.RootCmd`: `clicmdv1.Provide(app, cmd)` in `Register`. An app that registers extensions without the standard set calls `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get their commands.
 - In Go, an extension that replaces a command another extension provides, such as `deploy` or `settings list`, now needs the choice in `pocketone.yaml`: `providers: {cli.commands/v1: {"settings list": myextension}}`. The app doesn't start without it.
-- In Go, a `cli.commands/v1` command that calls an app sets `Remote: true` to get the `--remote` flag.
+- **Commands that delete data or can't be taken back ask first when you run them with `--remote`:** `litestream restore`, `bulkmail start` and `cancel`, `billing cancel`, `refund` and `revoke`, `llm search delete`, `remove` and `prune`, and `llm chat forget` and `forget-where`. Add `--yes` in scripts and CI, where they stop without it.
+- In Go, a `cli.commands/v1` command that calls an app sets `Remote: true` to get the `--remote` flag. One that deletes data or can't be taken back also sets `Destructive: true`, so it asks first.
 - `vacuum: {enabled: false}` turns [Vacuum](ext/vacuum/README.md) off, **Compact now** included. It used to mean no schedule; remove the line to keep that.
 
 ### Added
@@ -77,6 +78,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Changed
 
+- MCP tools that delete data or can't be taken back, such as `litestream_restore` and `billing_refund`, now tell the client so. It can ask you before it calls one.
 - **No JS limits on your own app.** An app run by the `pocketone` binary has no limit on its hooks' memory, running time, `sleep()` or recursion below 40,000 calls, as with PocketBase. Before, JS stopped at 64 MiB, 5 seconds of computing or 30 seconds in all, and `sleep()` returned after 10 seconds. To keep the old limits, set `app: js_limits: {memory: 64MiB, task_time: 5s, task_wall: 30s, await_time: 15m}` in `pocketone.yaml`. Apps on an isolates host keep their limits.
 - Hooks written for PocketBase get the same sort order, error messages, `Buffer`, `require("util")` and bytes in JSON here. See [the JS engine's changes](ext/jsvm/CHANGELOG.md).
 - `enabled: false` in an extension's `pocketone.yaml` section now always means it isn't loaded. S3 Fallback, S3 Redirect and Litestream used to load and do nothing. `--litestream` and `--s3Redirect` still win over the file.

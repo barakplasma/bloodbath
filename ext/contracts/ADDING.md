@@ -135,8 +135,13 @@ operation's `//op:` line is one of:
 //op: METHOD [path] public proof=signature|link|none [identity]
 ```
 
-Either form also takes `serving` (the operation needs an app that keeps running, such as `restart`, so its command doesn't
-start one just for itself) and `nocommand` (it's for programs, such as a fleet's hosts, and gets no CLI command).
+Either form also takes:
+
+- `serving`: the operation needs an app that keeps running, such as `restart`, so its command doesn't start one just for
+  itself.
+- `destructive`: it deletes data, replaces the database, or does something that can't be taken back, such as a refund or
+  mailing a whole list. Its command asks before it runs on a linked app, and its MCP tool has the `destructiveHint`.
+- `nocommand`: it's for programs, such as a fleet's hosts, and gets no CLI command.
 
 - **Its scope** is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
   `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin

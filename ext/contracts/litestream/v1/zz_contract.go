@@ -41,12 +41,13 @@ var W = extkit.NewWire(Contract, "litestream", func(inner Litestream, g *extkit.
 		},
 	},
 	extkit.Op[Litestream]{
-		Name:   "restore",
-		Desc:   "Puts the database back as it was at the given moment, which has to be inside the recorded history. The app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.",
-		Method: "POST",
-		Path:   "restore",
-		In:     reflect.TypeOf(RestoreInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "restore",
+		Desc:        "Puts the database back as it was at the given moment, which has to be inside the recorded history. The app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.",
+		Method:      "POST",
+		Path:        "restore",
+		Destructive: true,
+		In:          reflect.TypeOf(RestoreInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Litestream, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in RestoreInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

@@ -62,6 +62,7 @@ Calls POST /api/\_c/bulkmail/v1/cancel (token scope: bulkmail).
 | `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
@@ -196,6 +197,7 @@ Calls POST /api/\_c/bulkmail/v1/start (token scope: bulkmail).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `--limit` | int64 | `0` |  |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
@@ -568,6 +570,7 @@ Puts the database back as it was at --at. A running app restarts to apply it; wi
 | `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `--to` | string | – | write into this file instead of restoring in place |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [Litestream](https://pocketone.dev/docs/extensions/litestream).
 
@@ -659,6 +662,7 @@ Calls POST /api/\_c/llm.chat/v1/forget (token scope: llm\_chat).
 | `--id` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [llm.chat/v1](https://pocketone.dev/docs/contracts/llm.chat/v1) (generated).
 
@@ -682,6 +686,7 @@ Calls POST /api/\_c/llm.chat/v1/forget-where (token scope: llm\_chat).
 | `--meta` | string | – | a JSON value (@file reads a file) |
 | `--offset` | int64 | `0` |  |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [llm.chat/v1](https://pocketone.dev/docs/contracts/llm.chat/v1) (generated).
 
@@ -1298,6 +1303,7 @@ Calls POST /api/\_c/llm.search/v1/delete (token scope: llm\_search).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `--name` | string | – |  |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [llm.search/v1](https://pocketone.dev/docs/contracts/llm.search/v1) (generated).
 
@@ -1413,6 +1419,7 @@ Calls POST /api/\_c/llm.search/v1/prune (token scope: llm\_search).
 | `--keep` | stringSlice | – |  |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `--source` | string | – |  |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [llm.search/v1](https://pocketone.dev/docs/contracts/llm.search/v1) (generated).
 
@@ -1482,6 +1489,7 @@ Calls POST /api/\_c/llm.search/v1/remove (token scope: llm\_search).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
 | `--sources` | stringSlice | – |  |
+| `--yes` | bool | – | with `--remote`: run it without asking first |
 
 From [llm.search/v1](https://pocketone.dev/docs/contracts/llm.search/v1) (generated).
 

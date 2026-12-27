@@ -49,16 +49,3 @@ func TestLinkAsksBeforeReplacing(t *testing.T) {
 		t.Fatal("--yes didn't replace the remote")
 	}
 }
-
-func TestReadYes(t *testing.T) {
-	for in, want := range map[string]bool{"y\n": true, "YES\r\n": true, "y": true, "\n": false, "": false, "n\n": false, "yep\n": false} {
-		if got := readYes(strings.NewReader(in)); got != want {
-			t.Errorf("%q: %v", in, got)
-		}
-	}
-	r := strings.NewReader("y\nadmin@example.com\n")
-	readYes(r)
-	if r.Len() != len("admin@example.com\n") {
-		t.Fatal("readYes took more than its line")
-	}
-}

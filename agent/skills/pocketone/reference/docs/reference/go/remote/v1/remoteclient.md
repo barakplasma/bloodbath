@@ -205,6 +205,14 @@ func NormalizeURL(raw string) (string, error)
 
 NormalizeURL checks an instance URL and trims it to scheme://host\[:port]\[/path] without a trailing slash. A bare host gets https://.
 
+### ReadYes
+
+```go
+func ReadYes(r io.Reader) bool
+```
+
+ReadYes reads one line, a byte at a time so what reads r next gets the rest, and reports whether it's a yes.
+
 ### RevokeOAuth
 
 ```go

@@ -157,3 +157,66 @@ func TestStrayRemoteName(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A command that deletes something runs on a linked app only once someone said yes, or with --yes. On this folder's app
+// it just runs.
+func TestDestructiveAsksOnALinkedApp(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("P1_CONFIG_DIR", t.TempDir())
+	p, err := remoteclient.LoadProject(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Add("prod", "http://127.0.0.1:1")
+	if err := p.Save(); err != nil {
+		t.Fatal(err)
+	}
+	ran := 0
+	run := func(c *clicmdv1.Ctx) error {
+		if _, err := c.Remote(); err != nil {
+			return err
+		}
+		ran++
+		return nil
+	}
+	cli := func(args ...string) error {
+		wipe := &cobra.Command{Use: "wipe", RunE: func(c *cobra.Command, _ []string) error { return run(clicmdv1.From(c)) }}
+		clicmdv1.RemoteFlag(wipe)
+		app := core.NewBaseApp(core.BaseAppConfig{DataDir: filepath.Join(dir, "pb_data")})
+		drop := &ext{name: "drop", decl: extkit.Contracts{Implements: extkit.IDs("cli.commands/v1")}, register: func(app core.App) {
+			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "drop", Remote: true, Destructive: true,
+				Run: func(c *clicmdv1.Ctx, _ []string) error { return run(c) }})
+			clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "keep", Remote: true,
+				Run: func(c *clicmdv1.Ctx, _ []string) error { return run(c) }})
+		}}
+		if _, err := extkit.Setup(app, []extkit.Extension{drop, commands("remotes", &cobra.Command{Use: "link"}, clicmdv1.Destructive(clicmdv1.Client(wipe)))}, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		root := &cobra.Command{Use: "pocketone", SilenceErrors: true}
+		clicmdv1.Mount(app, root)
+		root.SetOut(new(bytes.Buffer))
+		root.SetIn(strings.NewReader("y\n")) // a pipe, not someone at a terminal
+		root.SetArgs(args)
+		return root.Execute()
+	}
+	t.Setenv("P1_TOKEN", "some-token")
+	for _, name := range []string{"drop", "wipe"} {
+		if err := cli(name, "--remote=prod"); err == nil || err.Error() != "pass --yes to run pocketone "+name+" on prod (http://127.0.0.1:1)" {
+			t.Errorf("%s: %v", name, err)
+		}
+		if ran != 0 {
+			t.Fatalf("%s ran without a yes", name)
+		}
+		if err := cli(name, "--remote=prod", "--yes"); err != nil || ran != 1 {
+			t.Errorf("%s --yes: %v, ran %d", name, err, ran)
+		}
+		if err := cli(name); err == nil || strings.Contains(err.Error(), "--yes") {
+			t.Errorf("%s on this folder: %v", name, err) // there's no app here
+		}
+		ran = 0
+	}
+	if err := cli("keep", "--remote=prod"); err != nil || ran != 1 {
+		t.Errorf("a command that deletes nothing: %v, ran %d", err, ran)
+	}
+}

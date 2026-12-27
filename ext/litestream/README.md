@@ -119,7 +119,7 @@ pocketone litestream restore --at -2h --remote=prod                        # a l
 `--at` takes an RFC 3339 time, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`). A running app restarts to
 apply the restore. With no server running on the folder, the restore is staged and swapped in at the next start. With
 `--to`, you get a copy of the database as it was, to inspect or pull records from; it works on this folder's app only,
-and a running app keeps running.
+and a running app keeps running. With `--remote`, `restore` asks first; `--yes` skips the question.
 
 Only the process that opened the data folder first restores in place or swaps a restore in (it holds
 `pb_data/litestream/owner.lock`), so a second server on the folder refuses. A staged restore is dropped, not swapped in,

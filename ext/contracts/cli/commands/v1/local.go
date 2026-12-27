@@ -24,7 +24,8 @@ import (
 )
 
 const (
-	annClient = "pocketone.client"
+	annClient      = "pocketone.client"
+	annDestructive = "pocketone.destructive"
 	// defaultRemote is --remote's value when it's given without one. No remote can have this name.
 	defaultRemote = "the default remote"
 )
@@ -41,6 +42,23 @@ func Client(c *cobra.Command) *cobra.Command {
 
 // IsClient reports whether c is marked with [Client].
 func IsClient(c *cobra.Command) bool { return c.Annotations[annClient] != "" }
+
+// Destructive marks c as a command that deletes data or does something that can't be taken back, and gives it the --yes
+// flag: [Ctx.Remote] asks before it runs on a linked app.
+func Destructive(c *cobra.Command) *cobra.Command {
+	if c.Annotations == nil {
+		c.Annotations = map[string]string{}
+	}
+	c.Annotations[annDestructive] = "true"
+	yesFlag(c)
+	return c
+}
+
+func yesFlag(c *cobra.Command) {
+	if c.Flags().Lookup("yes") == nil {
+		c.Flags().Bool("yes", false, "with --remote: run it without asking first")
+	}
+}
 
 // RemoteFlag gives c the --remote flag.
 func RemoteFlag(c *cobra.Command) {
@@ -132,6 +150,8 @@ func (c *Ctx) run(run func(*Ctx, []string) error, args []string) error {
 // With --remote and no login it still returns the client, unauthenticated, so public operations work and the rest fail
 // with the remote's own "sign in first". The app in this folder is the one `serve` runs; when none runs, it's started
 // for this command and stopped after it. It asks for a sign-in when there's none and someone is there to answer.
+//
+// A [Destructive] command with --remote asks here whether to go on, so check its arguments first.
 func (c *Ctx) Remote() (*remoteclient.Client, error) {
 	name, given := RemoteName(c.Cmd.Flags())
 	if !given {
@@ -154,7 +174,44 @@ func (c *Ctx) Remote() (*remoteclient.Client, error) {
 		return nil, err
 	}
 	rc.PrintTarget()
+	if err := c.confirm(rc); err != nil {
+		return nil, err
+	}
 	return rc, nil
+}
+
+// confirm asks before a [Destructive] command runs on rc, a linked app. With no terminal to ask in, it's an error.
+func (c *Ctx) confirm(rc *remoteclient.Client) error {
+	if !c.destructive || rc.Token == "" { // with no login, the app refuses the call
+		return nil
+	}
+	if yes, err := c.Flags().GetBool("yes"); err != nil || yes {
+		return err
+	}
+	what := c.Cmd.CommandPath() + " on " + rc.Remote.Name
+	if rc.Remote.Name != rc.Remote.URL {
+		what += " (" + rc.Remote.URL + ")"
+	}
+	in := c.Cmd.InOrStdin()
+	if !remoteclient.IsTerminal(in) {
+		return fmt.Errorf("pass --yes to run %s", what)
+	}
+	fmt.Fprintf(remoteclient.TargetOut, "Run %s? (y/N) ", what)
+	answer := make(chan bool, 1)
+	go func() {
+		defer extkit.Recover(nil, "clicmdv1: confirm")
+		answer <- remoteclient.ReadYes(in)
+	}()
+	select {
+	case yes := <-answer:
+		if !yes {
+			return errors.New("nothing was run")
+		}
+		return nil
+	case <-c.Done(): // Ctrl-C
+		fmt.Fprintln(remoteclient.TargetOut)
+		return errors.New("interrupted; nothing was run")
+	}
 }
 
 // signIn makes sure rc, the app in this folder, has a login that works.

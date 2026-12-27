@@ -31,7 +31,7 @@ type Litestream interface {
 	// app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so
 	// restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
 	//
-	//op: POST restore
+	//op: POST restore destructive
 	Restore(ctx context.Context, a extkit.Auth, in RestoreInput) (RestoreResult, error)
 }
 

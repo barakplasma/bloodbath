@@ -120,6 +120,7 @@ func (p *Extension) Command(app core.App) *cobra.Command {
 	restore.Flags().StringVar(&at, "at", "", "time to restore to: 2026-11-10T15:00:00Z, 2026-11-10 15:00 (local time) or -2h")
 	restore.Flags().StringVar(&to, "to", "", "write into this file instead of restoring in place")
 	_ = restore.MarkFlagRequired("at")
+	clicmdv1.Destructive(restore)
 	for _, c := range []*cobra.Command{status, restore} {
 		clicmdv1.RemoteFlag(c)
 		cmd.AddCommand(clicmdv1.Client(c))

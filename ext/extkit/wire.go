@@ -161,10 +161,13 @@ type Op[T any] struct {
 	Serving bool
 	// NoCommand operations are for programs, such as a fleet's hosts: they get no CLI command.
 	NoCommand bool
-	RawIn     bool         // the input is the request body (RawIn)
-	In        reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
-	Out       OutKind
-	Invoke    func(ctx context.Context, impl T, a Auth, req OpRequest) (any, error)
+	// Destructive operations delete data, replace the database or do something that can't be taken back, such as a refund
+	// or mailing a whole list. A command asks before it runs one on a linked app, and the MCP tool tells its client.
+	Destructive bool
+	RawIn       bool         // the input is the request body (RawIn)
+	In          reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
+	Out         OutKind
+	Invoke      func(ctx context.Context, impl T, a Auth, req OpRequest) (any, error)
 }
 
 func (op *Op[T]) method() string {
@@ -412,7 +415,7 @@ func (w *Wire[T]) info() WireInfo {
 		op := &w.Ops[i]
 		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Public: op.Public,
 			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out, Fanout: w.C.card == Many,
-			Serving: op.Serving, NoCommand: op.NoCommand}
+			Serving: op.Serving, NoCommand: op.NoCommand, Destructive: op.Destructive}
 		if !op.Public {
 			wi.Ops[i].Scope = w.scopeOf(op)
 		}
@@ -428,22 +431,23 @@ type WireInfo struct {
 
 // OpInfo is one operation: METHOD /api/_c/<id>/<Path>.
 type OpInfo struct {
-	Name      string // snake case: whoami, detect_url
-	Desc      string
-	Method    string
-	Path      string
-	Public    bool // needs no caller; Proof says how it proves the request
-	Proof     string
-	Owner     string // owned: the input field holding the owner's record id
-	Owned     string // owned: the input field holding a thing's id (the provider reports its owner)
-	Scope     string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
-	Read      bool
-	RawIn     bool
-	In        reflect.Type // nil: no input (or RawIn)
-	Out       OutKind
-	Serving   bool // needs an app that keeps running
-	NoCommand bool // for programs: no CLI command
-	Fanout    bool // the contract has many providers: the result is a Fanout, one entry per provider
+	Name        string // snake case: whoami, detect_url
+	Desc        string
+	Method      string
+	Path        string
+	Public      bool // needs no caller; Proof says how it proves the request
+	Proof       string
+	Owner       string // owned: the input field holding the owner's record id
+	Owned       string // owned: the input field holding a thing's id (the provider reports its owner)
+	Scope       string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
+	Read        bool
+	RawIn       bool
+	In          reflect.Type // nil: no input (or RawIn)
+	Out         OutKind
+	Serving     bool // needs an app that keeps running
+	NoCommand   bool // for programs: no CLI command
+	Destructive bool // it deletes data or can't be taken back
+	Fanout      bool // the contract has many providers: the result is a Fanout, one entry per provider
 }
 
 // Wires describes every wire contract linked into the binary, by id. Routed contracts (their own API shape) aren't
@@ -1270,6 +1274,7 @@ type Tool struct {
 	Public      bool           // needs no caller
 	Scope       string         // the token scope it needs ("" when Public); ReadOnly tools also take its read half
 	ReadOnly    bool           // it only reads
+	Destructive bool           // it deletes data or can't be taken back
 	InputSchema map[string]any // JSON Schema of its arguments, from the operation's input type
 	Call        func(ctx context.Context, a Auth, args json.RawMessage) (any, error)
 }
@@ -1294,6 +1299,7 @@ func (w *Wire[T]) Tools(app core.App) []Tool {
 			Public:      op.Public,
 			Scope:       scope,
 			ReadOnly:    op.reads(),
+			Destructive: op.Destructive,
 			InputSchema: SchemaOf(op.In),
 			Call: func(ctx context.Context, a Auth, args json.RawMessage) (any, error) {
 				a.Via = "mcp"

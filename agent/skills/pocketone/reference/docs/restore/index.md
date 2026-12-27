@@ -50,7 +50,7 @@ pocketone litestream restore --remote --at -2h   # back to two hours ago
 ```
 
 `--at` takes a duration from now (`-2h`, `-30m`), a local time (`2026-11-10 15:00`) or an RFC 3339 time
-(`2026-11-10T15:00:00Z`).
+(`2026-11-10T15:00:00Z`). With `--remote`, `restore` asks before it goes ahead; add `--yes` in a script.
 
 Without `--remote`, the commands work on the app in the current folder, running or not. A restore of an app that isn't
 running is swapped in at its next start. `--to` writes a copy of the old database for you to look through, without touching

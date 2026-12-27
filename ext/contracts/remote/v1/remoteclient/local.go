@@ -82,6 +82,26 @@ func IsTerminal(r io.Reader) bool {
 	return ok && term.IsTerminal(int(f.Fd()))
 }
 
+// ReadYes reads one line, a byte at a time so what reads r next gets the rest, and reports whether it's a yes.
+func ReadYes(r io.Reader) bool {
+	var line []byte
+	b := make([]byte, 1)
+	for {
+		n, err := r.Read(b)
+		if n > 0 && b[0] != '\n' {
+			line = append(line, b[0])
+		}
+		if err != nil || (n > 0 && b[0] == '\n') {
+			break
+		}
+	}
+	switch strings.ToLower(strings.TrimSpace(string(line))) {
+	case "y", "yes":
+		return true
+	}
+	return false
+}
+
 // AskIn lets a sign-in ask its questions on in, when that's a terminal, and write to out.
 func (o LoginOptions) AskIn(in io.Reader, out io.Writer) LoginOptions {
 	o.Out = out

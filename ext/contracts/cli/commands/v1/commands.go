@@ -48,6 +48,10 @@ type Command struct {
 	// need it. Serving ones also need that app to keep running.
 	Remote, Serving bool
 
+	// Destructive commands delete data or do something that can't be taken back: [Ctx.Remote] asks before one runs on a
+	// linked app, unless --yes is given.
+	Destructive bool
+
 	raw    bool   // takes its arguments unparsed
 	client bool   // a cobra command marked with [Client]
 	source string // who answers it (CommandRef.Source); "" to tell from Run
@@ -73,7 +77,7 @@ func provide(app core.App, parent string, c *cobra.Command) {
 			fs.AddFlagSet(c.PersistentFlags())
 			fs.AddFlagSet(c.InheritedFlags())
 		},
-		source: commandSource(c), client: IsClient(c), raw: c.DisableFlagParsing}
+		Destructive: c.Annotations[annDestructive] != "", source: commandSource(c), client: IsClient(c), raw: c.DisableFlagParsing}
 	if c.RunE != nil {
 		cmd.Run = func(x *Ctx, args []string) error { return c.RunE(x.Cmd, args) }
 	} else if c.Run != nil {
@@ -91,9 +95,10 @@ type Ctx struct {
 	Cmd *cobra.Command
 	Out io.Writer
 
-	app     core.App
-	serving bool
-	stop    func() // stops the server this command started
+	app         core.App
+	serving     bool
+	destructive bool
+	stop        func() // stops the server this command started
 }
 
 // Flags are the command's flags.
@@ -157,7 +162,7 @@ func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 	return Command{
 		source: "contract:" + string(id),
 		Path:   PathOf(id, op.Name),
-		Remote: true, Serving: op.Serving,
+		Remote: true, Serving: op.Serving, Destructive: op.Destructive,
 		Short: firstSentence(op.Desc) + " (" + string(id) + ")",
 		Long:  op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " (" + scopeNote(op) + ").",
 		Args:  cobra.NoArgs,
@@ -174,24 +179,24 @@ func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 			}
 		},
 		Run: func(c *Ctx, _ []string) error {
+			var in any
+			if op.In != nil {
+				v, err := buildInput(c.Flags(), op.In, fields)
+				if err != nil {
+					return err
+				}
+				in = v
+			}
 			caller, err := c.Caller(id)
 			if err != nil {
 				return err
 			}
-			return explain(id, callOp(c, caller, op, fields))
+			return explain(id, callOp(c, caller, op, in))
 		},
 	}
 }
 
-func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, fields []field) error {
-	var in any
-	if op.In != nil {
-		v, err := buildInput(c.Flags(), op.In, fields)
-		if err != nil {
-			return err
-		}
-		in = v
-	}
+func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, in any) error {
 	switch {
 	case op.RawIn:
 		path, _ := c.Flags().GetString("file")
@@ -537,7 +542,7 @@ func attach(app core.App, root *cobra.Command, c Command, replace bool, groups m
 		if ctx == nil {
 			ctx = context.Background()
 		}
-		x := &Ctx{Context: ctx, Cmd: cc, Out: cc.OutOrStdout(), app: app, serving: c.Serving}
+		x := &Ctx{Context: ctx, Cmd: cc, Out: cc.OutOrStdout(), app: app, serving: c.Serving, destructive: c.Destructive}
 		if !c.Remote && !c.client {
 			return run(x, args)
 		}
@@ -545,6 +550,9 @@ func attach(app core.App, root *cobra.Command, c Command, replace bool, groups m
 	}
 	if c.Remote {
 		RemoteFlag(cmd)
+	}
+	if c.Destructive {
+		yesFlag(cmd)
 	}
 	if c.Remote || c.client {
 		Client(cmd)

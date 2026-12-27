@@ -60,7 +60,7 @@ type Search interface {
 	Update(ctx context.Context, a extkit.Auth, in UpdateInput) (Bucket, error)
 	// Delete removes a bucket and everything in it.
 	//
-	//op: POST delete
+	//op: POST delete destructive
 	Delete(ctx context.Context, a extkit.Auth, in Ref) (Removed, error)
 	// Sources lists a bucket's sources, by name.
 	//
@@ -84,7 +84,7 @@ type Search interface {
 	Put(ctx context.Context, a extkit.Auth, in PutInput) (Document, error)
 	// Prune removes the documents of a folder source that aren't in Keep: the files the folder no longer has.
 	//
-	//op: POST prune
+	//op: POST prune destructive
 	Prune(ctx context.Context, a extkit.Auth, in PruneInput) (Source, error)
 	// AddURL adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads
 	// it in the background; Every keeps it current.
@@ -113,7 +113,7 @@ type Search interface {
 	Refresh(ctx context.Context, a extkit.Auth, in SourceRef) (Source, error)
 	// Remove takes sources out of a bucket, with their documents.
 	//
-	//op: POST remove
+	//op: POST remove destructive
 	Remove(ctx context.Context, a extkit.Auth, in RemoveInput) (Removed, error)
 	// Documents lists a bucket's documents (or one source's), by source and name.
 	//

@@ -44,6 +44,15 @@ pocketone whoami --remote=prod   # who you are there, your token's scopes, and t
 `--remote` without a name is the project's default app, the first one you linked. `pocketone link` lists them, and
 `pocketone link --default prod` changes the default. `deploy`, `dev` and `pull` always use a linked app.
 
+A command that deletes data or can't be taken back, such as `litestream restore` or `bulkmail start`, asks before it runs
+on a linked app:
+
+```text
+Run pocketone litestream restore on prod (https://myapp.example.com)? (y/N)
+```
+
+In a script or CI, add `--yes`. Without it the command stops there.
+
 The app in your folder needs a sign-in too, so its hooks see which superuser made a change. When you create your first
 superuser while `pocketone serve` runs in a terminal, your browser opens once more to sign the commands in. For an app you
 already have, the first command asks.

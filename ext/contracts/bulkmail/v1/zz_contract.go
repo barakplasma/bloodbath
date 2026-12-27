@@ -47,13 +47,14 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 		},
 	},
 	extkit.Op[BulkMail]{
-		Name:    "start",
-		Desc:    "Queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).",
-		Method:  "POST",
-		Path:    "start",
-		Serving: true,
-		In:      reflect.TypeOf(StartInput{}),
-		Out:     extkit.OutJSON,
+		Name:        "start",
+		Desc:        "Queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).",
+		Method:      "POST",
+		Path:        "start",
+		Serving:     true,
+		Destructive: true,
+		In:          reflect.TypeOf(StartInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in StartInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -94,12 +95,13 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 		},
 	},
 	extkit.Op[BulkMail]{
-		Name:   "cancel",
-		Desc:   "Stops a campaign for good; recipients not yet sent to are dropped.",
-		Method: "POST",
-		Path:   "cancel",
-		In:     reflect.TypeOf(Ref{}),
-		Out:    extkit.OutJSON,
+		Name:        "cancel",
+		Desc:        "Stops a campaign for good; recipients not yet sent to are dropped.",
+		Method:      "POST",
+		Path:        "cancel",
+		Destructive: true,
+		In:          reflect.TypeOf(Ref{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

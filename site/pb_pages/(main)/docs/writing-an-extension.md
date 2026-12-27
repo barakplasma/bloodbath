@@ -208,8 +208,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](/docs/extensions#from-javascript).
 - **CLI:** every contract operation is a `pocketone` command with no code (`settings list`), flags from its input. Mark an
-  operation `serving` when it needs an app that keeps running, and `nocommand` when it's only for programs. Other commands come from the
-  extension too: call `clicmdv1.Provide(app, cmd)` with a cobra command in `Register`, never `app.RootCmd`, so they go
+  operation `serving` when it needs an app that keeps running, `destructive` when it deletes data or can't be taken back,
+  and `nocommand` when it's only for programs. Other commands come from the extension too: call `clicmdv1.Provide(app, cmd)` with a cobra command in `Register`, never `app.RootCmd`, so they go
   when the extension is off. Provide [cli.commands/v1](/docs/contracts/cli.commands/v1) to replace
   one with your own, or to add one (`rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's

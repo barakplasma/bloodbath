@@ -113,13 +113,14 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		},
 	},
 	extkit.Op[Billing]{
-		Name:   "cancel",
-		Desc:   "Cancels a subscription now or at the end of its paid period.",
-		Method: "POST",
-		Path:   "cancel",
-		Owned:  "item",
-		In:     reflect.TypeOf(CancelInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "cancel",
+		Desc:        "Cancels a subscription now or at the end of its paid period.",
+		Method:      "POST",
+		Path:        "cancel",
+		Owned:       "item",
+		Destructive: true,
+		In:          reflect.TypeOf(CancelInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in CancelInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -191,13 +192,14 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		},
 	},
 	extkit.Op[Billing]{
-		Name:   "refund",
-		Desc:   "Asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.",
-		Method: "POST",
-		Path:   "refund",
-		Perm:   "refunds",
-		In:     reflect.TypeOf(RefundInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "refund",
+		Desc:        "Asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.",
+		Method:      "POST",
+		Path:        "refund",
+		Perm:        "refunds",
+		Destructive: true,
+		In:          reflect.TypeOf(RefundInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in RefundInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -223,13 +225,14 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		},
 	},
 	extkit.Op[Billing]{
-		Name:   "revoke",
-		Desc:   "Ends a manual item.",
-		Method: "POST",
-		Path:   "revoke",
-		Perm:   "admin",
-		In:     reflect.TypeOf(ItemRef{}),
-		Out:    extkit.OutJSON,
+		Name:        "revoke",
+		Desc:        "Ends a manual item.",
+		Method:      "POST",
+		Path:        "revoke",
+		Perm:        "admin",
+		Destructive: true,
+		In:          reflect.TypeOf(ItemRef{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in ItemRef
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
