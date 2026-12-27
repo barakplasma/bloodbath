@@ -43,6 +43,7 @@ import (
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/remotes"
 	robotstxt "pocketone.dev/ext/robots-txt"
+	"pocketone.dev/ext/roles"
 	s3fallback "pocketone.dev/ext/s3-fallback"
 	"pocketone.dev/ext/s3redirect"
 	"pocketone.dev/ext/ses"
@@ -82,6 +83,7 @@ type Set struct {
 	Superdash   *superdash.Extension
 	KV          *kv.Extension
 	Files       *files.Extension
+	Roles       *roles.Extension
 
 	// Providers is the `providers:` section of pocketone.yaml: which extension provides a contract when several do.
 	Providers extkit.Choices
@@ -126,6 +128,7 @@ func New() *Set {
 		Superdash: superdash.New(superdash.Config{}),
 		KV:        kv.New(),
 		Files:     files.New(),
+		Roles:     roles.New(),
 	}
 }
 
@@ -154,7 +157,7 @@ type member struct {
 func (s *Set) members() []member {
 	m := []member{
 		{"Scopes", s.Scopes}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
-		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"Superdash", s.Superdash}, {"KV", s.KV}, {"Files", s.Files}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
+		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"Superdash", s.Superdash}, {"KV", s.KV}, {"Files", s.Files}, {"Roles", s.Roles}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
 		if isNil(m[i].ext) {
@@ -217,6 +220,8 @@ func isNil(e extkit.Extension) bool {
 	case *kv.Extension:
 		return v == nil
 	case *files.Extension:
+		return v == nil
+	case *roles.Extension:
 		return v == nil
 	}
 	return e == nil

@@ -17,7 +17,7 @@ Superdash's own sign-in form opens, at `/_/login`. Use the same email and passwo
 
 ### 3. You're in
 
-`/_/` now opens Superdash for you, in every browser. Other superusers keep the dashboard they chose.
+`/_/` now opens Superdash for you, in every browser. Everyone else keeps the dashboard they chose.
 
 Links to PocketBase's dashboard, such as bookmarks and the ones in password reset emails, open the same thing in Superdash.
 You can [switch back](https://pocketone.dev/docs/superdash/switch-back) at any time.
@@ -37,28 +37,3 @@ again.
 - **For OAuth2**, register `{APP_URL}/api/oauth2-redirect` as the redirect URL with the provider.
 - **Forgotten password** emails a link to set a new one.
 - **You stay signed in** for as long as the collection's sign-in tokens last. Changing the password signs the account out.
-
-## Let your users in
-
-Superusers can always sign in. To let the accounts of another auth collection in, such as `staff`:
-
-1. Open **Collections**, then **staff**, then its **Sign-in** tab.
-2. Turn on **Superdash** and click **Save**.
-
-![The staff collection's Sign-in tab, with the Superdash switch on at the bottom](https://pocketone.dev/docs/superdash/let-in.webp)
-
-They can sign in at `/_/login` right away. They don't see the superusers' pages, only the ones you open to them:
-[Add your own pages](https://pocketone.dev/docs/superdash/your-pages) shows how. Turning the switch off signs them out.
-
-There's one form for everyone. Superdash tries the superusers first, then each collection in the order you let them in.
-
-### From a migration
-
-If a migration creates the collection, it can let its accounts in too, so a new copy of the app starts that way:
-
-```js
-app.save(staff)
-$kv.set('_superdash/sign-in', [staff.id])
-```
-
-The value has the ids of all the collections that may sign in.

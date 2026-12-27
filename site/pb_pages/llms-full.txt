@@ -588,7 +588,7 @@ The pictures in this section are of an app without other extensions. Yours also 
 - **Go to…**, at the top of the sidebar or with Cmd+K (Ctrl+K), finds any page or collection by name.
 - **Records, log entries and forms open in a panel** over their list. The button at the panel's top opens it as a page of
   its own.
-- **Light, Dark and Auto** are in the menu under your email, at the bottom of the sidebar. The choice is for this browser,
+- **Light, Dark and Auto** are in the menu under your name or email, at the bottom of the sidebar. The choice is for this browser,
   and Auto follows the computer.
 
 
@@ -1864,7 +1864,7 @@ $scopes.declare({
 routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ }, $scopes.require('notes:read'))
 ```
 
-`for` says whose accounts hold it. Leave it out for a scope that a superuser gives to people.
+`for` says whose accounts hold it. Leave it out for a scope that people get with a [role](https://pocketone.dev/docs/superdash/roles).
 
 A collection's API rule can check a scope too: `@request.auth.scopes ?= "notes:read"`. Then the token works on that collection without `paths`.
 
@@ -1923,7 +1923,7 @@ When a client sends you to your app's sign-in page:
 1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
    other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
 2. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and
-   tick the scopes it may use, from the ones you hold.
+   tick the scopes it may use, from the ones you hold, such as those your [roles](https://pocketone.dev/docs/superdash/roles) give you.
 3. Click **Allow**.
 
 On a machine with no browser (over SSH, say), the client shows a code instead. Open
@@ -6114,6 +6114,7 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 | [LLM](https://pocketone.dev/docs/reference/javascript/llm) | `$llm` |
 | [MCP](https://pocketone.dev/docs/reference/javascript/mcp) | `mcp`, `$mcp` |
 | [Pages](https://pocketone.dev/docs/reference/javascript/pages) | `pages`, `JSX` |
+| [Roles](https://pocketone.dev/docs/reference/javascript/roles) | `roles`, `$roles` |
 | [Scopes](https://pocketone.dev/docs/reference/javascript/scopes) | `scopes`, `$scopes` |
 | [Superdash](https://pocketone.dev/docs/reference/javascript/superdash) | `superdash` |
 | [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
@@ -9741,6 +9742,16 @@ The generated /robots.txt: on or off, and its Content-Signal line (user agents, 
 
 Owned by [robots.txt](https://pocketone.dev/docs/extensions/robots-txt).
 
+#### `roles:`
+
+Turns the roles extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.roles`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `s3redirect:`
 
 Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect and --s3RedirectTTL flags win.
@@ -10124,6 +10135,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
+| [Roles](https://pocketone.dev/docs/extensions/roles) | Names for sets of scopes, such as Editor, which a superuser makes and gives to the app's accounts. On by default. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
 | [Scopes](https://pocketone.dev/docs/extensions/scopes) | What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which. |
@@ -10424,11 +10436,12 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | internal | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | wire | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | internal | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
+| [`roles/v1`](https://pocketone.dev/docs/contracts/roles/v1) | internal | Names for sets of scopes, which a superuser gives to accounts. | roles (default) |  | superdash | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | internal | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`scopes/v1`](https://pocketone.dev/docs/contracts/scopes/v1) | internal | What an app's accounts may do, by name: declare a scope, check whether an account holds it, and say who holds which. The gate in extkit.Run asks it on every call. | scopes (default) |  | api-tokens, billing, deploy, mcp, oauth-server | @benallfree |
+| [`scopes/v1`](https://pocketone.dev/docs/contracts/scopes/v1) | internal | What an app's accounts may do, by name: declare a scope, check whether an account holds it, and say who holds which. The gate in extkit.Run asks it on every call. | scopes (default) |  | api-tokens, billing, deploy, mcp, oauth-server, roles | @benallfree |
 | [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | api-url, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, scopes, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | internal | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | api-tokens, api-url, billing, bulkmail, creem, files, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, scopes, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
+| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | api-tokens, api-url, billing, bulkmail, creem, files, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, roles, scopes, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | internal | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server, superdash | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | internal | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | wire | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -26697,6 +26710,145 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/roles/v1
+
+# roles/v1
+
+A role is a name, such as `editor`, and the scopes it gives. A superuser decides both, and which accounts have which roles. Code never
+asks for a role: it asks for a scope, with [scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1).
+
+An internal contract ([roles.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/roles/v1/roles.go)), one provider. It has no operations: no HTTP API, MCP tools or CLI commands.
+
+## Use
+
+```go
+r := rolesv1.Contract.Must(app)                  // with Requires: extkit.IDs("roles/v1")
+names, err := r.Names(app, account)              // the account's roles
+labels, err := r.Labels(app, account)            // the same, to show them ("Editor")
+cols, err := r.Collections(app)                  // the auth collections whose accounts can have roles
+err = r.Assign(app, account, []string{"editor"}) // these roles and no others
+err = r.Define(app, rolesv1.Setup{ ... })        // add roles, turn roles on for collections
+```
+
+Pass a transaction's app and the call is part of it. `Define` and `Assign` don't check who is asking.
+
+An extension [declares scopes](https://pocketone.dev/docs/contracts/scopes/v1#declare-an-extensions-scopes) and never roles, which are the superuser's.
+
+## Provide
+
+Implement `rolesv1.Roles` and provide it in `Register`. ext/roles provides it by default and steps aside for yours.
+
+- Add a source of scopes (`scopesv1.AddSource`) that returns those of an account's roles.
+- `Define` adds what's missing and never changes what's there. It's all or nothing. It takes a scope that isn't declared yet.
+- Use the app you're given: it may be a transaction.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [roles](https://pocketone.dev/docs/extensions/roles) | provides (default) |
+| [superdash](https://pocketone.dev/docs/extensions/superdash) | works with |
+
+<!-- /contracts:index -->
+
+## Go API
+
+```go
+import rolesv1 "pocketone.dev/ext/contracts/roles/v1"
+```
+
+Every exported name in [`ext/contracts/roles/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/roles/v1), with its doc comment.
+
+### Constants
+
+<a id="go-field"></a>
+
+```go
+const Field = "roles"
+```
+
+Field is the field that holds an account's roles, on each auth collection with roles turned on: a hidden relation, so only superusers and server code read or change it.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Roles]("roles/v1", extkit.One)
+```
+
+Contract is roles/v1.
+
+### Types
+
+<a id="go-role"></a>
+
+#### Role
+
+```go
+type Role struct {
+	Name        string   `json:"name"` // lowercase, with "-" or "_" ("editor")
+	Label       string   `json:"label"`
+	Description string   `json:"description"`
+	Scopes      []string `json:"scopes"` // by name
+}
+```
+
+Role is a role an app starts with.
+
+<a id="go-roles"></a>
+
+#### Roles
+
+```go
+type Roles interface {
+	// Collections is the names of the auth collections whose accounts can have roles.
+	Collections(app core.App) ([]string, error)
+
+	// Names is the names of the account's roles, sorted. Code checks scopes, not these.
+	Names(app core.App, account *core.Record) ([]string, error)
+
+	// Labels is what people call the account's roles ("Editor"), sorted, to show them. A role without a label has its name.
+	Labels(app core.App, account *core.Record) ([]string, error)
+
+	// Define adds the roles an app starts with. What's there already stays as it is, since a superuser may have changed
+	// it, so it's safe to run again. Everything is added or nothing is. A role can name a scope that isn't declared yet,
+	// since a dashboard page may still do that, but not one that ends in "@all".
+	Define(app core.App, setup Setup) error
+
+	// Assign gives the account exactly these roles, by name, and saves it. None takes them all away. Any other save of
+	// an account that doesn't change its roles leaves the ones it has now, however long ago the account was loaded.
+	Assign(app core.App, account *core.Record, roles []string) error
+}
+```
+
+Roles keeps the app's roles and who has them. Only code in the app calls it.
+
+Each method reads and writes with the app it's given: inside a transaction, pass the transaction's.
+
+<a id="go-setup"></a>
+
+#### Setup
+
+```go
+type Setup struct {
+	Roles []Role `json:"roles"`
+	// Collections are the auth collections whose accounts can have roles.
+	Collections []string `json:"collections"`
+}
+```
+
+Setup is what an app starts with.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/runtime/v1
 
 # runtime/v1
@@ -26943,7 +27095,7 @@ scopesv1.Declare(app, "bulkmail",
 
 - **A name is the extension's own, or starts with it and a `:`**, with `_` between words: the extension `api-tokens` has
   `api_tokens`. `Label` is required, and `Group` is the extension's name when it's left out.
-- **Your contracts' scopes exist without declaring them.** Declare one to let a superuser give it to accounts: the rest stay out of
+- **Your contracts' scopes exist without declaring them.** Declare one to let a superuser put it in a role: the rest stay out of
   that list. `bulkmail@all` reaches every account's things. For what isn't the contract's, choose another name.
 - **A name that's declared twice is an error**, and the app doesn't start. It says where both are.
 - **`For`** gives the scope to every account of some collections, and **`Paths`**, **`Methods`** and **`Match`** say where a token limited to it works.
@@ -26960,7 +27112,8 @@ Accounts that should hold a contract's scope out of the box get a row, which a s
 scopesv1.AddDefault(app, "billing", scopesv1.Default{Name: "owners", Who: "users", Grant: []string{"billing"}})
 ```
 
-`scopesv1.AddSource(app, ...)` adds scopes per account, from your own data.
+`scopesv1.AddSource(app, ...)` adds scopes per account, from your own data: [Roles](https://pocketone.dev/docs/extensions/roles) gives those of the
+account's roles this way.
 
 ## Provide
 
@@ -26985,6 +27138,7 @@ Implement `scopesv1.Scopes` and provide it in `Register`. ext/scopes provides it
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | works with |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
 | [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
+| [roles](https://pocketone.dev/docs/extensions/roles) | works with |
 
 <!-- /contracts:index -->
 
@@ -27299,7 +27453,7 @@ List is [Scopes.List](#go-scopes), none without a provider.
 func (s Scope) Assignable() bool
 ```
 
-Assignable reports whether a superuser can give the scope to accounts: something declares it, and it isn't for superusers alone. A contract's scope that no extension declares can still be granted by a row of the policy.
+Assignable reports whether a superuser can give the scope to accounts, such as in a role: something declares it, and it isn't for superusers alone. A contract's scope that no extension declares can still be granted by a row of the policy.
 
 <a id="go-scopeinfrastructure"></a>
 
@@ -28217,6 +28371,7 @@ export default {
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | provides |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | provides |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | provides |
+| [roles](https://pocketone.dev/docs/extensions/roles) | provides |
 | [scopes](https://pocketone.dev/docs/extensions/scopes) | provides |
 | [ses](https://pocketone.dev/docs/extensions/ses) | provides |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | provides |
@@ -29630,6 +29785,10 @@ for a screen and `app.store.headerLinks` for its link.
 The screens go in the extension that has the feature, in `ui/` and `superdash/`, never in a contract's package. The one
 exception is the form that [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) draws for every extension with settings fields.
 
+Someone who isn't a superuser can be signed in, when their collection was [let in](https://pocketone.dev/docs/extensions/superdash#who-may-sign-in).
+They get [the app's own screens](https://pocketone.dev/docs/superdash/your-pages#in-the-classic-dashboard), or Collections when there are
+none for them. An extension's screens don't open for them, but its `main.js` still runs. Before it calls a superuser's API outside a screen, check `app.pb.authStore.record?.collectionName === "_superusers"`.
+
 Use only what PocketBase gives an extension for this. Don't add server routes under `/_/`, replace the dashboard's own
 functions, or change its screens. The check fails when a script in `ext/` changes a PocketBase screen, apart from
 Superdash's and the settings contract's.
@@ -30227,7 +30386,7 @@ Extensions > API tokens** and on [the OAuth server](https://pocketone.dev/docs/e
 $scopes.declare({
   'notes:read': {                              // lower-case letters, digits, ":" and "_"
     label: 'Read notes',                       // shown in the token screen and on the consent page
-    for: ['users'],                            // who holds it; without this, whoever a superuser gives it to
+    for: ['users'],                            // who holds it; without this, whoever has a role that gives it
     paths: ['/api/collections/notes/records'], // URL prefixes where a token limited to it works
     methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
   },
@@ -30377,6 +30536,7 @@ Its HTTP API under `/api/_c/api-tokens/v1/`, as the contract describes.
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Extensions > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Scopes](https://pocketone.dev/docs/extensions/scopes) | Has the scopes a token can be limited to, and says which ones its owner holds. |
+| [Roles](https://pocketone.dev/docs/extensions/roles) | Give people the scopes that their tokens can be limited to. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Declares `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | It's a standard member, so every instance gets its own tokens, routes and screen; reconfigure it on the host's set with `set.APITokens = apitokens.New(apitokens.Config{...})`. With Pocker, per instance, `extensions: {api-tokens: {enabled: false}}` turns it off and `collections: [...]` picks who may own tokens. |
@@ -30390,7 +30550,7 @@ Its HTTP API under `/api/_c/api-tokens/v1/`, as the contract describes.
 scopesv1.DeclareApp(app, "main", scopesv1.Scope{
     Name:    "notes:write",
     Label:   "Change notes",
-    For:     []string{"users"},                           // optional: who holds it from the start
+    For:     []string{"users"},                           // optional: who holds it without a role
     Paths:   []string{"/api/collections/notes/records"},
     Methods: []string{"POST", "PATCH", "DELETE"},         // optional
 })
@@ -35649,7 +35809,7 @@ Its HTTP API under `/api/_c/oauth/v1/`, as the contract describes.
 | Extension | How they fit |
 |---|---|
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
-| [Scopes](https://pocketone.dev/docs/extensions/scopes) | Has the scopes. People can limit a client to some of the ones they hold. |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | Has the scopes. People can limit a client to some of the ones they hold, such as those their [roles](https://pocketone.dev/docs/extensions/roles) give them. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | `pocketone login` gives the deploy commands a token for the account that signed in. |
@@ -37302,6 +37462,201 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/roles
+
+# Roles
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [Roles](https://pocketone.dev/docs/superdash/roles). This page is the technical reference.
+
+An app's code [declares scopes](https://pocketone.dev/docs/extensions/scopes) (`blog:create`, `blog:publish`) and checks them. A superuser puts scopes
+together into roles (Editor, Admin) and gives accounts one or more roles. An account holds the scopes of all its roles.
+Changing what a role may do needs no code.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+Roles is built into `pocketone` and on by default. In your own Go build:
+
+```go
+extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), roles.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/roles`. It needs a provider of [scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1). The screens are in
+PocketBase's dashboard, at **Settings > Extensions > Roles**, and in [Superdash](https://pocketone.dev/docs/extensions/superdash), at **Settings > Access > Roles**.
+
+## Configure
+
+There is nothing to configure. `roles: {enabled: false}` in `pocketone.yaml` turns it off: roles give no scopes then, `$roles` is
+gone, and the roles and who has them stay in the database.
+
+An auth collection's accounts can have roles once it's chosen in **Settings > Access > People**, or named in `define` below. That adds a hidden field
+called `roles` to it. Remove the field to turn roles off for that collection. Superusers can do everything and never have roles.
+
+## Use
+
+### Start an app with roles, in a migration
+
+```js
+// pb_migrations/1700000000_roles.js
+migrate((app) => {
+  $roles.define({
+    roles: [
+      { name: 'author', label: 'Author', scopes: ['blog:create'] },
+      { name: 'editor', label: 'Editor', scopes: ['blog:create', 'blog:edit_any'] },
+    ],
+    collections: ['staff'],
+  })
+})
+```
+
+- **It adds what's missing and changes nothing that's there**, so it can run again, and a superuser's edits stay. To change a
+  role later in code, load and save its record in `_roles_roles`, whose `scopes` is a list of names.
+- **A misspelled scope isn't an error**, because a page may still declare it: the role's form shows it as
+  **Not in use**. One that ends in `@all` has to be an extension's that is on.
+- **A migration that fails takes it all back.** Everything in the call is checked before anything is saved.
+- **A collection object loaded before the call is out of date after it.** Load it again before you save it, or the save
+  removes the `roles` field.
+- **A role's name** is lowercase, with `-` or `_`.
+
+### In code
+
+Check scopes, with [`$scopes.can` and `@request.auth.scopes`](../scopes/README.md#check-scopes), and never a role's name, so a superuser can
+change what a role allows. `$roles` is in `pb_hooks`, `pb_migrations` and page code:
+
+| Call | What it does |
+|---|---|
+| `$roles.define(setup)` | Adds roles, and turns roles on for collections (above). |
+| `$roles.assign(account, names)` | Gives the account these roles and no others. A name that isn't a role's is an error. |
+| `$roles.names(auth)` | The names of the account's roles, sorted, to show them. |
+
+`define` and `assign` don't check who is asking. A route that calls `assign` has to.
+
+In Go, use [roles/v1](https://pocketone.dev/docs/contracts/roles/v1).
+
+### Which scopes a role can have
+
+- **The ones [your app declares](https://pocketone.dev/docs/extensions/scopes#declare-scopes)**, in a hook or on a Superdash page, and the ones extensions declare for this, such as
+  `billing:refunds`. A superuser can't add one, since a scope does nothing until some code checks it.
+- **One that ends in `@all`**, such as `billing@all`, is for everyone's data, and without it for the account's own.
+- **One that nothing declares any more** stays in the roles that have it, marked **Not in use**, and API rules that check it still
+  let them in. Untick it to take it out.
+
+### Who can see and change roles
+
+- **Only superusers.** The collection `_roles_roles` has no API rules, and there is no other API for
+  it. PocketBase's dashboard turns roles on for a collection with an unpublished route of its own, also for superusers only.
+- **The `roles` field is hidden.** PocketBase leaves it out of what anyone but a superuser reads, refuses it in their
+  filters and sorts, and ignores it in what they send, whatever the collection's rules and manage rule say. Saving the collection with the
+  field shown is refused. If that happened while Roles was off, the field is hidden again when the app starts, with a
+  warning in the log.
+- **Taking a role away sticks.** PocketBase saves every field of a record, also when the record was loaded a while ago. Roles
+  leaves an account's roles as they are now in every save that doesn't change them.
+- **Your own code can go around that.** A hook that copies a request's body into a record with `record.set` or `record.load`
+  sets any field, this one included.
+- **API rules can compare a role's name**, as in `@request.auth.roles.name ?= "editor"`. That sees the account's roles, whatever the request's token
+  is limited to. `@request.auth.scopes` counts the limit.
+
+### A role in the policy
+
+A row of [Scopes](https://pocketone.dev/docs/extensions/scopes#who-holds-what)' policy can name a role:
+
+```
+staff where roles.name ?= 'editor' => billing:read@all
+```
+
+Giving or taking a role from an account, deleting a role, and changing a role's scopes count on the next request. Changing what a role is called
+counts for such a row within ten seconds.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### JavaScript API
+
+What it adds to `pb_hooks` and page code: [Roles JavaScript API](https://pocketone.dev/docs/reference/javascript/roles).
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | Has the scopes that roles give, and checks them. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Has the screens for roles and for giving them to accounts. |
+| [API tokens](https://pocketone.dev/docs/extensions/api-tokens), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [MCP](https://pocketone.dev/docs/extensions/mcp) | A token or a connected app can be limited to some of the scopes that the account's roles give. |
+| [Billing](https://pocketone.dev/docs/extensions/billing) | Declares `billing@all`, `billing:refunds` and `billing:admin`, for roles. |
+| [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$roles`. |
+
+## Example
+
+The example gives users roles: editors may change every post, and everyone else only reads them.
+
+```go
+// Command example is a PocketBase app with roles: editors may change every post, and everyone else only reads them. Run
+// `go run ./example serve`, then give user@example.com the role editor in PocketBase's dashboard (the field roles).
+//
+// Logins (ext/devusers, local testing only): superuser admin@example.com / password, and user user@example.com /
+// password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	rolesv1 "pocketone.dev/ext/contracts/roles/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/roles"
+	"pocketone.dev/ext/scopes"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), roles.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	if err := scopesv1.DeclareApp(app, "main", scopesv1.Scope{Name: "posts", Group: "Blog", Label: "Edit posts", Description: "Write, change and delete every post."}); err != nil {
+		log.Fatal(err)
+	}
+	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		err := rolesv1.Contract.Must(e.App).Define(e.App, rolesv1.Setup{
+			Roles:       []rolesv1.Role{{Name: "editor", Label: "Editor", Scopes: []string{"posts"}}},
+			Collections: []string{"users"},
+		})
+		if err != nil {
+			return err
+		}
+		if _, err := e.App.FindCollectionByNameOrId("posts"); err != nil {
+			posts := core.NewBaseCollection("posts")
+			posts.Fields.Add(&core.TextField{Name: "title", Required: true})
+			editors := types.Pointer(`@request.auth.scopes ?= "posts"`)
+			posts.ListRule, posts.ViewRule = types.Pointer(""), types.Pointer("")
+			posts.CreateRule, posts.UpdateRule, posts.DeleteRule = editors, editors, editors
+			if err := e.App.Save(posts); err != nil {
+				return err
+			}
+		}
+		return e.Next()
+	})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/s3-fallback
 
 # S3 Fallback
@@ -37663,7 +38018,7 @@ Source: https://pocketone.dev/docs/extensions/scopes
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 A scope is one thing an app's code can do for someone, by name: `posts:publish`, `billing:refunds`. Extensions and the app's
-code declare scopes and check them. A superuser decides who holds which, in this extension's
+code declare scopes and check them. A superuser decides who holds which, in [roles](https://pocketone.dev/docs/extensions/roles) or in this extension's
 settings. A token can be limited to some of its owner's scopes.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -37683,7 +38038,7 @@ anything, `$scopes` is gone, and API rules that check a scope let nobody in.
 
 ### Who holds what
 
-An account holds the scopes of every row it matches in the app's policy:
+An account holds the scopes of its [roles](https://pocketone.dev/docs/extensions/roles), and those of every row it matches in the app's policy:
 
 ```
 _superusers                         => *@all             (fixed)
@@ -37754,8 +38109,8 @@ $scopes.declare({
 ```
 
 - **Call it each time the app starts**, at the top level of a hook file or a module it loads, or in Pages' `+config.ts`. A migration runs
-  only once.
-- **Nobody holds a new scope** until a row in the settings gives it. `for` is a row that comes with the declaration.
+  only once. A Superdash page's `+superdash.ts` can [declare them too](https://pocketone.dev/docs/extensions/superdash).
+- **Nobody holds a new scope** until a role or a row in the settings gives it. `for` is a row that comes with the declaration.
 - **Declaring a name that's already declared is an error**, which says where both are. In a hook file the app doesn't start.
 - **Names** are lowercase words with `_` inside and `:` between them, 64 characters at most. `blog` includes `blog:read`, and nothing else under it.
 
@@ -37780,7 +38135,7 @@ In an API rule:
 @request.auth.scopes ?= "blog:publish"
 ```
 
-It's true when the account that asks holds the scope, and false for everyone else, guests included. A change to an account counts
+It's true when the account that asks holds the scope, and false for everyone else, guests included. A change to a role or an account counts
 from the next request. Superusers skip API rules.
 
 - **Use `?=`.** With `=`, every scope of the account would have to be that one.
@@ -37837,6 +38192,7 @@ What it adds to `pb_hooks` and page code: [Scopes JavaScript API](https://pocket
 
 ## Integrations
 
+- [Roles](https://pocketone.dev/docs/extensions/roles): names for sets of scopes, which a superuser gives to people. A row's filter can name a role.
 - [API tokens](https://pocketone.dev/docs/extensions/api-tokens), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [MCP](https://pocketone.dev/docs/extensions/mcp): a token or a connected app can be limited to some of the scopes its
   account holds, and `tools/list` shows only the tools they allow.
 - [Superdash](https://pocketone.dev/docs/extensions/superdash): a folder of pages can be for accounts with a scope.
@@ -41344,6 +41700,7 @@ In the dashboard, superusers have these pages:
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 | [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same pages are under Billing there, and the settings at Settings > Billing > Checkout. |
+| [Roles](https://pocketone.dev/docs/extensions/roles) | A role can let people manage anyone's subscriptions (`billing@all`), refund payments (`billing:refunds`), or give and take away purchases (`billing:admin`). |
 
 ## Example
 
@@ -42170,7 +42527,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 
 Version 0.1.5 · Owners: [@benallfree](https://github.com/benallfree)
 
-The extensions every PocketOne app has: scopes (what the app's accounts and tokens may do, `$scopes`), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
+The extensions every PocketOne app has: scopes (what the app's accounts and tokens may do, `$scopes`), roles (named sets of scopes, `$roles`), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), a key-value store ($kv), and a read-only view of the app's files. Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
@@ -42329,6 +42686,14 @@ Turns the remotes extension off on a single app (`enabled: false`). On a multisi
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
+#### `roles:`
+
+Turns the roles extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.roles`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
 #### `ses:`
 
 Turns the ses extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.ses`.
@@ -42374,7 +42739,7 @@ Turns the uicache extension off on a single app (`enabled: false`). On a multisi
 Each app logs what it got when it starts:
 
 ```
-standard: on: scopes, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, files, superdash, llm, llm-chat
+standard: on: scopes, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, files, roles, superdash, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -42487,9 +42852,10 @@ superdash:
 
 ### Who may sign in
 
-Superusers always can. To let the accounts of another auth collection in, open the collection, go to its **Sign-in** tab,
-turn on **Superdash** and save. It works at once, without a restart. Turning it off signs out everyone in the collection
-who is signed in here. They see only the pages [opened to them](#add-your-own-pages).
+Superusers always can. So can the accounts of any number of auth collections: open each one, go to its **Sign-in** tab,
+turn on **Superdash** and save. In PocketBase's dashboard the same switches are in **Settings > Extensions > Superdash**. It works at once, without a restart. Turning it off signs out everyone in the collection
+who is signed in here. They see only the pages [opened to them](#add-your-own-pages), and in PocketBase's dashboard
+[the collections they may list](#pocketbases-dashboard-for-your-users).
 
 An app that creates the collection in a migration can turn it on there too. The value has the ids of all the collections
 that may sign in:
@@ -42497,6 +42863,12 @@ that may sign in:
 ```js
 app.save(staff)
 $kv.set("_superdash/sign-in", [staff.id])
+```
+
+This replaces the whole list. To add a collection later, keep what's there:
+
+```js
+$kv.set("_superdash/sign-in", [...($kv.get("_superdash/sign-in") ?? []), partners.id])
 ```
 
 In Go: `superdash.SetSignIn(app, collection, true)`.
@@ -42536,14 +42908,27 @@ asked for.
 
 PocketBase's dashboard opens at `/_/` until you choose Superdash with **Try the new Superdash!**, at the top of
 PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, in the menu under your account's name at the bottom of the sidebar, chooses
-PocketBase's again, and so does **Use the classic superadmin** on Superdash's sign-in page. Each superuser has their own choice, saved with their account, so it's the same in every browser.
+PocketBase's again, and so does **Use the classic superadmin** on Superdash's sign-in page. Your app's own users have the same choice, with **Go to the classic dashboard** in that menu. Everyone's choice is their own, saved with their account, so it's the same in every browser.
 
 - Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
 - When you chose Superdash and sign in to PocketBase's dashboard in another browser, Superdash opens.
 - The extensions' screens are in both. PocketBase's dashboard has their settings in Settings > Extensions.
 - Superdash's other addresses, such as `/_/logs/`, open Superdash whatever you chose.
-- Your app's own users sign in at `/_/login`. Once they're signed in, `/_/` is Superdash for them, since PocketBase's
-  dashboard is for superusers only.
+- Your app's own users get the dashboard they sign in to, until they choose the other one.
+
+### PocketBase's dashboard for your users
+
+Accounts you let in can sign in with PocketBase's form too, by password, one-time password, MFA or OAuth2. It tries
+the superusers first, then each collection, as Superdash's does. Superusers get PocketBase's dashboard as it is. Everyone
+else gets this:
+
+- **The collections they may list**, by the API rules and their [roles](https://pocketone.dev/docs/extensions/roles). A collection is left out when
+  its list rule is locked, or when the part of the rule about the account (`@request.auth.*`) refuses them. A rule that
+  depends on the record keeps it in the list, which then shows the records they may see.
+- **Your app's own screens** instead of the collections, when Superdash's menu has any for them that are [in both dashboards](https://pocketone.dev/docs/superdash/your-pages#in-the-classic-dashboard). The folder's `+superdash.ts` decides that for both.
+- **What they may do.** New record, saving and Delete are there when the create, update and delete rules don't rule them out in the same way.
+  Otherwise a record opens to read. PocketBase's API checks the whole rule on every request, so what's shown gives nobody more.
+- **Not** settings, logs, a collection's options, rules, indexes and hidden fields, or the extensions' screens.
 
 ### The sidebar and tabs
 
@@ -42706,7 +43091,13 @@ export default {
 <p>Orders for <%= ctx.auth.email() %> to pack.</p>
 ```
 
-- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. With it,
+- **`scopes` opens the pages to accounts that hold one of them.** `{ 'orders:pack': 'Pack orders' }` also declares them, like
+  [`$scopes.declare`](https://pocketone.dev/docs/extensions/scopes#declare-scopes), with the folder's first `heading` as the group. For ones that another
+  folder, a hook or an extension declares, give their names: `['orders:pack']`. Superusers put them in
+  [roles](https://pocketone.dev/docs/extensions/roles). Declaring a name twice shows superusers an error that says where both are.
+- **They're declared when someone opens either dashboard**, and a change to the file counts at once. Use `$scopes.declare` in a hook
+  for scopes that your app needs without Superdash.
+- **`allow` says who may open the folder's pages** and see it in the sidebar, instead of `scopes`. With neither, only superusers. With it,
   superusers need to be allowed too: `ctx.auth.isSuperuser() || ...`. The
   folder's static files, such as images, are for everyone signed in.
 - **`heading` is the sidebar item.** Folders that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
@@ -42869,9 +43260,12 @@ PocketBase's own auth endpoints in-process and keep the token in an HttpOnly, Sa
 limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour.
 The choice of colors is in a cookie of its own. Forms posted from another site are refused.
 
-A superuser's choice of dashboard is in [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) as `_superdash/prefs/<superuser id>`, and is
-deleted with the superuser. PocketBase's dashboard keeps its token in the browser's storage, not in a cookie, so its page
-asks Superdash for the choice with that token when it opens (`POST /_/switch`).
+An account's choice of dashboard is in [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) as `_superdash/prefs/<superuser id>`, or
+`_superdash/prefs/<collection id>/<record id>` for your app's users, and is deleted with the account. PocketBase's dashboard keeps its token in the browser's storage, not in a cookie, so its page
+asks Superdash for the choice with that token when it opens (`POST /_/switch`). For an account that isn't a superuser the
+answer also has the collections to show, and the menu that Superdash draws for it, which decides the app's own screens there. [stock/main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/superdash/stock/main.js) then replaces the few functions of PocketBase's
+dashboard that read every collection and the settings, only while such an account is signed in. Its sign-in form asks the
+same address which collections were let in, before anyone is signed in, so their names are public.
 
 ## License
 
@@ -45659,6 +46053,86 @@ type JSX.Element = any;
 
 ---
 
+Source: https://pocketone.dev/docs/reference/javascript/roles
+
+# Roles JavaScript API
+
+Everything the [Roles](https://pocketone.dev/docs/extensions/roles) extension adds to `pb_hooks` and page code, generated from the TypeScript declarations it ships (your app's `types.d.ts` has the same, so your editor knows them). For how to use it, see its docs; for Go, the [Go API](https://pocketone.dev/docs/reference/go).
+
+## $roles
+
+Roles for the app's accounts (ext/roles, the roles/v1 contract). A role is a name for a set of scopes, which a superuser
+chooses. An account holds the scopes of all its roles. Check scopes, with `$scopes.can`, never a role's name.
+
+Every call is local and sync. Inside a transaction (a migration, a `$app.runInTransaction` callback) a call is part of it.
+
+### $roles.define()
+
+```ts
+$roles.define(setup: roles.Setup): void
+```
+
+Adds the roles an app starts with, and turns roles on for its auth collections. What's there already stays
+as it is, since a superuser may have changed it, so it's safe to run again. Everything is added or nothing is.
+
+A collection object loaded before the call doesn't have the new field: save it first, or load it again.
+
+| Parameter | Type | |
+|---|---|---|
+| `setup` | `roles.Setup` |  |
+
+```js
+migrate(() => {
+  $roles.define({
+    roles: [{ name: "editor", label: "Editor", scopes: ["posts"] }],
+    collections: ["users"],
+  })
+})
+```
+
+Go: [`rolesv1.Setup`](https://pocketone.dev/docs/contracts/roles/v1#go-setup).
+
+### $roles.assign()
+
+```ts
+$roles.assign(account: core.Record, roles: string[]): void
+```
+
+Gives the account exactly these roles, by name, and saves it. `[]` takes them all away.
+
+| Parameter | Type | |
+|---|---|---|
+| `account` | `core.Record` |  |
+| `roles` | `string[]` |  |
+
+### $roles.names()
+
+```ts
+$roles.names(account: core.Record | null | undefined): string[]
+```
+
+The names of the account's roles, sorted, to show them.
+
+| Parameter | Type | |
+|---|---|---|
+| `account` | `core.Record \| null \| undefined` |  |
+
+Returns `string[]`.
+
+## Types
+
+### roles.Setup
+
+What an app starts with, for `$roles.define`.
+
+| Member | Type | |
+|---|---|---|
+| `roles?` | `{ name: string; label?: string; description?: string; scopes?: string[] }[]` | Roles, each with the scopes it gives, by name. |
+| `collections?` | `string[]` | The auth collections whose accounts can have roles. Each gets a hidden `roles` field. |
+
+
+---
+
 Source: https://pocketone.dev/docs/reference/javascript/scopes
 
 # Scopes JavaScript API
@@ -45668,7 +46142,7 @@ Everything the [Scopes](https://pocketone.dev/docs/extensions/scopes) extension 
 ## $scopes
 
 What the app's accounts may do (ext/scopes, the scopes/v1 contract). A scope is one thing your code can do, such as
-`posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what
+`posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what a role or
 Settings > Extensions > Scopes gives them, and a token or a connected app can be limited to part of that.
 
 In an API rule: `@request.auth.scopes ?= "posts:publish"`.
@@ -45774,7 +46248,7 @@ What `$scopes.declare` takes for one scope.
 |---|---|---|
 | `label` | `string` | Its name for people, such as `Publish posts`. |
 | `description?` | `string` | What it lets someone do, when the label doesn't say enough. |
-| `for?` | `string[]` | The auth collections whose accounts all hold it: `['users']`, or `['*']` for every one. Without it, an account holds the scope when a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there. |
+| `for?` | `string[]` | The auth collections whose accounts all hold it: `['users']`, or `['*']` for every one. Without it, an account holds the scope when a role or a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there. |
 | `paths?` | `string[]` | URL prefixes where a token limited to the scope works, such as `/api/notes/`. It also works on a records API request whose API rule asks for the scope, so a scope for collections needs none. |
 | `methods?` | `string[]` | Only these HTTP methods of `paths` (GET covers HEAD). |
 | `collections?` | `string[]` | The only auth collections whose accounts can hold it. |
@@ -45796,7 +46270,7 @@ A scope, as `$scopes.list` gives it.
 | `methods` | `string[]` |  |
 | `collections` | `string[]` |  |
 | `values` | `string \| null` |  |
-| `assignable` | `boolean` | Whether a superuser can give it to accounts. |
+| `assignable` | `boolean` | Whether a superuser can give it to accounts, such as in a role. |
 
 
 ---
@@ -45816,7 +46290,8 @@ What a folder's `+superdash.ts` exports: its place in the sidebar, and who may o
 | Member | Type | |
 |---|---|---|
 | `menu?` | `MenuItem[] \| ((ctx: pages.Context) => MenuItem[])` | The folder's places in the sidebar. Without any, its pages only have their addresses. |
-| `allow?` | `(ctx: pages.Context) => boolean` | Whether the signed-in account may open the folder's pages and see it in the sidebar. Default: superusers only. |
+| `scopes?` | `{ [name: string]: string \| scopes.Options } \| string[]` | The scopes for this folder: a name, and what it lets someone do in a few words, such as `{ 'blog:create': 'Write new posts' }`. That declares it, as `$scopes.declare` does. For scopes declared elsewhere, a list of names: `['blog:create']`. An account that holds any of them can open the folder's pages and see it in the sidebar. For one thing, check its name: `$scopes.can(ctx.auth, 'blog:create')` in code, and `@request.auth.scopes ?= "blog:create"` in API rules. |
+| `allow?` | `(ctx: pages.Context) => boolean` | Whether the signed-in account may open the folder's pages and see it in the sidebar, instead of `scopes`. With neither, only superusers. |
 | `home?` | `(ctx: pages.Context) => HomeCard \| HomeCard[] \| undefined` | What the folder puts on the dashboard's home page, for the accounts that may open its pages. |
 
 ### superdash.HomeCard
@@ -57401,7 +57876,7 @@ Superdash's own sign-in form opens, at `/_/login`. Use the same email and passwo
 
 ### 3. You're in
 
-`/_/` now opens Superdash for you, in every browser. Other superusers keep the dashboard they chose.
+`/_/` now opens Superdash for you, in every browser. Everyone else keeps the dashboard they chose.
 
 Links to PocketBase's dashboard, such as bookmarks and the ones in password reset emails, open the same thing in Superdash.
 You can [switch back](https://pocketone.dev/docs/superdash/switch-back) at any time.
@@ -57422,31 +57897,6 @@ again.
 - **Forgotten password** emails a link to set a new one.
 - **You stay signed in** for as long as the collection's sign-in tokens last. Changing the password signs the account out.
 
-## Let your users in
-
-Superusers can always sign in. To let the accounts of another auth collection in, such as `staff`:
-
-1. Open **Collections**, then **staff**, then its **Sign-in** tab.
-2. Turn on **Superdash** and click **Save**.
-
-![The staff collection's Sign-in tab, with the Superdash switch on at the bottom](https://pocketone.dev/docs/superdash/let-in.webp)
-
-They can sign in at `/_/login` right away. They don't see the superusers' pages, only the ones you open to them:
-[Add your own pages](https://pocketone.dev/docs/superdash/your-pages) shows how. Turning the switch off signs them out.
-
-There's one form for everyone. Superdash tries the superusers first, then each collection in the order you let them in.
-
-### From a migration
-
-If a migration creates the collection, it can let its accounts in too, so a new copy of the app starts that way:
-
-```js
-app.save(staff)
-$kv.set('_superdash/sign-in', [staff.id])
-```
-
-The value has the ids of all the collections that may sign in.
-
 
 ---
 
@@ -57456,7 +57906,8 @@ Source: https://pocketone.dev/docs/superdash/switch-back
 
 ## 1. Open the menu under your email
 
-It's at the bottom of Superdash's sidebar. Click **Go back to the old superadmin**.
+It's at the bottom of Superdash's sidebar. Click **Go back to the old superadmin**. For your app's users, the button is
+**Go to the classic dashboard**.
 
 ![Superdash with the account menu open: Light, Dark and Auto, Go back to the old superadmin, and Sign out](https://pocketone.dev/docs/superdash/switch-back.webp)
 
@@ -57467,8 +57918,7 @@ and password.
 
 ![PocketBase's dashboard showing the orders collection, with Try the new Superdash! in the bar at the top](https://pocketone.dev/docs/superdash/opt-in-signed-in.webp)
 
-This changes only your account. Other superusers keep the dashboard they chose, and
-[users you let in](https://pocketone.dev/docs/superdash/open#let-your-users-in) still sign in to Superdash at `/_/login`.
+This changes only your account. Everyone else keeps the dashboard they chose.
 
 To return to Superdash, click **Try the new Superdash!** at the top.
 
@@ -57558,7 +58008,7 @@ The Rules tab says in words who can do what through the API. Click a line to cha
 ## Sign-in
 
 An auth collection's Sign-in tab has a switch for each way to sign in, for multi-factor authentication, for the login
-alert, and to [let its accounts sign in to Superdash](https://pocketone.dev/docs/superdash/open#let-your-users-in).
+alert, and to [let its accounts sign in to Superdash](https://pocketone.dev/docs/superdash/your-users).
 
 ![The users collection's sign-in options: password on, OAuth2, one-time password and MFA off, login alert on](https://pocketone.dev/docs/superdash/sign-in-options.webp)
 
@@ -57660,6 +58110,7 @@ Source: https://pocketone.dev/docs/superdash/settings
 |---|---|
 | **General** | The app's name and URL, the dashboard's accent color, and [Hide collection controls](https://pocketone.dev/docs/superdash/collections#protect-a-live-app) |
 | **Superusers** | Add and delete superusers, change their email or password, and sign them out everywhere |
+| **Roles**, **People** | Decide what your app's accounts may do, with [roles](https://pocketone.dev/docs/superdash/roles) |
 | **Sender and server** | Who the app's emails are from, the SMTP server that sends them, and a test email |
 | **Requests** | Rate limits, batch requests, the proxy headers the app trusts, and the IP addresses superusers can use |
 | **File storage** | Whether uploads are kept on the app's disk or in S3 storage |
@@ -57667,6 +58118,221 @@ Source: https://pocketone.dev/docs/superdash/settings
 - **The app's URL** starts the links in its emails, so set it before you send any.
 - **Changing file storage** doesn't move the files you already have.
 - **Changing your own password** signs you out everywhere but in this browser.
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/your-users
+
+# Let your users in
+
+Superusers can always sign in. You can let in the accounts of any of your auth collections, as many as you like. For each
+one, such as `staff`:
+
+1. Open **Collections**, then **staff**, then its **Sign-in** tab.
+2. Turn on **Superdash** and click **Save**.
+
+![The staff collection's Sign-in tab, with the Superdash switch on at the bottom](https://pocketone.dev/docs/superdash/let-in.webp)
+
+They can sign in at `/_/login` right away. They don't see the superusers' pages, only the ones you open to them:
+[Add your own pages](https://pocketone.dev/docs/superdash/your-pages) shows how. Turning the switch off signs them out.
+
+There's one form for everyone. Superdash tries the superusers first, then each collection in the order you let them in.
+
+## In the classic dashboard
+
+The same people can use the classic dashboard. **Settings > Extensions > Superdash** there has the switch for each collection.
+
+They can sign in with the form at `/_/`, or go there from Superdash with **Go to the classic dashboard**, in the
+menu under their name. They get the collections that their [roles](https://pocketone.dev/docs/superdash/roles) and your API rules let them list:
+
+![The classic dashboard signed in as Grace, an author: one collection, posts, with her two posts and a New record button](https://pocketone.dev/docs/superdash/classic-user.webp)
+
+If your app has [screens of its own](https://pocketone.dev/docs/superdash/your-pages#in-the-classic-dashboard) that they may open, they get those instead of
+Collections.
+
+In Collections, they can add, change and delete what the rules allow. A record they can't change opens to read. Settings, logs, the
+collections' own options and the extensions' screens stay with superusers, and so do hidden fields.
+
+A page you add to Superdash isn't in the classic dashboard. You can
+[add one there too](https://pocketone.dev/docs/superdash/your-pages#in-the-classic-dashboard).
+
+## From a migration
+
+If a migration creates the collection, it can let its accounts in too, so a new copy of the app starts that way:
+
+```js
+app.save(staff)
+$kv.set('_superdash/sign-in', [staff.id])
+```
+
+The value is the whole list of collections that may sign in. To let in another one later, add it to the list:
+
+```js
+$kv.set('_superdash/sign-in', [...($kv.get('_superdash/sign-in') ?? []), partners.id])
+```
+
+
+---
+
+Source: https://pocketone.dev/docs/superdash/roles
+
+# Roles
+
+Your app's code declares scopes. Each one is something people can do, such as write new posts or edit anyone's. In the dashboard you
+put scopes together into roles, and give each person the roles they need. This page shows it in
+[Superdash](https://pocketone.dev/docs/superdash). The [classic dashboard has it too](#in-the-classic-dashboard).
+
+![Settings, Access, Roles in Superdash: Author and Editor, what each may do, and how many people have each](https://pocketone.dev/docs/superdash/roles/roles.webp)
+
+## 1. Declare the scopes
+
+List them in the `+superdash.ts` of [your page's folder](https://pocketone.dev/docs/superdash/your-pages): a name for your code, and what it lets
+someone do.
+
+```ts
+// pb_pages/_superdash/blog/+superdash.ts
+export default {
+  menu: [{ heading: 'Blog', icon: 'pencil', tabs: [{ label: 'Posts' }] }],
+  scopes: {
+    'blog:create': 'Write new posts',
+    'blog:edit_own': 'Edit their own posts',
+    'blog:edit_any': 'Edit anyone’s posts',
+    'blog:publish': 'Publish posts',
+  },
+} satisfies superdash.Options
+```
+
+They're in the dashboard as soon as you save the file. People with any of them can open the folder's pages, and nobody else
+but superusers.
+
+Scopes don't have to belong to a page. An app that only checks them in API rules and hooks declares them in a hook file:
+
+```js
+// pb_hooks/scopes.pb.js
+$scopes.declare({
+  'blog:create': 'Write new posts',
+  'blog:publish': 'Publish posts',
+}, { group: 'Blog' })
+```
+
+A page can then name the ones that open it: `scopes: ['blog:create']`. Declare each scope in one place. Declaring it twice is an
+error, which says where both are.
+
+## 2. Make a role
+
+Open **Settings > Access > Roles** as a superuser and click **Add role**. Name it, and tick what it allows. Click a role to
+change it later, which applies at once to everyone who has it.
+
+![Editing the Author role: its name, its description, and a box for each of the blog's four scopes, with two ticked](https://pocketone.dev/docs/superdash/roles/role.webp)
+
+Deleting a role takes it away from the people who have it. Their accounts stay.
+
+## 3. Choose who can have roles
+
+Roles go to the accounts in your auth collections, as many of them as you like. Open **Settings > Access > People**, then
+**Collections with roles** in the **…** menu, and click **Turn on roles** beside each one. The first time, the page has a
+**Choose a collection** button instead.
+
+![Collections with roles: partners with a Turn on roles button, and staff, which is on](https://pocketone.dev/docs/superdash/roles/collections.webp)
+
+These accounts also need to be able to [sign in to the dashboard](https://pocketone.dev/docs/superdash/your-users).
+
+## 4. Give people roles
+
+**People** lists the accounts, with a tab for each collection when there are several:
+
+![People, with the tabs partners and staff, and the roles of four people in staff: Ada is Author and Editor, Margaret has no role](https://pocketone.dev/docs/superdash/roles/people.webp)
+
+Click a person, tick their roles and save. Someone with several may do what any of them allows.
+
+![Choosing roles for grace@example.com: Author and Editor, with Author ticked](https://pocketone.dev/docs/superdash/roles/person.webp)
+
+**Add person** makes a new account and gives it roles in one step.
+
+Only superusers can give out roles, or see who has which. An account can't change its own, whatever the collection's API
+rules say.
+
+## 5. Check scopes
+
+Opening the page doesn't protect what's on it. Check the scope wherever it matters, never the role, so that a superuser
+can change what a role allows without touching your code. In a page:
+
+```ts
+if (!$scopes.can(ctx.auth, 'blog:publish')) throw ctx.httpError(403)
+```
+
+In a hook:
+
+```js
+if (!$scopes.can(e.auth, 'blog:publish')) throw new ForbiddenError()
+```
+
+In a collection's API rules, such as who may update a post:
+
+```
+@request.auth.scopes ?= "blog:edit_any" ||
+(author = @request.auth.id && @request.auth.scopes ?= "blog:edit_own")
+```
+
+Write it with `?=`. With `=`, every scope the person holds would have to be that one
+([reference](https://pocketone.dev/docs/extensions/scopes#check-scopes)).
+
+Superusers hold every scope.
+
+## In the classic dashboard
+
+**Settings > Extensions > Roles** has the same roles and people, on two tabs. **Collections with roles** is on the **People** tab.
+
+![The classic dashboard's Settings, Extensions, Roles: Author and Editor, what each may do, and how many people have each](https://pocketone.dev/docs/superdash/roles/classic-roles.webp)
+
+People can sign in to either dashboard. In the classic one they get
+[the collections that the API rules let them list](https://pocketone.dev/docs/superdash/your-users#in-the-classic-dashboard).
+
+## Limit a token or a connected app
+
+An [API token](https://pocketone.dev/docs/tokens) acts as a person. To let a script write posts and nothing else, choose **Write new posts** when you
+make the token. When someone [connects an app or an AI agent](https://pocketone.dev/docs/oauth), they can choose from the scopes they hold.
+
+A token does only what both its owner's roles and its own list allow. If the owner loses a role, the token loses it too.
+
+In your code there's nothing to add: the same `$scopes.can` and the same API
+rules check the person and the token.
+
+## Start an app with roles
+
+Roles and who has them are data, like records. For a new copy of your app to start with some, add them in a migration, with
+the scopes by name:
+
+```js
+// pb_migrations/1700000000_roles.js
+migrate((app) => {
+  $roles.define({
+    roles: [
+      { name: 'author', label: 'Author', scopes: ['blog:create', 'blog:edit_own'] },
+    ],
+    collections: ['staff'],
+  })
+})
+```
+
+It adds what's missing and never overwrites what a superuser changed.
+
+## Scopes of extensions
+
+Some extensions add scopes of their own to the list. With [Billing](https://pocketone.dev/docs/extensions/billing), a role can let someone refund
+payments or manage anyone's subscription.
+
+## Scopes that everyone holds
+
+A scope can be for every account of a collection, without a role. Say so where you declare it:
+
+```js
+$scopes.declare({ 'blog:comment': { label: 'Comment on posts', for: ['users'] } }, { group: 'Blog' })
+```
+
+**Settings > Access > Scopes** lists these, together with what extensions give every account, such as seeing their own subscription. A
+superuser can switch each one off there, and add others.
 
 
 ---
@@ -57696,7 +58362,7 @@ export default {
 ```
 
 `allow` says who may open the pages and see them in the sidebar. Without it, only superusers can. With it, superusers need
-to be allowed too.
+to be allowed too. To choose people one by one, name `scopes` instead and give them out as [roles](https://pocketone.dev/docs/superdash/roles).
 
 ## 2. Load the orders
 
@@ -57754,6 +58420,56 @@ with its code.
 
 Open the `staff` collection, go to its **Sign-in** tab, turn on **Superdash** and save. Staff sign in at `/_/login` and see
 only Home and Packing.
+
+## In the classic dashboard
+
+PocketBase's own dashboard can have the same pages. There a page is a script in the browser that uses the records API. The
+`+superdash.ts` from step 1 is for both dashboards: it has the item, its icon, the tabs and who may open them. Add the
+script's folder in a hook:
+
+```js
+// pb_hooks/packing.pb.js
+$app.onServe().bindFunc((e) => {
+  e.uiExtensions.push({ name: 'packing', fs: $os.dirFS(`${__hooks}/packing`) })
+  return e.next()
+})
+```
+
+```js
+// pb_hooks/packing/main.js
+pocketone.screen('#/packing', async (route, here) => {
+  app.store.title = 'Packing'
+  const orders = app.pb.collection('orders')
+  const data = store({ rows: await orders.getFullList({ filter: 'state != "sent"', sort: 'number' }) })
+  const send = async (o) => {
+    try {
+      await orders.update(o.id, { state: 'sent' })
+      data.rows = data.rows.filter((row) => row.id !== o.id)
+      app.toasts.success('Marked as sent.')
+    } catch (err) {
+      app.checkApiError(err)
+    }
+  }
+  return t.div({ className: 'page' }, here.sidebar(), t.div({ className: 'page-content' },
+    t.header({ className: 'page-header' }, t.nav({ className: 'breadcrumbs' }, t.div({}, 'Packing'))),
+    t.table({}, t.tbody({}, () => data.rows.map((o) => t.tr({},
+      t.td({}, o.number),
+      t.td({}, '$' + o.total),
+      t.td({}, t.button({ className: 'btn sm', onclick: () => send(o) }, 'Mark as sent')),
+    )))),
+  ))
+})
+```
+
+`pocketone.screen` takes the address the page has in Superdash, with `#` in place of `/_`: `/_/packing` is `#/packing`. A
+page further down can have a part that varies, such as `#/packing/{id}`, which is `route.params.id`. `here.sidebar()` draws the
+tabs beside the page when the item has more than one, and `here.label` is the item's name.
+
+A tab is in the classic dashboard when it has a screen there. An account that has one of your items lands on the first, and
+doesn't get Collections. Superusers get your items next to PocketBase's own. When Superdash is off, there's no
+`pocketone.screen`, and your screens aren't there either.
+
+As in Superdash, this opens the screen and doesn't protect the data. The API rules of `orders` do.
 
 ## More
 

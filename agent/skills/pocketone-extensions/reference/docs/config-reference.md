@@ -412,6 +412,16 @@ The generated /robots.txt: on or off, and its Content-Signal line (user agents, 
 
 Owned by [robots.txt](https://pocketone.dev/docs/extensions/robots-txt).
 
+#### `roles:`
+
+Turns the roles extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.roles`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `s3redirect:`
 
 Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect and --s3RedirectTTL flags win.

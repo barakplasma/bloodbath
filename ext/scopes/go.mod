@@ -30,6 +30,7 @@ require (
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )
@@ -109,6 +110,8 @@ replace pocketone.dev/ext/llm => ../llm
 replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
+
+replace pocketone.dev/ext/roles => ../roles
 
 replace pocketone.dev/ext/llm-search => ../llm-search
 

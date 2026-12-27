@@ -100,6 +100,7 @@ In the dashboard, superusers have these pages:
 | [KV](../kv/README.md) | Required: the settings are stored there. |
 | [Contracts](../contracts/README.md) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 | [Superdash](../superdash/README.md) | The same pages are under Billing there, and the settings at Settings > Billing > Checkout. |
+| [Roles](../roles/README.md) | A role can let people manage anyone's subscriptions (`billing@all`), refund payments (`billing:refunds`), or give and take away purchases (`billing:admin`). |
 
 ## Example
 

@@ -40,9 +40,10 @@ superdash:
 
 ### Who may sign in
 
-Superusers always can. To let the accounts of another auth collection in, open the collection, go to its **Sign-in** tab,
-turn on **Superdash** and save. It works at once, without a restart. Turning it off signs out everyone in the collection
-who is signed in here. They see only the pages [opened to them](#add-your-own-pages).
+Superusers always can. So can the accounts of any number of auth collections: open each one, go to its **Sign-in** tab,
+turn on **Superdash** and save. In PocketBase's dashboard the same switches are in **Settings > Extensions > Superdash**. It works at once, without a restart. Turning it off signs out everyone in the collection
+who is signed in here. They see only the pages [opened to them](#add-your-own-pages), and in PocketBase's dashboard
+[the collections they may list](#pocketbases-dashboard-for-your-users).
 
 An app that creates the collection in a migration can turn it on there too. The value has the ids of all the collections
 that may sign in:
@@ -50,6 +51,12 @@ that may sign in:
 ```js
 app.save(staff)
 $kv.set("_superdash/sign-in", [staff.id])
+```
+
+This replaces the whole list. To add a collection later, keep what's there:
+
+```js
+$kv.set("_superdash/sign-in", [...($kv.get("_superdash/sign-in") ?? []), partners.id])
 ```
 
 In Go: `superdash.SetSignIn(app, collection, true)`.
@@ -89,14 +96,27 @@ asked for.
 
 PocketBase's dashboard opens at `/_/` until you choose Superdash with **Try the new Superdash!**, at the top of
 PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, in the menu under your account's name at the bottom of the sidebar, chooses
-PocketBase's again, and so does **Use the classic superadmin** on Superdash's sign-in page. Each superuser has their own choice, saved with their account, so it's the same in every browser.
+PocketBase's again, and so does **Use the classic superadmin** on Superdash's sign-in page. Your app's own users have the same choice, with **Go to the classic dashboard** in that menu. Everyone's choice is their own, saved with their account, so it's the same in every browser.
 
 - Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
 - When you chose Superdash and sign in to PocketBase's dashboard in another browser, Superdash opens.
 - The extensions' screens are in both. PocketBase's dashboard has their settings in Settings > Extensions.
 - Superdash's other addresses, such as `/_/logs/`, open Superdash whatever you chose.
-- Your app's own users sign in at `/_/login`. Once they're signed in, `/_/` is Superdash for them, since PocketBase's
-  dashboard is for superusers only.
+- Your app's own users get the dashboard they sign in to, until they choose the other one.
+
+### PocketBase's dashboard for your users
+
+Accounts you let in can sign in with PocketBase's form too, by password, one-time password, MFA or OAuth2. It tries
+the superusers first, then each collection, as Superdash's does. Superusers get PocketBase's dashboard as it is. Everyone
+else gets this:
+
+- **The collections they may list**, by the API rules and their [roles](https://pocketone.dev/docs/extensions/roles). A collection is left out when
+  its list rule is locked, or when the part of the rule about the account (`@request.auth.*`) refuses them. A rule that
+  depends on the record keeps it in the list, which then shows the records they may see.
+- **Your app's own screens** instead of the collections, when Superdash's menu has any for them that are [in both dashboards](https://pocketone.dev/docs/superdash/your-pages#in-the-classic-dashboard). The folder's `+superdash.ts` decides that for both.
+- **What they may do.** New record, saving and Delete are there when the create, update and delete rules don't rule them out in the same way.
+  Otherwise a record opens to read. PocketBase's API checks the whole rule on every request, so what's shown gives nobody more.
+- **Not** settings, logs, a collection's options, rules, indexes and hidden fields, or the extensions' screens.
 
 ### The sidebar and tabs
 
@@ -259,7 +279,13 @@ export default {
 <p>Orders for <%= ctx.auth.email() %> to pack.</p>
 ```
 
-- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. With it,
+- **`scopes` opens the pages to accounts that hold one of them.** `{ 'orders:pack': 'Pack orders' }` also declares them, like
+  [`$scopes.declare`](https://pocketone.dev/docs/extensions/scopes#declare-scopes), with the folder's first `heading` as the group. For ones that another
+  folder, a hook or an extension declares, give their names: `['orders:pack']`. Superusers put them in
+  [roles](https://pocketone.dev/docs/extensions/roles). Declaring a name twice shows superusers an error that says where both are.
+- **They're declared when someone opens either dashboard**, and a change to the file counts at once. Use `$scopes.declare` in a hook
+  for scopes that your app needs without Superdash.
+- **`allow` says who may open the folder's pages** and see it in the sidebar, instead of `scopes`. With neither, only superusers. With it,
   superusers need to be allowed too: `ctx.auth.isSuperuser() || ...`. The
   folder's static files, such as images, are for everyone signed in.
 - **`heading` is the sidebar item.** Folders that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
@@ -422,9 +448,12 @@ PocketBase's own auth endpoints in-process and keep the token in an HttpOnly, Sa
 limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour.
 The choice of colors is in a cookie of its own. Forms posted from another site are refused.
 
-A superuser's choice of dashboard is in [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) as `_superdash/prefs/<superuser id>`, and is
-deleted with the superuser. PocketBase's dashboard keeps its token in the browser's storage, not in a cookie, so its page
-asks Superdash for the choice with that token when it opens (`POST /_/switch`).
+An account's choice of dashboard is in [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) as `_superdash/prefs/<superuser id>`, or
+`_superdash/prefs/<collection id>/<record id>` for your app's users, and is deleted with the account. PocketBase's dashboard keeps its token in the browser's storage, not in a cookie, so its page
+asks Superdash for the choice with that token when it opens (`POST /_/switch`). For an account that isn't a superuser the
+answer also has the collections to show, and the menu that Superdash draws for it, which decides the app's own screens there. [stock/main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/superdash/stock/main.js) then replaces the few functions of PocketBase's
+dashboard that read every collection and the settings, only while such an account is signed in. Its sign-in form asks the
+same address which collections were let in, before anyone is signed in, so their names are public.
 
 ## License
 

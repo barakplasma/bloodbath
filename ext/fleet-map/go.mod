@@ -126,3 +126,5 @@ replace pocketone.dev/ext/templates => ../templates
 replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/superdash => ../superdash
+
+replace pocketone.dev/ext/roles => ../roles

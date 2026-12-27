@@ -217,7 +217,7 @@ func (p *Policy) List(app core.App) []scopesv1.Scope {
 }
 
 // Grants implements [extkit.GrantSource]: the union of every enabled row the caller matches and what the other sources, such
-// as an extension's own, give it. Superusers never ask (extkit gives them everything).
+// as the account's roles, give it. Superusers never ask (extkit gives them everything).
 func (p *Policy) Grants(ctx context.Context, a extkit.Auth) (extkit.Grants, error) {
 	who := a.Principal()
 	if who.IsZero() || who.Collection == "" {

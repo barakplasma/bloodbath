@@ -84,3 +84,5 @@ replace pocketone.dev/ext/kv => ../kv
 replace pocketone.dev/ext/superdash => ../superdash
 
 replace pocketone.dev/ext/scopes => ../scopes
+
+replace pocketone.dev/ext/roles => ../roles

@@ -52,6 +52,10 @@ export function icon(name: string, label?: string) {
     : <svg class="icon" aria-hidden="true"><use href={'#i-' + name} /></svg>
 }
 
+/** An icon as an SVG document of its own, for where a page's sprite isn't. */
+export const drawing = (name: string): string =>
+  /^\s*<svg[\s>]/.test(name) ? name : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${inside(name)}</svg>`
+
 /** Icons a page's script draws later: <svg class="icon"><use href="#i-pin"></svg>. Nothing is shown here. */
 export const icons = (...names: string[]) => <template data-icons>{names.map((n) => icon(n))}</template>
 

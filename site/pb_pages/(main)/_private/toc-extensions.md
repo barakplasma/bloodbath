@@ -33,6 +33,7 @@
 - [Pages: Pages specification](/docs/extensions/pages/spec)
 - [Remotes](/docs/extensions/remotes)
 - [robots.txt](/docs/extensions/robots-txt)
+- [Roles](/docs/extensions/roles)
 - [S3 Fallback](/docs/extensions/s3-fallback)
 - [S3 Redirect](/docs/extensions/s3redirect)
 - [Scopes](/docs/extensions/scopes)

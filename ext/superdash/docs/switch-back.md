@@ -7,7 +7,8 @@ description: Go from Superdash back to PocketBase's own dashboard.
 
 ## 1. Open the menu under your email
 
-It's at the bottom of Superdash's sidebar. Click **Go back to the old superadmin**.
+It's at the bottom of Superdash's sidebar. Click **Go back to the old superadmin**. For your app's users, the button is
+**Go to the classic dashboard**.
 
 ![Superdash with the account menu open: Light, Dark and Auto, Go back to the old superadmin, and Sign out](switch-back.webp)
 
@@ -18,8 +19,7 @@ and password.
 
 ![PocketBase's dashboard showing the orders collection, with Try the new Superdash! in the bar at the top](opt-in-signed-in.webp)
 
-This changes only your account. Other superusers keep the dashboard they chose, and
-[users you let in](open.md#let-your-users-in) still sign in to Superdash at `/_/login`.
+This changes only your account. Everyone else keeps the dashboard they chose.
 
 To return to Superdash, click **Try the new Superdash!** at the top.
 

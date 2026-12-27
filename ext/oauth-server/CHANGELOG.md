@@ -12,7 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- The consent page lists the [scopes](../scopes/README.md) the person holds, so they can limit a client to some.
+- The consent page lists the [scopes](../scopes/README.md) the person holds, such as those their [roles](../roles/README.md) give them, so they can limit a client to some.
 
 ### Changed
 

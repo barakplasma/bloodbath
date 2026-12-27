@@ -128,6 +128,8 @@ replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
 
+replace pocketone.dev/ext/roles => ../roles
+
 replace pocketone.dev/ext/llms-txt => ../llms-txt
 
 replace pocketone.dev/ext/api-url => ../api-url

@@ -71,6 +71,7 @@ export default {
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | provides |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | provides |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | provides |
+| [roles](https://pocketone.dev/docs/extensions/roles) | provides |
 | [scopes](https://pocketone.dev/docs/extensions/scopes) | provides |
 | [ses](https://pocketone.dev/docs/extensions/ses) | provides |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | provides |

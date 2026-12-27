@@ -6,7 +6,7 @@ Everything the [Scopes](https://pocketone.dev/docs/extensions/scopes) extension 
 ## $scopes
 
 What the app's accounts may do (ext/scopes, the scopes/v1 contract). A scope is one thing your code can do, such as
-`posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what
+`posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what a role or
 Settings > Extensions > Scopes gives them, and a token or a connected app can be limited to part of that.
 
 In an API rule: `@request.auth.scopes ?= "posts:publish"`.
@@ -112,7 +112,7 @@ What `$scopes.declare` takes for one scope.
 |---|---|---|
 | `label` | `string` | Its name for people, such as `Publish posts`. |
 | `description?` | `string` | What it lets someone do, when the label doesn't say enough. |
-| `for?` | `string[]` | The auth collections whose accounts all hold it: `['users']`, or `['*']` for every one. Without it, an account holds the scope when a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there. |
+| `for?` | `string[]` | The auth collections whose accounts all hold it: `['users']`, or `['*']` for every one. Without it, an account holds the scope when a role or a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there. |
 | `paths?` | `string[]` | URL prefixes where a token limited to the scope works, such as `/api/notes/`. It also works on a records API request whose API rule asks for the scope, so a scope for collections needs none. |
 | `methods?` | `string[]` | Only these HTTP methods of `paths` (GET covers HEAD). |
 | `collections?` | `string[]` | The only auth collections whose accounts can hold it. |
@@ -134,5 +134,5 @@ A scope, as `$scopes.list` gives it.
 | `methods` | `string[]` |  |
 | `collections` | `string[]` |  |
 | `values` | `string \| null` |  |
-| `assignable` | `boolean` | Whether a superuser can give it to accounts. |
+| `assignable` | `boolean` | Whether a superuser can give it to accounts, such as in a role. |
 

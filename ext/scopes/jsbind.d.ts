@@ -10,7 +10,7 @@ declare namespace scopes {
     description?: string;
     /**
      * The auth collections whose accounts all hold it: `['users']`, or `['*']` for every one. Without it, an account holds the
-     * scope when a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there.
+     * scope when a role or a row of Settings > Extensions > Scopes gives it. A superuser can switch these off there.
      */
     for?: string[];
     /**
@@ -39,14 +39,14 @@ declare namespace scopes {
     methods: string[];
     collections: string[];
     values: string | null;
-    /** Whether a superuser can give it to accounts. */
+    /** Whether a superuser can give it to accounts, such as in a role. */
     assignable: boolean;
   }
 }
 
 /**
  * What the app's accounts may do (ext/scopes, the scopes/v1 contract). A scope is one thing your code can do, such as
- * `posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what
+ * `posts:publish`. Your code declares it and checks it. Superusers can do everything. Anyone else does what a role or
  * Settings > Extensions > Scopes gives them, and a token or a connected app can be limited to part of that.
  *
  * In an API rule: `@request.auth.scopes ?= "posts:publish"`.

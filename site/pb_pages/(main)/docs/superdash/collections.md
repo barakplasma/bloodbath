@@ -35,7 +35,7 @@ The Rules tab says in words who can do what through the API. Click a line to cha
 ## Sign-in
 
 An auth collection's Sign-in tab has a switch for each way to sign in, for multi-factor authentication, for the login
-alert, and to [let its accounts sign in to Superdash](/docs/superdash/open#let-your-users-in).
+alert, and to [let its accounts sign in to Superdash](/docs/superdash/your-users).
 
 ![The users collection's sign-in options: password on, OAuth2, one-time password and MFA off, login alert on](/docs/superdash/sign-in-options.webp)
 

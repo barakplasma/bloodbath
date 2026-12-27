@@ -22,6 +22,8 @@ require (
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 )
 
@@ -129,6 +131,8 @@ replace pocketone.dev/ext/llm => ../llm
 replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
+
+replace pocketone.dev/ext/roles => ../roles
 
 replace pocketone.dev/ext/kv => ../kv
 

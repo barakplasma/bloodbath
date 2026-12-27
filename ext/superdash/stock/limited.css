@@ -1,0 +1,26 @@
+/* What an account that isn't a superuser has no use for. The APIs behind these refuse it anyway. */
+.limited-account .superuser-name,
+.limited-account .new-collection,
+.limited-account .btn-collection-settings,
+.limited-account .api-preview-btn,
+.limited-account .dropdown-item-manage,
+.limited-account .dropdown-item-manage + hr,
+.limited-account .sidebar-search .btn:has(> .ri-organization-chart),
+.limited-account .record-upsert-modal .tabs-header,
+.limited-account .record-upsert-modal .dropdown-item:has(> .ri-reset-left-line),
+.limited-account .record-upsert-modal .dropdown-item:has(> .ri-id-card-line),
+.limited-account.cannot-create .new-record-btn,
+.limited-account.cannot-create .record-upsert-modal .dropdown-item:has(> .ri-file-copy-line),
+.limited-account.cannot-delete .record-upsert-modal .dropdown-item:has(> .ri-delete-bin-7-line),
+.limited-account.cannot-delete .btn.pill.danger:has(> .ri-delete-bin-7-line) {
+    display: none;
+}
+@media (max-width: 600px) {
+    .limited-account .account-name {
+        display: none;
+    }
+}
+.limited-account .account-name small {
+    margin-left: 6px;
+    opacity: 0.7;
+}

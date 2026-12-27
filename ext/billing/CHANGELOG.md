@@ -10,7 +10,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md).
 - Overview lists the steps to set up billing, then what needs attention. A SKU and its prices are added in one form, **Grant a SKU** takes an email, and Events has a search and an **Errors** view.
-- A row in [Scopes](../scopes/README.md) can let people manage anyone's subscriptions, refund payments, or give and take away purchases.
+- A [role](../roles/README.md) can let people manage anyone's subscriptions, refund payments, or give and take away purchases.
 
 ### Changed
 

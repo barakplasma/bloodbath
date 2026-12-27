@@ -117,6 +117,10 @@ module.exports = {
     "path": "/docs/robots-txt",
     "nav": false
   },
+  "roles": {
+    "path": "/docs/superdash/roles",
+    "nav": false
+  },
   "ses": {
     "path": "/docs/ses",
     "nav": false

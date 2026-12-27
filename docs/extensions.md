@@ -574,6 +574,10 @@ for a screen and `app.store.headerLinks` for its link.
 The screens go in the extension that has the feature, in `ui/` and `superdash/`, never in a contract's package. The one
 exception is the form that [settings/v1](../ext/contracts/settings/v1/README.md) draws for every extension with settings fields.
 
+Someone who isn't a superuser can be signed in, when their collection was [let in](../ext/superdash/README.md#who-may-sign-in).
+They get [the app's own screens](../ext/superdash/docs/your-pages.md#in-the-classic-dashboard), or Collections when there are
+none for them. An extension's screens don't open for them, but its `main.js` still runs. Before it calls a superuser's API outside a screen, check `app.pb.authStore.record?.collectionName === "_superusers"`.
+
 Use only what PocketBase gives an extension for this. Don't add server routes under `/_/`, replace the dashboard's own
 functions, or change its screens. The check fails when a script in `ext/` changes a PocketBase screen, apart from
 Superdash's and the settings contract's.

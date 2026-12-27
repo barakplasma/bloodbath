@@ -5,7 +5,7 @@
 //
 // Nobody but a superuser holds a scope until something gives it to them. The policy does, a list of rows ([Row]): an auth
 // collection, an optional PocketBase filter on the caller's own record ("roles.name ?= 'billing_admin'"), and the grants
-// the row gives ("billing:refunds", "billing:read@all"). So does any other [Source], such as an extension's own data. An
+// the row gives ("billing:refunds", "billing:read@all"). So does any other [Source], such as the account's roles. An
 // account holds the union of what they give. An API token or a connected app of the account's can be limited to some of it,
 // and never gets more.
 //
@@ -119,7 +119,7 @@ func (s Scope) Infrastructure() bool {
 // OnPaths reports whether the scope has requests of its own, besides what API rules ask for.
 func (s Scope) OnPaths() bool { return len(s.Paths) > 0 || s.Match != nil }
 
-// Assignable reports whether a superuser can give the scope to accounts: something declares it, and it
+// Assignable reports whether a superuser can give the scope to accounts, such as in a role: something declares it, and it
 // isn't for superusers alone. A contract's scope that no extension declares can still be granted by a row of the policy.
 func (s Scope) Assignable() bool {
 	return !(s.Contract && s.Extension == "") &&

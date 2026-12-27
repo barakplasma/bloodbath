@@ -206,7 +206,7 @@ Its HTTP API under `/api/_c/oauth/v1/`, as the contract describes.
 | Extension | How they fit |
 |---|---|
 | [API Tokens](/docs/extensions/api-tokens) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
-| [Scopes](/docs/extensions/scopes) | Has the scopes. People can limit a client to some of the ones they hold. |
+| [Scopes](/docs/extensions/scopes) | Has the scopes. People can limit a client to some of the ones they hold, such as those their [roles](/docs/extensions/roles) give them. |
 | [Remotes](/docs/extensions/remotes) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
 | [MCP](/docs/extensions/mcp) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
 | [Deploy](/docs/extensions/deploy) | `pocketone login` gives the deploy commands a token for the account that signed in. |

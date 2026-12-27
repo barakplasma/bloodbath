@@ -25,6 +25,7 @@
 - [LLM](/docs/reference/javascript/llm)
 - [MCP](/docs/reference/javascript/mcp)
 - [Pages](/docs/reference/javascript/pages)
+- [Roles](/docs/reference/javascript/roles)
 - [Scopes](/docs/reference/javascript/scopes)
 - [Superdash](/docs/reference/javascript/superdash)
 - [llms.txt](/docs/reference/javascript/llms-txt)

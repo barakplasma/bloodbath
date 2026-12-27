@@ -10,7 +10,7 @@ source: "ext/scopes/README.md"
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 A scope is one thing an app's code can do for someone, by name: `posts:publish`, `billing:refunds`. Extensions and the app's
-code declare scopes and check them. A superuser decides who holds which, in this extension's
+code declare scopes and check them. A superuser decides who holds which, in [roles](/docs/extensions/roles) or in this extension's
 settings. A token can be limited to some of its owner's scopes.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -30,7 +30,7 @@ anything, `$scopes` is gone, and API rules that check a scope let nobody in.
 
 ### Who holds what
 
-An account holds the scopes of every row it matches in the app's policy:
+An account holds the scopes of its [roles](/docs/extensions/roles), and those of every row it matches in the app's policy:
 
 ```
 _superusers                         => *@all             (fixed)
@@ -101,8 +101,8 @@ $scopes.declare({
 ```
 
 - **Call it each time the app starts**, at the top level of a hook file or a module it loads, or in Pages' `+config.ts`. A migration runs
-  only once.
-- **Nobody holds a new scope** until a row in the settings gives it. `for` is a row that comes with the declaration.
+  only once. A Superdash page's `+superdash.ts` can [declare them too](/docs/extensions/superdash).
+- **Nobody holds a new scope** until a role or a row in the settings gives it. `for` is a row that comes with the declaration.
 - **Declaring a name that's already declared is an error**, which says where both are. In a hook file the app doesn't start.
 - **Names** are lowercase words with `_` inside and `:` between them, 64 characters at most. `blog` includes `blog:read`, and nothing else under it.
 
@@ -127,7 +127,7 @@ In an API rule:
 @request.auth.scopes ?= "blog:publish"
 ```
 
-It's true when the account that asks holds the scope, and false for everyone else, guests included. A change to an account counts
+It's true when the account that asks holds the scope, and false for everyone else, guests included. A change to a role or an account counts
 from the next request. Superusers skip API rules.
 
 - **Use `?=`.** With `=`, every scope of the account would have to be that one.
@@ -184,6 +184,7 @@ What it adds to `pb_hooks` and page code: [Scopes JavaScript API](/docs/referenc
 
 ## Integrations
 
+- [Roles](/docs/extensions/roles): names for sets of scopes, which a superuser gives to people. A row's filter can name a role.
 - [API tokens](/docs/extensions/api-tokens), [OAuth Server](/docs/extensions/oauth-server), [MCP](/docs/extensions/mcp): a token or a connected app can be limited to some of the scopes its
   account holds, and `tools/list` shows only the tools they allow.
 - [Superdash](/docs/extensions/superdash): a folder of pages can be for accounts with a scope.

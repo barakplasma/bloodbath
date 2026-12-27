@@ -77,7 +77,7 @@ $scopes.declare({
 routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ }, $scopes.require('notes:read'))
 ```
 
-`for` says whose accounts hold it. Leave it out for a scope that a superuser gives to people.
+`for` says whose accounts hold it. Leave it out for a scope that people get with a [role](/docs/superdash/roles).
 
 A collection's API rule can check a scope too: `@request.auth.scopes ?= "notes:read"`. Then the token works on that collection without `paths`.
 

@@ -111,6 +111,8 @@ replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
 
+replace pocketone.dev/ext/roles => ../roles
+
 replace pocketone.dev/ext/llm-search => ../llm-search
 
 replace pocketone.dev/ext/llms-txt => ../llms-txt

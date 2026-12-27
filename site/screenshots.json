@@ -369,7 +369,7 @@
       "file": "ext/superdash/docs/let-in.webp",
       "shows": "The staff collection's sign-in options, with the Superdash switch on",
       "pages": [
-        "/docs/superdash/open"
+        "/docs/superdash/your-users"
       ],
       "feature": "dashboard: Collections, Sign-in tab (ext/superdash)",
       "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to Superdash as a superuser; Collections → staff → Sign-in with Superdash turned on, 1280x860 at scale 2, so the collection's name and the switch both show"
@@ -523,6 +523,78 @@
       ],
       "feature": "cli: remotes (ext/remotes, ext/deploy)",
       "retake": "a scratch app at http://shop.localhost:18092 linked as default, and a project with a few hooks deployed to it; run `pocketone pull`, after editing pb_hooks/orders.pb.js here, in a terminal and render its output as a dark terminal window (Menlo 15px, 1060 wide, scale 2) with site/screenshot.mjs"
+    },
+    {
+      "file": "ext/roles/docs/roles.webp",
+      "shows": "Settings → Access → Roles in Superdash, with the roles Author and Editor",
+      "pages": [
+        "/docs/superdash/roles"
+      ],
+      "feature": "dashboard: Settings → Access → Roles (ext/roles/superdash)",
+      "retake": "an app with a staff collection that has roles and four accounts, a posts and a pages collection with a few records, the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to Superdash as a superuser; Settings → Access → Roles, 1280x720 at scale 2"
+    },
+    {
+      "file": "ext/roles/docs/role.webp",
+      "shows": "Editing the Author role: its name, description and the blog's scopes",
+      "pages": [
+        "/docs/superdash/roles"
+      ],
+      "feature": "dashboard: Settings → Access → Roles, a role (ext/roles/superdash)",
+      "retake": "an app with a staff collection that has roles and four accounts, a posts and a pages collection with a few records, the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to Superdash as a superuser; Settings → Access → Roles → Author, 1280x720 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/superdash-role.webp",
+      "shows": "Editing the Packer role: its name, description and scopes",
+      "pages": [
+        "/blog/superdash"
+      ],
+      "feature": "dashboard: Settings → Access → Roles, a role (ext/roles/superdash)",
+      "retake": "a scratch shop (staff, categories, products and orders collections with a few records, a daily-sales job, a day of sample requests in _logs) with a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; the `+superdash.ts` from the post's Roles section, and a role Packer with orders:pack; signed in to Superdash as a superuser; Settings → Access → Roles → Packer, 960x640 at scale 2"
+    },
+    {
+      "file": "ext/roles/docs/collections.webp",
+      "shows": "Turning roles on for a collection: partners is off, staff is on",
+      "pages": [
+        "/docs/superdash/roles"
+      ],
+      "feature": "dashboard: Settings → Access → People → Collections with roles (ext/roles/superdash)",
+      "retake": "an app with a staff collection that has roles and four accounts, a posts and a pages collection with a few records, the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt, and a second auth collection, partners, without roles; signed in to Superdash as a superuser; Settings → Access → People → … → Collections with roles, 1280x720 at scale 2"
+    },
+    {
+      "file": "ext/roles/docs/people.webp",
+      "shows": "The people in staff and their roles, with a tab for each collection",
+      "pages": [
+        "/docs/superdash/roles"
+      ],
+      "feature": "dashboard: Settings → Access → People (ext/roles/superdash)",
+      "retake": "an app with a staff collection that has roles and four accounts, a posts and a pages collection with a few records, the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt, and a second auth collection, partners, without roles; signed in to Superdash as a superuser; turn on roles for partners; Settings → Access → People → staff, 1280x720 at scale 2"
+    },
+    {
+      "file": "ext/roles/docs/person.webp",
+      "shows": "Choosing the roles of one person",
+      "pages": [
+        "/docs/superdash/roles"
+      ],
+      "feature": "dashboard: Settings → Access → People, a person (ext/roles/superdash)",
+      "retake": "an app with a staff collection that has roles and four accounts, a posts and a pages collection with a few records, the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to Superdash as a superuser; Settings → Access → People → grace@example.com, 1280x720 at scale 2"
+    },
+    {
+      "file": "ext/superdash/docs/classic-user.webp",
+      "shows": "PocketBase's dashboard signed in as an author, with only the posts collection and the author's own posts",
+      "pages": [
+        "/docs/superdash/your-users"
+      ],
+      "feature": "PocketBase's dashboard for an app's users (ext/superdash/stock/main.js)",
+      "retake": "an app with the collections staff and partners (auth), posts and pages (base), the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), Ada, Grace, Katherine and Margaret in staff, API rules on posts that let someone with blog:edit_own list and change their own and someone with blog:edit_any everyone's, staff let in to the dashboard, and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to PocketBase's dashboard as grace@example.com, 1280x560 at scale 2"
+    },
+    {
+      "file": "ext/roles/docs/classic-roles.webp",
+      "shows": "Settings → Extensions → Roles in PocketBase's dashboard, with the roles Author and Editor",
+      "pages": [
+        "/docs/superdash/roles"
+      ],
+      "feature": "PocketBase's dashboard: Settings → Extensions → Roles (ext/roles/ui)",
+      "retake": "an app with the collections staff and partners (auth), posts and pages (base), the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), Ada, Grace, Katherine and Margaret in staff, API rules on posts that let someone with blog:edit_own list and change their own and someone with blog:edit_any everyone's, staff let in to the dashboard, and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to PocketBase's dashboard as a superuser; Settings → Extensions → Roles, 1280x560 at scale 2"
     }
   ]
 }

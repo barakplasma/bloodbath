@@ -279,7 +279,7 @@ func (d *dash) proceed(e *core.RequestEvent, f flow, res answer) error {
 		if err != nil {
 			return e.InternalServerError("", fmt.Errorf("superdash: the auth endpoint's token isn't valid: %w", err))
 		}
-		if rec.IsSuperuser() && f.Next == "" { // signing in here for the dashboard itself, not one of its pages, chooses it
+		if f.Next == "" { // signing in here for the dashboard itself, not one of its pages, chooses it
 			if err := d.prefer(rec, Name); err != nil {
 				return e.InternalServerError("", err)
 			}

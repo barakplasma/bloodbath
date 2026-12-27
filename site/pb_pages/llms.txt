@@ -167,6 +167,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [payments/v1](https://pocketone.dev/docs/contracts/payments/v1): What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest.
 - [remote/v1](https://pocketone.dev/docs/contracts/remote/v1): Remote control of an app: whoami, status, restart, logs. The base every client starts from.
 - [robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1): The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all.
+- [roles/v1](https://pocketone.dev/docs/contracts/roles/v1): Names for sets of scopes, which a superuser gives to accounts.
 - [runtime/v1](https://pocketone.dev/docs/contracts/runtime/v1): What runs a multisite host's instances (as isolates, in containers): one per host.
 - [scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1): What an app's accounts may do, by name: declare a scope, check whether an account holds it, and say who holds which. The gate in extkit.Run asks it on every call.
 - [settings/v1](https://pocketone.dev/docs/contracts/settings/v1): The settings an app's admins change for its extensions, one API for all of them.
@@ -216,6 +217,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Pages: Pages specification](https://pocketone.dev/docs/extensions/pages/spec): Pages: Pages specification
 - [Remotes](https://pocketone.dev/docs/extensions/remotes): Named remotes and saved logins for the pocketone command.
 - [robots.txt](https://pocketone.dev/docs/extensions/robots-txt): A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks.
+- [Roles](https://pocketone.dev/docs/extensions/roles): Names for sets of scopes, such as Editor, which a superuser makes and gives to the app's accounts. On by default.
 - [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback): A default bucket for uploads and backups when an instance has no S3 of its own.
 - [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect): File downloads as short-lived signed S3 redirects.
 - [Scopes](https://pocketone.dev/docs/extensions/scopes): What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which.
@@ -332,6 +334,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [LLM](https://pocketone.dev/docs/reference/javascript/llm): Every function and type LLM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [MCP](https://pocketone.dev/docs/reference/javascript/mcp): Every function and type MCP adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Pages](https://pocketone.dev/docs/reference/javascript/pages): Every function and type Pages adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [Roles](https://pocketone.dev/docs/reference/javascript/roles): Every function and type Roles adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Scopes](https://pocketone.dev/docs/reference/javascript/scopes): Every function and type Scopes adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Superdash](https://pocketone.dev/docs/reference/javascript/superdash): Every function and type Superdash adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt): Every function and type llms.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
@@ -541,10 +544,10 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Superdash
 
-- [Open it and sign in](https://pocketone.dev/docs/superdash/open): Switch from PocketBase's dashboard to Superdash, sign in, and let your app's own users sign in.
+- [Open it and sign in](https://pocketone.dev/docs/superdash/open): Switch from PocketBase's dashboard to Superdash and sign in.
 - [Switch back to classic](https://pocketone.dev/docs/superdash/switch-back): Go from Superdash back to PocketBase's own dashboard.
 
-## Superdash: Use it
+## Superdash: For superadmins
 
 - [Records](https://pocketone.dev/docs/superdash/records): Find, sort, add, edit and delete records in Superdash.
 - [Collections and rules](https://pocketone.dev/docs/superdash/collections): Change a collection's fields, indexes, API rules and sign-in options in Superdash, and see how to call its API.
@@ -552,8 +555,10 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Logs, backups and jobs](https://pocketone.dev/docs/superdash/operations): Search the app's logs, make and restore backups, and see and run scheduled jobs in Superdash.
 - [Settings](https://pocketone.dev/docs/superdash/settings): What each page of Superdash's Settings is for.
 
-## Superdash: Extend it
+## Superdash: For end-user admins
 
+- [Let your users in](https://pocketone.dev/docs/superdash/your-users): Choose which of your app's accounts can sign in to Superdash and the classic dashboard, from the dashboard or a migration.
+- [Roles](https://pocketone.dev/docs/superdash/roles): Make roles such as Author and Editor in the dashboard, give them to people, and check what they allow in pages, API rules and hooks.
 - [Add your own pages](https://pocketone.dev/docs/superdash/your-pages): Add a page to Superdash for superusers or your own users, with a sidebar item, a table and a button.
 
 ## Types

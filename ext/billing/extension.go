@@ -70,7 +70,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 			return "users"
 		},
 		Description: "The accounts that buy (billing's owner collection) manage their own subscriptions and see their own items."})
-	// what a superuser can give to people who aren't
+	// what a superuser can give to people who aren't, in a role
 	scopesv1.Declare(app, Name,
 		scopesv1.Scope{Name: "billing@all", Group: "Billing", Label: "Manage anyone's subscriptions", Description: "See what each account bought, change or cancel it, and open its customer portal."},
 		scopesv1.Scope{Name: "billing:refunds", Group: "Billing", Label: "Refund payments"},

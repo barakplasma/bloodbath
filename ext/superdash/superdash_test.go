@@ -32,7 +32,7 @@ func TestSignIn(t *testing.T) {
 
 	for _, c := range []struct{ collection, email, has, hasNot string }{
 		{core.CollectionNameSuperusers, devusers.SuperuserEmail, "<small>Superuser</small>", "nothing here"},
-		{"users", devusers.UserEmail, "<small>users</small>", "/_/switch"},
+		{"users", devusers.UserEmail, "<small>users</small>", "old superadmin"},
 	} {
 		res := s.Do("POST", superdash.LoginPath, creds(c.email, devusers.Password), nil)
 		cookie := session(res)
@@ -284,11 +284,23 @@ func TestSwitch(t *testing.T) {
 	stock("signed in to see a page", "/_/", superdashtest.After(nil, res), true)
 	stock("signed in on Superdash's page", "/_/", s.SignedIn(devusers.SuperuserEmail), false)
 
-	// PocketBase's is for superusers only
-	stock("a user", "/_/", s.SignedIn(devusers.UserEmail), false)
+	// the app's users have the same choice, once their collection is let in
+	user := s.SignedIn(devusers.UserEmail)
+	stock("a user who signed in to Superdash", "/_/", user, false)
+	s.Page("/_/", user, 200, []string{"Go to the classic dashboard"}, []string{"old superadmin"})
+	s.Do("POST", superdash.SwitchPath, url.Values{"to": {"stock"}}, user)
+	stock("a user who went to PocketBase's", "/_/", user, true)
+	asUser := auth(t, s, "users", devusers.UserEmail)
+	ask(asUser, "", false)
+	ask(asUser, "superdash", true)
+	stock("a user who came back", "/_/", user, false)
+	s.LetIn("users", false)
+	if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"superdash"}}, asUser); res.StatusCode != http.StatusForbidden || session(res) != nil {
+		t.Errorf("a user who isn't let in: %d", res.StatusCode)
+	}
 
 	for name, as := range map[string]func(*http.Request){
-		"a user's token": auth(t, s, "users", devusers.UserEmail), "no token at all": func(r *http.Request) { r.Header.Set("Authorization", "nope") },
+		"no token at all": func(r *http.Request) { r.Header.Set("Authorization", "nope") },
 	} {
 		if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"superdash"}}, as); res.StatusCode != http.StatusUnauthorized || session(res) != nil {
 			t.Errorf("%s: %d", name, res.StatusCode)

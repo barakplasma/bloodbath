@@ -77,6 +77,7 @@ export default {
 | [mailrelay](/docs/extensions/mailrelay) | provides |
 | [paddle](/docs/extensions/paddle) | provides |
 | [robots-txt](/docs/extensions/robots-txt) | provides |
+| [roles](/docs/extensions/roles) | provides |
 | [scopes](/docs/extensions/scopes) | provides |
 | [ses](/docs/extensions/ses) | provides |
 | [sitemap-xml](/docs/extensions/sitemap-xml) | provides |

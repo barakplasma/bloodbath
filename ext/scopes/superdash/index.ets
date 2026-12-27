@@ -13,6 +13,9 @@ const can = (r, about) => [
 <%- ui.menu({ title: 'More' }, ui.button({ label: 'Edit yours as text', icon: 'text-cursor-input', href: '/_/scopes/text', 'data-panel': true })) %>
 <% }) -%>
 <%- ui.lead('Each scope is something an account may do. An account holds the scopes of every row it matches, and superusers can always do everything.') %>
+<% if (typeof $roles !== 'undefined') { -%>
+<p>To give scopes to people one by one, put them in <a href="/_/roles">a role</a>.</p>
+<% } -%>
 <%- include('problem') %>
 <%- ui.table({
   class: 'policy',

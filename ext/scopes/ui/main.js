@@ -131,7 +131,7 @@
         }
 
         function remove() {
-            app.modals.confirm("Remove this grant? These accounts lose the scopes it gives, unless another grant gives them.", async () => {
+            app.modals.confirm("Remove this grant? These accounts lose the scopes it gives, unless another grant or a role gives them.", async () => {
                 if (!(await save(lines.toSpliced(index, 1).join("\n"), text))) return;
                 app.toasts.success("Removed the grant.");
                 closing = true;
@@ -356,7 +356,7 @@
         return t.div({ pbEvent: "scopesPage" },
             t.div({ className: "flex m-b-sm" },
                 t.p({ className: "txt-hint m-0", style: "flex:1" },
-                    "Each scope is something an account may do. An account holds the scopes of every row it matches. Superusers can always do everything."),
+                    "Each scope is something an account may do. An account holds the scopes of every row it matches, and those of its roles. Superusers can always do everything."),
                 t.button({ type: "button", className: "btn sm secondary", disabled: () => data.loading || data.failed, onclick: () => openText({ text: data.text, field: data.field, save }) },
                     t.span({ className: "txt" }, "Edit as text")),
                 t.button({ type: "button", className: "btn sm", disabled: () => data.loading || data.failed, onclick: () => edit() },

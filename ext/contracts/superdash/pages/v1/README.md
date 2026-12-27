@@ -75,6 +75,7 @@ export default {
 | [mailrelay](../../../../../ext/mailrelay/README.md) | provides |
 | [paddle](../../../../../ext/paddle/README.md) | provides |
 | [robots-txt](../../../../../ext/robots-txt/README.md) | provides |
+| [roles](../../../../../ext/roles/README.md) | provides |
 | [scopes](../../../../../ext/scopes/README.md) | provides |
 | [ses](../../../../../ext/ses/README.md) | provides |
 | [sitemap-xml](../../../../../ext/sitemap-xml/README.md) | provides |

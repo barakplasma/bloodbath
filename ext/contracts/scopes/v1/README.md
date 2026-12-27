@@ -44,7 +44,7 @@ scopesv1.Declare(app, "bulkmail",
 
 - **A name is the extension's own, or starts with it and a `:`**, with `_` between words: the extension `api-tokens` has
   `api_tokens`. `Label` is required, and `Group` is the extension's name when it's left out.
-- **Your contracts' scopes exist without declaring them.** Declare one to let a superuser give it to accounts: the rest stay out of
+- **Your contracts' scopes exist without declaring them.** Declare one to let a superuser put it in a role: the rest stay out of
   that list. `bulkmail@all` reaches every account's things. For what isn't the contract's, choose another name.
 - **A name that's declared twice is an error**, and the app doesn't start. It says where both are.
 - **`For`** gives the scope to every account of some collections, and **`Paths`**, **`Methods`** and **`Match`** say where a token limited to it works.
@@ -61,7 +61,8 @@ Accounts that should hold a contract's scope out of the box get a row, which a s
 scopesv1.AddDefault(app, "billing", scopesv1.Default{Name: "owners", Who: "users", Grant: []string{"billing"}})
 ```
 
-`scopesv1.AddSource(app, ...)` adds scopes per account, from your own data.
+`scopesv1.AddSource(app, ...)` adds scopes per account, from your own data: [Roles](../../../roles/README.md) gives those of the
+account's roles this way.
 
 ## Provide
 
@@ -86,6 +87,7 @@ Implement `scopesv1.Scopes` and provide it in `Register`. ext/scopes provides it
 | [deploy](../../../../ext/deploy/README.md) | works with |
 | [mcp](../../../../ext/mcp/README.md) | works with |
 | [oauth-server](../../../../ext/oauth-server/README.md) | works with |
+| [roles](../../../../ext/roles/README.md) | works with |
 
 <!-- /contracts:index -->
 

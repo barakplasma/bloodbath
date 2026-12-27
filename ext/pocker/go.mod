@@ -107,6 +107,7 @@ require (
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3redirect v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000 // indirect
@@ -194,6 +195,8 @@ replace pocketone.dev/ext/llm => ../llm
 replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
+
+replace pocketone.dev/ext/roles => ../roles
 
 replace pocketone.dev/ext/kv => ../kv
 

@@ -8,6 +8,7 @@ import (
 	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/roles"
 	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/superdash/superdashtest"
@@ -34,7 +35,9 @@ func TestSuperdash(t *testing.T) {
 
 	const text = page + "text"
 	off := func(id string) url.Values { return url.Values{"off": {"row:" + id}} }
-	s.Page(page, super, 200, []string{"superusers can always do everything", "<strong>users</strong>", "<strong>billing</strong>", "Owners &lt;manage&gt; their own. From the billing extension.", `aria-checked="true"`}, []string{"<manage>"})
+	s.Page(page, super, 200, []string{"superusers can always do everything", "<strong>users</strong>", "<strong>billing</strong>", "Owners &lt;manage&gt; their own. From the billing extension.", `aria-checked="true"`}, []string{"<manage>", `href="/_/roles"`})
+	withRoles := superdashtest.New(t, nil, settings.New(), kv.New(), scopes.New(), roles.New())
+	withRoles.Page(page, withRoles.SignedIn(devusers.SuperuserEmail), 200, []string{`<a href="/_/roles">a role</a>`}, nil)
 
 	// a switch works at once, and only for a row there is
 	s.Saved(s.Do("POST", page, off("billing.owners"), super))

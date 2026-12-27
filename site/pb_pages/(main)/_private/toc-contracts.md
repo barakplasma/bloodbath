@@ -53,6 +53,7 @@
 - [payments/v1](/docs/contracts/payments/v1)
 - [remote/v1](/docs/contracts/remote/v1)
 - [robotstxt/v1](/docs/contracts/robotstxt/v1)
+- [roles/v1](/docs/contracts/roles/v1)
 - [runtime/v1](/docs/contracts/runtime/v1)
 - [scopes/v1](/docs/contracts/scopes/v1)
 - [settings/v1](/docs/contracts/settings/v1)

@@ -185,7 +185,7 @@ Redirect URIs must be `https`, `http` on a loopback address, or an app's custom 
 | Extension | How they fit |
 |---|---|
 | [API Tokens](../api-tokens/README.md) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
-| [Scopes](../scopes/README.md) | Has the scopes. People can limit a client to some of the ones they hold. |
+| [Scopes](../scopes/README.md) | Has the scopes. People can limit a client to some of the ones they hold, such as those their [roles](../roles/README.md) give them. |
 | [Remotes](../remotes/README.md) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
 | [MCP](../mcp/README.md) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
 | [Deploy](../deploy/README.md) | `pocketone login` gives the deploy commands a token for the account that signed in. |

@@ -69,7 +69,7 @@ Extensions > API tokens** and on [the OAuth server](../oauth-server/README.md)'s
 $scopes.declare({
   'notes:read': {                              // lower-case letters, digits, ":" and "_"
     label: 'Read notes',                       // shown in the token screen and on the consent page
-    for: ['users'],                            // who holds it; without this, whoever a superuser gives it to
+    for: ['users'],                            // who holds it; without this, whoever has a role that gives it
     paths: ['/api/collections/notes/records'], // URL prefixes where a token limited to it works
     methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
   },
@@ -194,6 +194,7 @@ curl -H "Authorization: Bearer pbt_…" https://myapp.example.com/api/collection
 | [OAuth Server](../oauth-server/README.md) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings > Extensions > API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](../mcp/README.md) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Scopes](../scopes/README.md) | Has the scopes a token can be limited to, and says which ones its owner holds. |
+| [Roles](../roles/README.md) | Give people the scopes that their tokens can be limited to. |
 | [Deploy](../deploy/README.md) | Declares `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](../remotes/README.md) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
 | [Multisite](../multisite/README.md) | It's a standard member, so every instance gets its own tokens, routes and screen; reconfigure it on the host's set with `set.APITokens = apitokens.New(apitokens.Config{...})`. With Pocker, per instance, `extensions: {api-tokens: {enabled: false}}` turns it off and `collections: [...]` picks who may own tokens. |
@@ -207,7 +208,7 @@ curl -H "Authorization: Bearer pbt_…" https://myapp.example.com/api/collection
 scopesv1.DeclareApp(app, "main", scopesv1.Scope{
     Name:    "notes:write",
     Label:   "Change notes",
-    For:     []string{"users"},                           // optional: who holds it from the start
+    For:     []string{"users"},                           // optional: who holds it without a role
     Paths:   []string{"/api/collections/notes/records"},
     Methods: []string{"POST", "PATCH", "DELETE"},         // optional
 })

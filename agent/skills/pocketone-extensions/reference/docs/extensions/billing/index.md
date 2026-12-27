@@ -97,6 +97,7 @@ In the dashboard, superusers have these pages:
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 | [Superdash](https://pocketone.dev/docs/extensions/superdash) | The same pages are under Billing there, and the settings at Settings > Billing > Checkout. |
+| [Roles](https://pocketone.dev/docs/extensions/roles) | A role can let people manage anyone's subscriptions (`billing@all`), refund payments (`billing:refunds`), or give and take away purchases (`billing:admin`). |
 
 ## Example
 

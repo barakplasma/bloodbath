@@ -151,6 +151,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Pages](/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [Remotes](/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
 | [robots.txt](/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
+| [Roles](/docs/extensions/roles) | Names for sets of scopes, such as Editor, which a superuser makes and gives to the app's accounts. On by default. |
 | [S3 Fallback](/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
 | [Scopes](/docs/extensions/scopes) | What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which. |
