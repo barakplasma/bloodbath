@@ -31,7 +31,7 @@ The download button on a row downloads that file, or that folder as a ZIP. To do
 |---|---|
 | Code folders such as `pb_hooks`, `pb_migrations`, `pb_pages` and `pb_public`, and the app's `package.json` and similar files | Read and download |
 | `logs`, where the host keeps the app's log files (PocketHost and other multisite hosts) | Read and download |
-| `pb_data` | Names, sizes and dates. To get the data, [make a backup](/docs/going-to-production). |
+| `pb_data` | Names, sizes and dates. To get the data, [make a backup](/docs/restore). |
 | `.env` files (`prod.env` too), and names that start with `.git` or `pocketone.yaml`, in any folder | Listed, can't be opened |
 
 Anything else in the app's folder isn't listed. Symbolic links are listed and never followed. A ZIP leaves out what
@@ -45,7 +45,7 @@ On a multisite host, each app's Files page shows that app's own folder.
 
 ## From the command line
 
-After [`pocketone link`](/docs/remote-control) or `pocketone login`:
+After [`pocketone link`](/docs/remote) or `pocketone login`:
 
 ```bash
 pocketone remote files list --path pb_hooks
