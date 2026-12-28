@@ -120,7 +120,14 @@ type Server struct {
 
 	keyMu sync.Mutex // one request at a time makes the HMAC key
 
-	limiter *limiter
+	limiter *limiter // failed sign-ins
+
+	deviceMu      sync.Mutex // one device start at a time, see saveDevice
+	deviceStarts  *limiter   // device codes started
+	maxDevices    int
+	registerMu    sync.Mutex // one registration at a time, see register
+	registrations *limiter   // clients registered
+	maxUnused     int
 
 	dcr  atomic.Bool
 	cimd sync.Map // client id URL -> cimdEntry
@@ -177,7 +184,9 @@ func Register(app core.App, cfg Config) (*Server, error) {
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{Timeout: 5 * time.Second}
 	}
-	s := &Server{app: app, cfg: cfg, limiter: newLimiter(10, 5*time.Minute)}
+	s := &Server{app: app, cfg: cfg, limiter: newLimiter(10, 5*time.Minute),
+		deviceStarts: newLimiter(maxDevicesPerIP, startWindow), maxDevices: maxDevices,
+		registrations: newLimiter(maxRegistrationsPerIP, startWindow), maxUnused: maxUnusedClients}
 	s.dcr.Store(cfg.DynamicRegistration)
 	app.Store().Set(oauthStoreKey, s)
 	oauthv1.Contract.ProvideDefault(app, s) // its routes under /api/_c/oauth/v1/; whoami lists it
@@ -216,7 +225,7 @@ func Register(app core.App, cfg Config) (*Server, error) {
 		s.bindRoutes(se)
 		return se.Next()
 	})
-	extkit.Cron(app, Name, "cleanup", "*/30 * * * *", func() {
+	extkit.Cron(app, Name, "cleanup", "*/10 * * * *", func() {
 		if err := s.deleteExpired(); err != nil {
 			app.Logger().Warn("oauth-server: cleanup", "error", err)
 		}
@@ -402,7 +411,7 @@ func scopeNames(in []ScopeInfo) []string {
 	return out
 }
 
-// limiter counts failed sign-ins per key (IP) in a window.
+// limiter counts events (failed sign-ins, device starts, registrations) per key (IP) in a window.
 type limiter struct {
 	mu     sync.Mutex
 	max    int
@@ -420,7 +429,7 @@ func (l *limiter) blocked(key string) bool {
 	return len(l.recent(key)) >= l.max
 }
 
-func (l *limiter) fail(key string) {
+func (l *limiter) add(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.hits[key] = append(l.recent(key), time.Now())

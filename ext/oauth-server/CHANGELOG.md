@@ -10,6 +10,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `oauth` command.
 
+### Changed
+
+- Device sign-ins are limited to 30 new codes per client IP in 10 minutes and 1,000 unexpired codes in total, client
+  self-registration to 60 per client IP in 10 minutes and 1,000 clients nobody has approved yet (the oldest make room),
+  and a `resource` to 500 characters. Expired codes are removed every 10 minutes
+  ([Limits](README.md#limits)).
+
 ### Fixed
 
 - Sign-in page: pressing Enter signs you in. In an app with several kinds of accounts it switched to the first tab and cleared the form.

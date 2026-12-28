@@ -378,7 +378,7 @@ func (s *Server) finishAuth(e *core.RequestEvent, ar *authRequest, d PageData, c
 		}
 		return s.mfaPage(e, d, col, m, "")
 	}
-	s.limiter.fail(e.RealIP())
+	s.limiter.add(e.RealIP())
 	return fail(apiMessage(res, badMsg))
 }
 

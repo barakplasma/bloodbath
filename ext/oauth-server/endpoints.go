@@ -141,8 +141,12 @@ type authRequest struct {
 	device  *core.Record // set on the device verification page
 }
 
-// validResource: an absolute http(s) URL on this server's host, without a fragment (RFC 8707).
+// validResource: an absolute http(s) URL on this server's host, without a fragment (RFC 8707), at most maxResourceLen
+// long.
 func (s *Server) validResource(e *core.RequestEvent, r string) bool {
+	if len(r) > maxResourceLen {
+		return false
+	}
 	u, err := url.Parse(r)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Fragment != "" {
 		return false
@@ -408,6 +412,9 @@ func (s *Server) decide(e *core.RequestEvent, ar *authRequest, d PageData, user 
 			d.Error = err.Error()
 			return s.consentPage(e, ar, d, user)
 		}
+		if err := s.markUsed(ar.client); err != nil {
+			return err
+		}
 	}
 	if ar.device != nil {
 		ok, err := s.decideDevice(ar.device, func(dev *core.Record) {
@@ -489,7 +496,11 @@ func (s *Server) deviceAuthorization(e *core.RequestEvent) error {
 		return oauthError(e, http.StatusUnauthorized, "invalid_client", err.Error())
 	}
 	scope := e.Request.PostFormValue("scope")
-	if _, err := s.resolveScopes(scope, nil); err != nil {
+	if len(scope) > maxScopeLen {
+		return oauthError(e, http.StatusBadRequest, "invalid_scope", "scope is too long")
+	}
+	scopes, err := s.resolveScopes(scope, nil)
+	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_scope", err.Error())
 	}
 	resource := e.Request.PostFormValue("resource")
@@ -515,13 +526,15 @@ func (s *Server) deviceAuthorization(e *core.RequestEvent) error {
 	rec.Set("hash", oauthHashSecret(deviceCode))
 	rec.Set("user_code", userCode)
 	rec.Set("client_id", c.Id)
-	rec.Set("scopes", strings.Fields(scope))
+	rec.Set("scopes", scopeNames(scopes))
 	rec.Set("resource", resource)
 	rec.Set("account", account)
 	rec.Set("status", StatusPending)
 	rec.Set("expires", s.cfg.Now().Add(deviceTTL).UTC())
-	if err := s.app.Save(rec); err != nil {
+	if status, desc, err := s.saveDevice(clientIP(e), rec); err != nil {
 		return err
+	} else if status != 0 {
+		return tooManyRequests(e, status, desc)
 	}
 	verify := s.Issuer(e) + deviceVerifyPath
 	e.Response.Header().Set("Cache-Control", "no-store")
@@ -868,9 +881,27 @@ func (s *Server) register(e *core.RequestEvent) error {
 	if !public && body.AuthMethod != "client_secret_post" && body.AuthMethod != "client_secret_basic" {
 		return oauthError(e, http.StatusBadRequest, "invalid_client_metadata", "unsupported token_endpoint_auth_method")
 	}
+	total := 0
+	for _, u := range body.RedirectURIs {
+		total += len(u)
+	}
+	if total > maxRedirectURIsLen {
+		return oauthError(e, http.StatusBadRequest, "invalid_redirect_uri", "the redirect URIs are too long")
+	}
+	// one at a time, so parallel requests can't pass a limit together
+	s.registerMu.Lock()
+	defer s.registerMu.Unlock()
+	ip := clientIP(e)
+	if s.registrations.blocked(ip) {
+		return tooManyRequests(e, http.StatusTooManyRequests, "too many clients registered; wait a few minutes and try again")
+	}
 	c, secret, err := s.AddClient(body.ClientName, body.RedirectURIs, public, true)
 	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_redirect_uri", err.Error())
+	}
+	s.registrations.add(ip)
+	if err := s.dropUnusedClients(s.maxUnused); err != nil {
+		return err
 	}
 	method := "none"
 	if !public {

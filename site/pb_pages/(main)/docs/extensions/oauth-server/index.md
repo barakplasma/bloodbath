@@ -178,7 +178,7 @@ Redirect URIs must be `https`, `http` on a loopback address, or an app's custom 
   collection, when API tokens is narrowed in a Go build. The page then says signing in with that account type "isn't set
   up on this server yet".
 - `oauth-server: auth methods` (error) when a collection's sign-in methods can't be read.
-- `oauth-server: cleanup` (warning) when the half-hourly removal of expired codes fails.
+- `oauth-server: cleanup` (warning) when the removal of expired codes (every 10 minutes) fails.
 
 ## Commands and APIs
 
@@ -295,6 +295,22 @@ func main() {
 | `POST /api/_c/oauth/v1/revoke` | Revocation (RFC 7009): an access token or a refresh token (revokes both). |
 | `GET/POST /api/_c/oauth/v1/provider/callback` | Where OAuth2 providers send the browser back after sign-in. |
 | `POST /api/_c/oauth/v1/register` | Dynamic client registration (RFC 7591), when `DynamicRegistration` is on or an extension called `EnableDynamicRegistration()` (MCP does). Public clients by default. |
+
+### Limits
+
+The device and register endpoints answer callers who haven't signed in, so what they save is limited:
+
+| | Per client IP, in 10 minutes | In total | Longest values |
+|---|---|---|---|
+| `device` | 30 codes | 1,000 unexpired codes | `scope` 3,000 characters |
+| `register` | 60 clients | 1,000 clients nobody has approved yet; another one removes the oldest | 4,096 characters of redirect URIs per client |
+
+A request over the per-IP limit gets a 429, and a device request over the total a 503, both with `Retry-After` and the
+error `temporarily_unavailable`. A client someone has approved is kept, and so is one added with `oauth clients add`.
+A `resource` may be 500 characters long on every endpoint.
+
+The client IP is PocketBase's: behind a proxy, list the header it sends as a trusted proxy header in the app's
+settings (**Settings → App → Requests**), or everyone behind it shares one limit. The addresses of one IPv6 /64 count as one client.
 
 Protected resource metadata (RFC 9728) belongs to the resource: MCP serves `/.well-known/oauth-protected-resource`.
 
