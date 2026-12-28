@@ -34,7 +34,7 @@ Each command prints which app it's using, and one that deletes data on a linked 
 
 Every app has a second dashboard now, called [Superdash](/docs/superdash). PocketBase's dashboard is still the one that opens, and a link at the top of it switches you over. You can let your app's own users sign in to Superdash, and they only see the pages you open to them.
 
-The settings pages for extensions are in Superdash now, along with Mail and Billing. They used to be in PocketBase's dashboard.
+The settings pages for extensions are in both dashboards, and so are Mail and Billing.
 
 ## Skills over MCP
 

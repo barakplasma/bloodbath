@@ -53,7 +53,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - **Node and web APIs in hooks.** Hooks and page code have `fetch`, streams, `crypto.subtle`, workers, `WebAssembly` and many of Node's built-in modules, so npm packages such as `pdfkit`, `axios` and `jsonwebtoken` run in them ([JS engine](ext/jsvm/CHANGELOG.md), [examples](https://pocketone.dev/blog/web-and-node-apis-in-your-hooks)).
 - **Files page (new).** Superusers can read the app's code and logs on the server and download them, from either dashboard, the command line or MCP ([Files](https://pocketone.dev/docs/files)).
 - **`--remote` in place of `pocketone remote`.** Commands run on the app in your folder, and `--remote` runs them on an app you linked. Each one prints which app it uses, and one that deletes data on a linked app asks first ([Remote CLI](https://pocketone.dev/docs/remote)).
-- **Superdash (new).** Every app has a second dashboard, which your app's own users can sign in to if you let them. PocketBase's dashboard stays the default. The extensions' settings pages moved to Superdash ([Superdash](https://pocketone.dev/docs/superdash)).
+- **Superdash (new).** Every app has a second dashboard, which your app's own users can sign in to if you let them. PocketBase's dashboard stays the default. The extensions' settings pages are in both dashboards ([Superdash](https://pocketone.dev/docs/superdash)).
 
 ### Upgrading
 
