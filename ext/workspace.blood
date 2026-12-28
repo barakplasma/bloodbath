@@ -1,0 +1,13 @@
+/// Every Blood package in ext/: the component library, and what extensions keep in their own blood/ folder.
+Workspace {
+    members: [
+        "billing/blood/billing",
+        "billing/blood/money",
+        "extkit/blood/guest",
+        "extkit/blood/testdata/probe",
+        "llm-search/blood/bench",
+        "llm-search/blood/rank",
+        "llm-search/blood/search",
+        "llm-search/blood/switch",
+    ],
+}

@@ -80,7 +80,24 @@ the same totals, and `billingv1.OnItemChanged(app)` fires after any item changes
 after, so you can provision or tear down what was paid for.
 
 A webhook never trusts its payload. Billing reads the subscription or order back from the processor and writes what
-it finds. Webhooks can arrive twice or out of order and the result is the same.
+it finds. Webhooks can arrive twice, out of order or at the same moment and the result is the same: when an item was
+stored while its purchase was being read, the purchase is read again.
+
+`OnItemChanged` runs when an item is stored, except by a daily compare that finds nothing new. Its `EntitlementsBefore` counts that item as its last event did, so the
+differences add up to what the owner has. A manual grant that reaches its end date stops counting, but nothing is stored
+then, so no event says so. Handlers of two changes at the same moment can run in either order: use the difference, or
+read the entitlements again.
+
+**Written in Blood.** What Billing decides is a [component](../extkit/blood/README.md): `blood/money` has the rules (what
+counts, what a purchase makes of an item) and `blood/billing` stores purchases with them, inside Go's transaction. Go
+keeps the records, hooks, settings and processors. After changing either, run `go generate`.
+[`store_tests.blood`](blood/billing/store_tests.blood) proves, for any number of changes at a processor, webhooks (also
+lost ones), handlers at once (also failing ones) and daily compares, in every order and across the end of a period: at
+every moment the events add up to what the owner has, and once everything is handled the item is what the processor has.
+It runs the real `store`. The steps around it in `billing.go` are written by hand there, so change them together;
+[`schedule_test.go`](schedule_test.go) runs those in Go, on real records, in every order of two handlers and two changes.
+The proof takes for granted that the processor reports its newest state, that it sends a first purchase's webhook again
+until it's stored, that a subscription that ended stays so, and that SQLite runs one write transaction at a time.
 
 In the dashboard, superusers have these pages:
 

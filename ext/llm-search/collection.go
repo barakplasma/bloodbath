@@ -1,9 +1,8 @@
 package llmsearch
 
 import (
+	"context"
 	"fmt"
-	"html"
-	"regexp"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -127,9 +126,11 @@ func (s *service) syncRecord(f follower, r *core.Record, deleted bool) error {
 	}
 	text := ""
 	if keep {
-		text = renderRecord(r, f.sp.Fields)
+		if text, err = renderRecord(r, f.sp.Fields); err != nil {
+			return err
+		}
 	}
-	if strings.TrimSpace(text) == "" {
+	if text == "" {
 		if doc, err := s.findDocument(src.Id, recordName(r)); err == nil {
 			return s.removeDoc(b.Id, doc)
 		}
@@ -154,7 +155,11 @@ func (s *service) syncCollection(b, src *core.Record) error {
 			return err
 		}
 		for _, r := range recs {
-			if text := renderRecord(r, sp.Fields); strings.TrimSpace(text) != "" {
+			text, err := renderRecord(r, sp.Fields)
+			if err != nil {
+				return err
+			}
+			if text != "" {
 				docs = append(docs, docIn{name: recordName(r), text: text, kind: KindMarkdown, record: recordName(r)})
 			}
 		}
@@ -165,30 +170,14 @@ func (s *service) syncCollection(b, src *core.Record) error {
 	return s.syncDocs(b, src, docs, false)
 }
 
-var tagRe = regexp.MustCompile(`(?s)<[^>]*>`)
-var blockTagRe = regexp.MustCompile(`(?i)</?(p|div|h[1-6]|li|ul|ol|br|tr|blockquote|pre)[^>]*>`)
-
 // renderRecord is a record as Markdown: the first field as its title, the others below it (editor fields' HTML as
 // text).
-func renderRecord(r *core.Record, fields []string) string {
-	var parts []string
+func renderRecord(r *core.Record, fields []string) (string, error) {
+	values := make([]fieldValue, len(fields))
 	for i, name := range fields {
-		f := r.Collection().Fields.GetByName(name)
-		if f == nil {
-			continue
+		if f := r.Collection().Fields.GetByName(name); f != nil {
+			values[i] = fieldValue{Text: validText(r.GetString(name)), HTML: f.Type() == core.FieldTypeEditor}
 		}
-		v := strings.TrimSpace(r.GetString(name))
-		if f.Type() == core.FieldTypeEditor {
-			v = blockTagRe.ReplaceAllString(v, "\n\n")
-			v = strings.TrimSpace(html.UnescapeString(tagRe.ReplaceAllString(v, "")))
-		}
-		if v == "" {
-			continue
-		}
-		if i == 0 {
-			v = "# " + strings.ReplaceAll(v, "\n", " ")
-		}
-		parts = append(parts, v)
 	}
-	return strings.Join(parts, "\n\n")
+	return recordText(context.Background(), values)
 }

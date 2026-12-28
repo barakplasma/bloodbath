@@ -1,0 +1,50 @@
+/// What counts and what it adds up to. ../billing/store_tests.blood proves what billing does with it.
+namespace billing_money.tests
+
+const NEVER: i64 = 0
+
+test "what counts" {
+    let now: i64 = 100
+    for status in ["trialing", "active", "past_due", "cancelling"] {
+        assert billing_money.is_active("subscription", status, NEVER, now)
+        assert billing_money.is_active("subscription", status, now + 1, now)
+    }
+    // only a cancelled one stops by the clock: an active one's end is the processor's to say
+    assert !billing_money.is_active("subscription", "cancelling", now, now)
+    assert billing_money.is_active("subscription", "active", now, now)
+    for status in ["ended", "paid", "", "unpaid"] { assert !billing_money.is_active("subscription", status, NEVER, now) }
+    for status in ["paid", "partially_refunded"] { assert billing_money.is_active("order", status, NEVER, now) }
+    for status in ["refunded", "active", ""] { assert !billing_money.is_active("order", status, NEVER, now) }
+    assert billing_money.is_active("manual", "active", NEVER, now)
+    assert billing_money.is_active("manual", "active", now + 1, now)
+    assert !billing_money.is_active("manual", "active", now, now)
+    assert !billing_money.is_active("manual", "ended", NEVER, now)
+    assert !billing_money.is_active("gift", "active", NEVER, now)
+}
+
+test "a tally multiplies by the quantity, and stops at the largest number" {
+    let it = billing_money.Item {
+        id: "i", owner_collection: "", owner: "", processor: "", kind: "subscription", external_id: "", customer: "", email: "",
+        sku: "pro", price: "", quantity: 2, status: "active", renews_at: 0, ends_at: 0, note: "", updated: 1,
+    }
+    assert seats([it.clone()]) == 2
+    it.quantity = 0
+    assert seats([it.clone()]) == 1
+    it.sku = "gone"
+    assert seats([it.clone()]) == 0
+    it.sku = "team"
+    it.quantity = std.i64.MAX
+    assert seats([it.clone()]) == std.i64.MAX
+    assert seats([it.clone(), it.clone()]) == std.i64.MAX
+}
+
+priv fn seats(items: Vec<billing_money.Item>) -> i64 {
+    let skus: Vec<billing_money.Sku> = []
+    let sold: [(str, i64); 2] = [("pro", 1), ("team", 5)]
+    for (key, n) in sold {
+        let grants = Map.new<str, i64>()
+        grants.insert("seats", n)
+        skus.push(billing_money.Sku { key: key.clone(), grants })
+    }
+    billing_money.tally(items, skus, 1, "").totals.lookup("seats") ?? 0
+}

@@ -1,0 +1,307 @@
+/// Model of the embedding model changing while documents are embedded, added and searched (model.go, worker.go,
+/// documents.go, rank.go), one step per database statement or lock. The walk visits every order of the steps.
+///
+/// It is a model, written by hand from the Go code: a change to those steps there changes it here too. One document of
+/// one chunk and two embedding models stand for any number, since every step treats each document alike. Versions are
+/// kept as "bumped since it was read", which is all that comparing two of them tells, so they need no upper limit.
+namespace llm_search_switch.tests
+
+const NONE: u8 = 0
+const PICKED: u8 = 1 // what choosing automatically gives
+
+// document states
+const QUEUED: u8 = 0
+const READY: u8 = 1
+const FAILED: u8 = 2
+
+// who holds service.work
+const FREE: u8 = 0
+const SETTER: u8 = 1
+const ADDER: u8 = 2
+
+@derive(Eq, Hash, Copy)
+priv struct App {
+    model: u8       // the app's model, as stored
+    vector: u8      // the model the chunk's vector is from
+    status: u8
+    failed_by: u8   // the model whose failure the document shows
+    lock: u8
+    overwrote: bool // choosing automatically replaced a model that was set
+    counted: bool   // service.versions has the bucket
+
+    setter: u8      // 0 idle, 1 between its two writes
+    set_to: u8
+
+    adder: u8       // 0 idle, 1 has read the model, 2 has committed
+    add_model: u8
+
+    worker: u8      // 0 idle, 1 picking, 2 request out, 3 answered, 4 refused, 5 to bump, 6 to mark done
+    work_model: u8
+    same: bool      // the chunk it sent is still the document's
+
+    reader: u8      // 0 idle, 1 has the version, 2 has the rows
+    read_model: u8
+    read_valid: bool // not bumped since it read the version
+    read_fresh: bool // no change to the chunks since it read the rows
+
+    cached: u8      // the cache's model, or NONE
+    cache_valid: bool
+    cache_fresh: bool
+}
+
+@derive(Eq, Hash, Copy)
+priv enum Act {
+    Set { to: u8 }, SetSecond, SetFails,
+    Add, AddCommit { reuse: bool }, AddBump,
+    Pick, PickSave, Send, Answer, Refuse, Write, Fail, Bump, Done,
+    Read, Load, Store,
+}
+
+/// The rules the Go code follows. A mutant turns one off.
+@derive(Copy)
+priv struct Rules {
+    set_locks: bool = true      // SetModel holds service.work
+    queue_first: bool = true    // and queues the documents before it stores the model
+    add_locks: bool = true      // addDoc reads the model under service.work
+    pick_checks: bool = true    // currentModel reads the model again before it stores its choice
+    done_reads: bool = true     // markDone uses the model as it is now
+    fail_checks: bool = true    // fail leaves the document alone when the model changed
+    version_first: bool = true  // vectors reads the version before the rows
+    bump_after: bool = true     // the worker bumps after its commit
+    checks_model: bool = true   // vectors compares the cache's model
+}
+
+priv fn commit(mut s: App) {
+    s.read_fresh = false
+    s.cache_fresh = false
+}
+
+priv fn bump(mut s: App) {
+    s.counted = true
+    s.read_valid = false
+    s.cache_valid = false
+}
+
+priv fn store_model(mut s: App, to: u8) {
+    s.model = to
+}
+
+priv fn queue_docs(mut s: App) {
+    s.status = QUEUED
+    s.failed_by = NONE
+}
+
+impl verify.Model<App, Act> for Rules {
+    fn init(_r: Self, mut out: Vec<App>) {
+        out.push(App {
+            model: NONE, vector: NONE, status: QUEUED, failed_by: NONE, lock: FREE, overwrote: false, counted: false,
+            setter: 0, set_to: NONE, adder: 0, add_model: NONE, worker: 0, work_model: NONE, same: true,
+            reader: 0, read_model: NONE, read_valid: true, read_fresh: true,
+            cached: NONE, cache_valid: true, cache_fresh: true,
+        })
+    }
+
+    fn actions(_r: Self, _s: App, mut out: Vec<Act>) {
+        out.push(Act.Set { to: 1 })
+        out.push(Act.Set { to: 2 })
+        out.push(Act.SetSecond)
+        out.push(Act.SetFails)
+        out.push(Act.Add)
+        out.push(Act.AddCommit { reuse: true })
+        out.push(Act.AddCommit { reuse: false })
+        out.push(Act.AddBump)
+        out.push(Act.Pick)
+        out.push(Act.PickSave)
+        out.push(Act.Send)
+        out.push(Act.Answer)
+        out.push(Act.Refuse)
+        out.push(Act.Write)
+        out.push(Act.Fail)
+        out.push(Act.Bump)
+        out.push(Act.Done)
+        out.push(Act.Read)
+        out.push(Act.Load)
+        out.push(Act.Store)
+    }
+
+    fn step(r: Self, before: App, a: Act) -> Option<App> {
+        let s = before
+        let free = s.lock == FREE
+        match a {
+            // SetModel
+            Act.Set { to } => {
+                if s.setter != 0 || s.model == to || (r.set_locks && !free) { return .None }
+                if r.set_locks { s.lock = SETTER }
+                s.setter = 1
+                s.set_to = to
+                if r.queue_first { queue_docs(mut s) } else { store_model(mut s, to) }
+            }
+            Act.SetSecond => {
+                if s.setter != 1 { return .None }
+                if r.queue_first { store_model(mut s, s.set_to) } else { queue_docs(mut s) }
+                // bumpAll: only the buckets it has counted, and it drops the caches
+                if s.counted { s.read_valid = false }
+                s.cached = NONE
+                s.setter = 0
+                s.set_to = NONE
+                if r.set_locks { s.lock = FREE }
+            }
+            Act.SetFails => {
+                if s.setter != 1 { return .None }
+                s.setter = 0
+                s.set_to = NONE
+                if r.set_locks { s.lock = FREE }
+            }
+
+            // addDoc, replacing the document
+            Act.Add => {
+                if s.adder != 0 || (r.add_locks && !free) { return .None }
+                if r.add_locks { s.lock = ADDER }
+                s.adder = 1
+                s.add_model = s.model
+            }
+            Act.AddCommit { reuse } => {
+                if s.adder != 1 || (!r.add_locks && !free) || (reuse && s.add_model == NONE) { return .None }
+                s.lock = ADDER
+                s.adder = 2
+                s.vector = if reuse { s.add_model } else { NONE }
+                s.status = if reuse { READY } else { QUEUED }
+                s.failed_by = NONE
+                s.add_model = NONE
+                s.same = false
+                commit(mut s)
+            }
+            Act.AddBump => {
+                if s.adder != 2 { return .None }
+                bump(mut s)
+                s.adder = 0
+                s.lock = FREE
+            }
+
+            // the worker: currentModel, then embedNext
+            Act.Pick => {
+                if s.worker != 0 || s.model != NONE { return .None }
+                s.worker = 1
+            }
+            Act.PickSave => {
+                if s.worker != 1 || (r.pick_checks && !free) { return .None }
+                s.worker = 0
+                if !r.pick_checks || s.model == NONE {
+                    if s.model != NONE && s.model != PICKED { s.overwrote = true }
+                    store_model(mut s, PICKED)
+                }
+            }
+            Act.Send => {
+                if s.worker != 0 || s.model == NONE || s.status != QUEUED { return .None }
+                s.work_model = s.model
+                s.same = true
+                s.worker = if s.vector == s.model { 6 } else { 2 }
+            }
+            Act.Answer => {
+                if s.worker != 2 { return .None }
+                if !r.bump_after { bump(mut s) }
+                s.worker = 3
+            }
+            Act.Refuse => {
+                if s.worker != 2 { return .None }
+                s.worker = 4
+            }
+            Act.Write => {
+                if s.worker != 3 || !free { return .None }
+                if s.same {
+                    s.vector = s.work_model
+                    commit(mut s)
+                }
+                s.worker = if r.bump_after { 5 } else { 6 }
+            }
+            Act.Fail => {
+                if s.worker != 4 || !free { return .None }
+                if s.same && s.status == QUEUED && (!r.fail_checks || s.model == s.work_model) {
+                    s.status = FAILED
+                    s.failed_by = s.work_model
+                }
+                s.worker = 5
+            }
+            Act.Bump => {
+                if s.worker != 5 { return .None }
+                bump(mut s)
+                s.worker = 6
+            }
+            Act.Done => {
+                if s.worker != 6 || !free { return .None }
+                let m = if r.done_reads { s.model } else { s.work_model }
+                if s.status == QUEUED && s.vector == m { s.status = READY }
+                s.worker = 0
+                s.work_model = NONE
+                s.same = true
+            }
+
+            // vectors, in a search
+            Act.Read => {
+                if s.reader != 0 || s.model == NONE { return .None }
+                s.reader = 1
+                s.read_model = s.model
+                s.read_valid = true
+            }
+            Act.Load => {
+                if s.reader != 1 { return .None }
+                s.reader = 2
+                s.read_fresh = true
+            }
+            Act.Store => {
+                if s.reader != 2 { return .None }
+                s.cached = s.read_model
+                s.cache_valid = s.read_valid || !r.version_first
+                s.cache_fresh = s.read_fresh
+                s.reader = 0
+                s.read_model = NONE
+                s.read_valid = true
+                s.read_fresh = true
+            }
+        }
+        .Some(s)
+    }
+
+    fn check(r: Self, s: App, mut broken: Vec<verify.FailureId>) {
+        let bumping = s.adder == 2 || s.worker == 5
+        let usable = s.cached != NONE && s.cache_valid && (s.cached == s.model || !r.checks_model)
+        if usable && !bumping && !(s.cache_fresh && s.cached == s.model) {
+            broken.push(verify.FailureId.invariant("cache", .Custom("a search uses old vectors")))
+        }
+        if s.setter == 0 {
+            // the worker only looks at queued documents, so either of these would last until someone adds it again
+            if s.status == READY && s.vector != s.model {
+                broken.push(verify.FailureId.invariant("ready", .Custom("a ready document has no vector from the model")))
+            }
+            if s.status == FAILED && s.failed_by != s.model {
+                broken.push(verify.FailureId.invariant("failed", .Custom("another model's failure stopped the document")))
+            }
+        }
+        if s.overwrote {
+            broken.push(verify.FailureId.invariant("pick", .Custom("an automatic choice replaced the model that was set")))
+        }
+    }
+}
+
+priv fn walk(r: Rules) -> verify.Proof<Act> {
+    verify.spec<Rules, App, Act>(r).try_explore(.{ name: "switch" }).verdict
+}
+
+test "changing the model never leaves a document behind or a search on old vectors" {
+    let found = verify.spec<Rules, App, Act>(Rules {}).try_explore(.{ name: "switch" })
+    found.verdict.assert_proved()
+}
+
+test "each rule is needed" {
+    verify.assert_all_break([
+        verify.breaks("SetModel without the lock", walk(Rules { set_locks: false }), op: .Some("ready")),
+        verify.breaks("the model stored first", walk(Rules { queue_first: false }), op: .Some("ready")),
+        verify.breaks("addDoc reads the model early", walk(Rules { add_locks: false }), op: .Some("ready")),
+        verify.breaks("markDone with the model asked", walk(Rules { done_reads: false }), op: .Some("ready")),
+        verify.breaks("fail whatever the model", walk(Rules { fail_checks: false }), op: .Some("failed")),
+        verify.breaks("picking without a second look", walk(Rules { pick_checks: false }), op: .Some("pick")),
+        verify.breaks("the version read last", walk(Rules { version_first: false }), op: .Some("cache")),
+        verify.breaks("bump before the commit", walk(Rules { bump_after: false }), op: .Some("cache")),
+        verify.breaks("cache of any model", walk(Rules { checks_model: false }), op: .Some("cache")),
+    ])
+}

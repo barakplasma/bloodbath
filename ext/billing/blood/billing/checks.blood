@@ -1,0 +1,159 @@
+/// What's active, what differs, and which checkouts, changes and refunds are allowed. These call nothing.
+namespace billing
+
+@derive(std.Json)
+pub struct At { pub items: Vec<billing_money.Item>, pub now: i64 }
+
+/// Which of the items count now.
+@export("go_active") pub fn go_active() needs { p1.Imports } {
+    p1.serve<At, Vec<bool>> { a =>
+        let out: Vec<bool> = []
+        for it in a.items { out.push(billing_money.is_active(it.kind, it.status, it.ends_at, a.now)) }
+        .Ok(out)
+    }
+}
+
+@derive(std.Json)
+pub struct HoldingAt { pub holding: Holding, pub now: i64 }
+
+@export("go_tally") pub fn go_tally() needs { p1.Imports } {
+    p1.serve<HoldingAt, billing_money.Tally> { h => .Ok(billing_money.tally(h.holding.items, h.holding.skus, h.now, "")) }
+}
+
+@derive(std.Json)
+pub struct Compared { pub item: billing_money.Item, pub purchase: billing_money.Purchase, pub sku: str }
+
+@derive(std.Json)
+pub struct Difference { pub differs: bool, pub before: str, pub after: str }
+
+@export("go_compare") pub fn go_compare() needs { p1.Imports } { p1.serve<Compared, Difference> { c => .Ok(compare(c)) } }
+
+/// Whether storing the purchase would change its item, and how: the status and quantity, then what else differs.
+pub fn compare(c: Compared) -> Difference {
+    let old = c.item
+    let new = billing_money.merge(old, c.purchase, c.sku)
+    let before = "${old.status} ×${old.quantity}"
+    let after = "${new.status} ×${new.quantity}"
+    if old.sku != new.sku || old.price != new.price {
+        before.push(", ${old.sku} at ${old.price}")
+        after.push(", ${new.sku} at ${new.price}")
+    }
+    when("ends", old.ends_at, new.ends_at, mut before, mut after)
+    when("renews", old.renews_at, new.renews_at, mut before, mut after)
+    if old.customer != new.customer {
+        before.push(", customer ${old.customer}")
+        after.push(", customer ${new.customer}")
+    }
+    if old.email != new.email {
+        before.push(", ${old.email}")
+        after.push(", ${new.email}")
+    }
+    Difference { differs: billing_money.differs(old, new), before, after }
+}
+
+priv fn when(what: str, old: i64, new: i64, mut before: str, mut after: str) {
+    if old == new { return }
+    before.push(", ${what} ${date(old)}")
+    after.push(", ${what} ${date(new)}")
+}
+
+priv fn date(ms: i64) -> str {
+    if ms == 0 { return "never" }
+    std.time.format_rfc3339(std.time.Timestamp { ns: std.i64.saturating_mul(ms, 1000000) })
+}
+
+@derive(std.Json)
+pub struct Asked {
+    pub signed_in: bool,
+    pub pay_first: bool,
+    pub processor: bool,
+    /// The SKU: whether there is one, and whether it's on sale.
+    pub sku: bool,
+    pub on_sale: bool,
+    pub allow_off_sale: bool,
+    pub quantity: i64,
+    /// Where to go after paying and after giving up: the first of each that isn't "".
+    pub success: Vec<str>,
+    pub cancel: Vec<str>,
+}
+
+@derive(std.Json)
+pub struct Terms { pub quantity: i64, pub success: str, pub cancel: str }
+
+@export("go_checkout_terms") pub fn go_checkout_terms() needs { p1.Imports } {
+    p1.serve<Asked, Terms> { a => try checkout_terms(a) }
+}
+
+pub fn checkout_terms(a: Asked) -> Terms fails { p1.Error } {
+    if !a.signed_in && !a.pay_first { fail p1.Error { code: "sign_in", message: "sign in to buy", status: 401 } }
+    if !a.processor {
+        fail p1.Error { code: "no_processor", message: "no payment processor takes checkouts on this app", status: 503 }
+    }
+    if !a.sku || !a.on_sale && !a.allow_off_sale { fail unknown_sku() }
+    Terms { quantity: billing_money.count(a.quantity), success: first(a.success), cancel: first(a.cancel) }
+}
+
+priv fn first(given: Vec<str>) -> str {
+    for s in given {
+        if s != "" { return s.clone() }
+    }
+    ""
+}
+
+@derive(std.Json)
+pub struct ItemChange {
+    pub kind: str,
+    /// None for a change that sets no quantity.
+    pub quantity: Option<i64>,
+    /// The new plan's SKU: whether it can be subscribed to. None for a change that keeps the plan.
+    pub plan: Option<bool>,
+    pub proration: str,
+    /// Billing's setting.
+    pub default_proration: str,
+}
+
+/// Whether an owner's change to an item is allowed, and how the difference is billed.
+@export("go_allow") pub fn go_allow() needs { p1.Imports } { p1.serve<ItemChange, str> { c => try allow(c) } }
+
+pub fn allow(c: ItemChange) -> str fails { p1.Error } {
+    if c.kind != "subscription" { fail bad("that item isn't a subscription") }
+    if c.quantity is .Some(n) {
+        if n < 1 { fail bad("quantity must be at least 1") }
+    }
+    if c.plan is .Some(ok) {
+        if !ok { fail unknown_sku() }
+    }
+    let how = if c.proration == "" { c.default_proration.clone() } else { c.proration.clone() }
+    // a processor takes a word it doesn't know as "charge now"
+    if how != "now" && how != "next_period" && how != "none" { fail bad("proration must be now, next_period or none") }
+    how
+}
+
+@derive(std.Json)
+pub struct Refunded { pub kind: str, pub processor: bool, pub amount: i64 }
+
+/// Whether the refund is for part of the price.
+@export("go_refund") pub fn go_refund() needs { p1.Imports } { p1.serve<Refunded, bool> { r => try refund(r) } }
+
+pub fn refund(r: Refunded) -> bool fails { p1.Error } {
+    if !r.processor || r.kind == "manual" { fail bad("that item has no processor to refund through") }
+    if r.amount < 0 { fail bad("the amount can't be negative; 0 refunds in full") }
+    r.amount > 0
+}
+
+@derive(std.Json)
+pub struct Priced { pub sku_recurring: bool, pub price_recurring: bool, pub price_active: bool }
+
+/// What's wrong with a SKU's price at its processor; "" for nothing.
+@export("go_price_problem") pub fn go_price_problem() needs { p1.Imports } {
+    p1.serve<Priced, str> { p => .Ok(price_problem(p)) }
+}
+
+pub fn price_problem(p: Priced) -> str {
+    if p.sku_recurring != p.price_recurring {
+        return "the SKU is ${word(p.sku_recurring)} but this price is ${word(p.price_recurring)}"
+    }
+    if p.price_active { "" } else { "the price isn't active at the processor" }
+}
+
+priv fn word(recurring: bool) -> str { if recurring { "recurring" } else { "one-time" } }

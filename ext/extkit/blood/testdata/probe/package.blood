@@ -1,0 +1,5 @@
+Package {
+    name: "probe",
+    deps: [Dep { name: "p1", source: .Path { path: "../../guest" }, allow_ffi: true }],
+    ffi: Ffi { symbols: ["go_*"] },
+}

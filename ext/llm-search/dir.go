@@ -1,12 +1,12 @@
 package llmsearch
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -14,10 +14,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
-
-// DirEvery is how often a server folder is read again (on the five-minute refresh tick). An unchanged folder (the
-// same files, sizes and modification times) costs a walk of it and nothing more.
-const DirEvery = 5 * time.Minute
 
 // MaxDirFiles is the most files a server folder source reads.
 const MaxDirFiles = 5000
@@ -37,16 +33,11 @@ func (s *service) appRoot() (string, error) {
 // appFolder checks a server folder's path: relative to the app's folder, inside it after symlinks, not pb_data, and
 // a folder. It returns the path cleaned (slashes, no leading ./) and in full.
 func (s *service) appFolder(p string) (rel, full string, err error) {
-	p = strings.TrimSpace(strings.ReplaceAll(p, `\`, "/"))
-	if p == "" {
-		return "", "", badRequest("give the folder's path, relative to the app's folder (\"pb_pages/docs\")")
-	}
-	if path.IsAbs(p) || filepath.IsAbs(p) {
+	if filepath.IsAbs(p) { // C:\ on Windows; Blood knows the ones that start with /
 		return "", "", badRequest("the folder's path is relative to the app's folder, not absolute")
 	}
-	rel = path.Clean(p)
-	if rel == ".." || strings.HasPrefix(rel, "../") {
-		return "", "", badRequest("the folder must be inside the app's folder")
+	if rel, err = cleanPath(context.Background(), p); err != nil {
+		return "", "", err
 	}
 	root, err := s.appRoot()
 	if err != nil {
@@ -75,23 +66,6 @@ func inside(dir, p string) bool {
 	return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator)) && !filepath.IsAbs(r)
 }
 
-// included reports whether a file is kept by a folder's include patterns (none keeps everything).
-func included(p string, include []string) bool {
-	if len(include) == 0 {
-		return true
-	}
-	for _, pat := range include {
-		pat = strings.Trim(pat, "/")
-		if ok, _ := path.Match(pat, p); ok {
-			return true
-		}
-		if ok, _ := path.Match(pat, path.Base(p)); ok {
-			return true
-		}
-	}
-	return false
-}
-
 // readDir reads a server folder source: every text file it keeps becomes a document named by its path in the folder.
 // The folder's listing (paths, sizes, modification times) is its state, so an unchanged folder reads nothing.
 func (s *service) readDir(b, src *core.Record, force bool) (string, error) {
@@ -111,6 +85,36 @@ func (s *service) readDir(b, src *core.Record, force bool) (string, error) {
 		mod       time.Time
 	}
 	var files []file
+	var found []string // paths in the folder, not looked at yet
+	look := func() error {
+		names := make([]string, len(found))
+		for i, rel := range found {
+			names[i] = validText(rel)
+		}
+		keep, err := keepNames(context.Background(), listing{Names: names, Include: sp.Include, Exclude: sp.Exclude})
+		if err != nil {
+			return err
+		}
+		for i, rel := range found {
+			if !keep[i] {
+				continue
+			}
+			real, err := filepath.EvalSymlinks(filepath.Join(full, filepath.FromSlash(rel)))
+			if err != nil || !inside(root, real) || (data != "" && inside(data, real)) {
+				continue // a link out of the app's folder, or into pb_data
+			}
+			info, err := os.Stat(real)
+			if err != nil || !info.Mode().IsRegular() || info.Size() > MaxFileBytes {
+				continue
+			}
+			if len(files) >= MaxDirFiles {
+				return fmt.Errorf("over %d files: narrow it with include or exclude", MaxDirFiles)
+			}
+			files = append(files, file{rel: rel, full: real, size: info.Size(), mod: info.ModTime()})
+		}
+		found = found[:0]
+		return nil
+	}
 	err = filepath.WalkDir(full, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil // unreadable: left out
@@ -121,28 +125,23 @@ func (s *service) readDir(b, src *core.Record, force bool) (string, error) {
 		rel, _ := filepath.Rel(full, p)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if data != "" && p == data || strings.HasPrefix(d.Name(), ".") || skipDirs[d.Name()] || d.Name() == "pb_data" {
+			if data != "" && p == data || d.Name() == "pb_data" {
 				return filepath.SkipDir
 			}
-			return nil
+			keep, err := keepNames(context.Background(), listing{Names: []string{validText(rel) + "/"}, Exclude: sp.Exclude})
+			if err == nil && !keep[0] {
+				return filepath.SkipDir
+			}
+			return err
 		}
-		if skipPath(rel, sp.Exclude) || !included(rel, sp.Include) {
-			return nil
+		if found = append(found, rel); len(found) == 1000 {
+			return look()
 		}
-		real, err := filepath.EvalSymlinks(p)
-		if err != nil || !inside(root, real) || (data != "" && inside(data, real)) {
-			return nil // a link out of the app's folder, or into pb_data
-		}
-		info, err := os.Stat(real)
-		if err != nil || !info.Mode().IsRegular() || info.Size() > MaxFileBytes {
-			return nil
-		}
-		if len(files) >= MaxDirFiles {
-			return fmt.Errorf("over %d files: narrow it with include or exclude", MaxDirFiles)
-		}
-		files = append(files, file{rel: rel, full: real, size: info.Size(), mod: info.ModTime()})
 		return nil
 	})
+	if err == nil {
+		err = look()
+	}
 	if err != nil {
 		return "", err
 	}

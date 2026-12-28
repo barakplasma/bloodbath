@@ -10,6 +10,9 @@ Words: everything in `ext/` is an **extension**, never a "plugin". **Standard ex
 `ext/standard`, which every `pocketone` binary ships; the rest of `ext/` are **community extensions**. "Plugin" means only upstream's
 `plugins/` (jsvm, migratecmd, ghupdate) and Pages' own plugin system in `ext/pages` (`+config.js` `plugins`).
 
+**Correctness comes before everything else, performance included.** But there is such a thing as enough correctness:
+stop when more of it is no longer worth its cost.
+
 ## Core changes
 
 Procedures: [.github/core-audit/README.md](.github/core-audit/README.md) and

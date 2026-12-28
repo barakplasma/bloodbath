@@ -1,0 +1,285 @@
+/// Which files of a folder, zip or repository are read, and what a document's name says about it.
+namespace llm_search
+
+/// Generated or downloaded: left out of every folder, zip and repository.
+priv const SKIP_DIRS: [str; 3] = ["node_modules", "vendor", "__pycache__"]
+priv const SKIP_FILES: [str; 10] = [
+    "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "go.sum", "Cargo.lock", "composer.lock",
+    "Gemfile.lock", "poetry.lock", "uv.lock",
+]
+
+priv const CODE: [str; 38] = [
+    ".go", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".py", ".rb", ".rs", ".java", ".kt", ".swift", ".c", ".h", ".cc",
+    ".cpp", ".hpp", ".cs", ".php", ".sh", ".bash", ".zsh", ".sql", ".lua", ".dart", ".scala", ".svelte", ".vue", ".css",
+    ".scss", ".html", ".ejs", ".ets", ".yaml", ".yml", ".toml", ".json",
+]
+
+@derive(std.Json)
+pub struct Listing {
+    /// Paths in the source. One that ends in "/" is a folder: false means nothing in it is read.
+    pub names: Vec<str>,
+    pub include: Vec<str>,
+    pub exclude: Vec<str>,
+}
+
+@export("go_keep") pub fn go_keep() needs { p1.Imports } { p1.serve<Listing, Vec<bool>> { l => .Ok(keep(l)) } }
+
+pub fn keep(l: Listing) -> Vec<bool> {
+    let out: Vec<bool> = []
+    for n in l.names { out.push(!skipped(n, l.exclude) && (n.ends_with("/") || included(n, l.include))) }
+    out
+}
+
+/// In a dot folder (.git, .github) or one of SKIP_DIRS, a dotfile or lockfile, or matching one of `exclude` (against the
+/// whole path, the file name or any folder).
+priv fn skipped(name: str, exclude: Vec<str>) -> bool {
+    let p = name.replace("\\", "/")
+    if p.starts_with("/") { p = p[1..p.len()].clone() }
+    let folder = p.ends_with("/")
+    if folder { p = p[0..p.len() - 1].clone() }
+    if p == "" { return true }
+    let parts = p.split("/")
+    for i in 0..parts.len() {
+        if parts[i].starts_with(".") { return true }
+        if (folder || i + 1 < parts.len()) && one_of(SKIP_DIRS, parts[i]) { return true }
+    }
+    if !folder && one_of(SKIP_FILES, parts[parts.len() - 1]) { return true }
+    for whole in exclude {
+        let pat = trim_slashes(whole)
+        if pat == "" { continue }
+        if matches(pat, p) || p.starts_with("${pat}/") { return true }
+        for part in parts {
+            if matches(pat, part) { return true }
+        }
+    }
+    false
+}
+
+/// Whether one of the include patterns keeps a file; none keeps everything.
+priv fn included(p: str, include: Vec<str>) -> bool {
+    if include.is_empty() { return true }
+    for whole in include {
+        let pat = trim_slashes(whole)
+        if matches(pat, p) || matches(pat, base(p)) { return true }
+    }
+    false
+}
+
+priv fn trim_slashes(s: str) -> str { std.text.trim_bytes(s, { c => c == '/' }) }
+
+/// Go's `path.Match`: `*` and `?` stop at "/", `[a-z]`, `[^a]`, `\` escapes. A pattern with a mistake matches nothing.
+pub fn matches(pat: str, name: str) -> bool { well_formed(pat) && match_at(pat, 0, name, 0) }
+
+priv fn match_at(pat: str, from: u64, name: str, at: u64) -> bool {
+    let p = from
+    let n = at
+    // where to go back to: the last star, and how much of the name it takes
+    let star: Option<u64> = .None
+    let taken: u64 = 0
+    loop {
+        if p == pat.len() && n == name.len() { return true }
+        let next: Option<(u64, u64)> = if p < pat.len() && pat.byte(p) == '*' {
+            star = .Some(p)
+            taken = n
+            .Some((p + 1, n))
+        } else if p < pat.len() && n < name.len() {
+            one(pat, p, name, n)
+        } else {
+            .None
+        }
+        match next {
+            .Some((np, nn)) => {
+                p = np
+                n = nn
+            }
+            .None => {
+                let .Some(back) = star else { return false }
+                if taken >= name.len() || name.byte(taken) == '/' { return false }
+                taken += std.text.decode_char(name, taken).len
+                p = back + 1
+                n = taken
+            }
+        }
+    }
+}
+
+/// Matches one character with the pattern's next part: where both go on.
+priv fn one(pat: str, p: u64, name: str, n: u64) -> Option<(u64, u64)> {
+    let c = std.text.decode_char(name, n)
+    let after = n + c.len
+    match pat.byte(p) {
+        '?' => if c.c == '/' { .None } else { .Some((p + 1, after)) },
+        '[' => {
+            let (yes, end) = in_class(pat, p, c.c)
+            if yes { .Some((end, after)) } else { .None }
+        }
+        _ => {
+            let (want, end) = literal(pat, p)
+            if want == c.c { .Some((end, after)) } else { .None }
+        }
+    }
+}
+
+/// The character at p, or the one after a `\`, and where the pattern goes on.
+priv fn literal(pat: str, p: u64) -> (std.text.Char, u64) {
+    let at = if pat.byte(p) == '\\' { p + 1 } else { p }
+    let c = std.text.decode_char(pat, at)
+    (c.c, at + c.len)
+}
+
+/// Whether the class that opens at p has the character, and where the class ends.
+priv fn in_class(pat: str, p: u64, c: std.text.Char) -> (bool, u64) {
+    let at = p + 1
+    let not = pat.byte(at) == '^'
+    if not { at += 1 }
+    let found = false
+    let first = true
+    while first || pat.byte(at) != ']' {
+        first = false
+        let (lo, after) = literal(pat, at)
+        let hi = lo
+        at = after
+        if pat.byte(at) == '-' {
+            let (end, then) = literal(pat, at + 1)
+            hi = end
+            at = then
+        }
+        if lo <= c && c <= hi { found = true }
+    }
+    (found != not, at + 1)
+}
+
+/// Every class closes and holds something, and every `\` has a character after it.
+priv fn well_formed(pat: str) -> bool {
+    let p: u64 = 0
+    while p < pat.len() {
+        if pat.byte(p) == '[' {
+            p += 1
+            if p < pat.len() && pat.byte(p) == '^' { p += 1 }
+            let first = true
+            while first || p >= pat.len() || pat.byte(p) != ']' {
+                first = false
+                let .Some(end) = class_end(pat, p) else { return false }
+                p = end
+                if p < pat.len() && pat.byte(p) == '-' {
+                    let .Some(end) = class_end(pat, p + 1) else { return false }
+                    p = end
+                }
+            }
+            p += 1
+        } else {
+            if pat.byte(p) == '\\' { p += 1 }
+            if p >= pat.len() { return false }
+            p += std.text.decode_char(pat, p).len
+        }
+    }
+    true
+}
+
+/// Where one end of a class's range ends. None where it can't be one, or nothing follows it.
+priv fn class_end(pat: str, p: u64) -> Option<u64> {
+    if p >= pat.len() || pat.byte(p) == '-' || pat.byte(p) == ']' { return .None }
+    let at = if pat.byte(p) == '\\' { p + 1 } else { p }
+    if at >= pat.len() { return .None }
+    let end = at + std.text.decode_char(pat, at).len
+    if end < pat.len() { .Some(end) } else { .None }
+}
+
+@export("go_unzip") pub fn go_unzip() needs { p1.Imports } { p1.serve<Vec<str>, Vec<str>> { names => .Ok(unzip(names)) } }
+
+/// Each zip entry's name as a document, or "" to leave it out. A single top folder they all share, as a repository
+/// download has, is dropped.
+pub fn unzip(names: Vec<str>) -> Vec<str> {
+    // macOS adds __MACOSX/ (resource forks) beside the files; it isn't content, and it would hide the shared top folder
+    let files: Vec<str> = []
+    for n in names {
+        if !n.ends_with("/") && !n.starts_with("__MACOSX/") { files.push(n.clone()) }
+    }
+    let top = common_top(files)
+    let out: Vec<str> = []
+    for n in names {
+        let file = !n.ends_with("/") && !n.starts_with("__MACOSX/")
+        let p = if file { n[top.len()..n.len()].clone() } else { "" }
+        out.push(if skipped(p, []) { "" } else { p })
+    }
+    out
+}
+
+/// "dir/" when every path starts with the same top folder.
+priv fn common_top(paths: Vec<str>) -> str {
+    if paths.is_empty() { return "" }
+    let .Some(i) = find(paths[0], "/", 0) else { return "" }
+    let top = paths[0][0..i + 1]
+    for p in paths {
+        if !p.starts_with(top) { return "" }
+    }
+    top.clone()
+}
+
+priv fn base(p: str) -> str {
+    match try p.rfind("/") {
+        .Ok(i) => p[i + 1..p.len()].clone(),
+        .Err(_) => p.clone(),
+    }
+}
+
+/// The name's extension with its dot.
+priv fn ext(name: str) -> str {
+    let b = base(name)
+    match try b.rfind(".") {
+        .Ok(i) => b[i..b.len()].clone(),
+        .Err(_) => "",
+    }
+}
+
+/// How a document is split: "markdown", "code" or "text".
+pub fn kind_of(name: str) -> str {
+    let e = std.text.lower(ext(name))
+    if e == ".md" || e == ".mdx" || e == ".markdown" { return "markdown" }
+    if one_of(CODE, e) { "code" } else { "text" }
+}
+
+/// Where a file is published: the pattern's {path} with the file's path without its extension. An index file is its
+/// folder ("guides/index.md" is "guides", the folder's own "index.md" is ""). "" when there's no pattern.
+pub fn page_url(pattern: str, file: str) -> str {
+    if pattern == "" { return "" }
+    let p = file[0..file.len() - ext(file).len()].clone()
+    if p == "index" {
+        p = ""
+    } else if p.ends_with("/index") {
+        p = p[0..p.len() - 6].clone()
+    }
+    if p == "" && pattern.contains("/{path}") {
+        let u = pattern.replace("/{path}", "")
+        return if u == "" { "/" } else { u }
+    }
+    pattern.replace("{path}", p)
+}
+
+@derive(std.Json)
+pub struct Published { pub pattern: str, pub file: str }
+
+@export("go_page_url") pub fn go_page_url() needs { p1.Imports } {
+    p1.serve<Published, str> { p => .Ok(page_url(p.pattern, p.file)) }
+}
+
+@export("go_folder") pub fn go_folder() needs { p1.Imports } { p1.serve<str, str> { p => try folder(p) } }
+
+/// A server folder's path, relative to the app's folder and inside it, without "." and "..". Links are Go's to follow.
+pub fn folder(given: str) -> str fails { p1.Error } {
+    let p = trim(given.replace("\\", "/"))
+    if p == "" { fail bad("give the folder's path, relative to the app's folder (\"pb_pages/docs\")") }
+    if p.starts_with("/") { fail bad("the folder's path is relative to the app's folder, not absolute") }
+    let parts: Vec<str> = []
+    for part in p.split("/") {
+        if part == "" || part == "." { continue }
+        if part != ".." {
+            parts.push(part.clone())
+        } else if parts.is_empty() {
+            fail bad("the folder must be inside the app's folder")
+        } else {
+            parts.truncate(parts.len() - 1)
+        }
+    }
+    if parts.is_empty() { "." } else { std.text.join(parts, "/") }
+}

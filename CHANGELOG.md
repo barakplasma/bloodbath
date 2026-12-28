@@ -69,6 +69,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Added
 
+- **For extension authors:** part of an extension can be written in [Blood](https://github.com/anomalyco/blood), function by function, next to its Go code: see [Blood components](ext/extkit/blood/README.md). Builds stay pure Go.
 - [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions. To let your app's own users sign in to it at `/_/login`, turn on **Superdash** on their collection's Sign-in tab. `superdash: {enabled: false}` turns it off.
 - Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md). Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
 - The Desktop and Mail Trap extensions can be turned off: `desktop: {enabled: false}`, `mailtrap: {enabled: false}`.

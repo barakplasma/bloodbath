@@ -1,0 +1,109 @@
+/// What an item is worth, and what a purchase makes of it. Times are Unix milliseconds, 0 for none.
+namespace billing_money
+
+@derive(std.Json, Eq)
+pub struct Item {
+    pub id: str, // "" for one that isn't stored yet
+    pub owner_collection: str,
+    pub owner: str,
+    pub processor: str,
+    pub kind: str,
+    pub external_id: str,
+    pub customer: str,
+    pub email: str,
+    pub sku: str,
+    pub price: str,
+    pub quantity: i64,
+    pub status: str,
+    pub renews_at: i64,
+    pub ends_at: i64,
+    pub note: str,
+    pub updated: i64, // when it was stored; 0 for one that isn't yet
+}
+
+/// A subscription or order as its processor has it.
+@derive(std.Json)
+pub struct Purchase {
+    pub kind: str,
+    pub id: str,
+    pub customer: str,
+    pub email: str,
+    pub price: str,
+    pub quantity: i64,
+    pub status: str,
+    pub renews_at: i64,
+    pub ends_at: i64,
+    pub reference: str,
+    pub metadata: Map<str, str>,
+}
+
+@derive(std.Json)
+pub struct Sku {
+    pub key: str,
+    pub grants: Map<str, i64>, // what one of it gives
+}
+
+/// Whether an item counts toward entitlements at `now`.
+pub fn is_active(kind: str, status: str, ends_at: i64, now: i64) -> bool {
+    let running = ends_at == 0 || now < ends_at
+    match kind {
+        "subscription" => status == "trialing" || status == "active" || status == "past_due" || status == "cancelling" && running,
+        "order" => status == "paid" || status == "partially_refunded",
+        "manual" => status == "active" && running,
+        _ => false,
+    }
+}
+
+@derive(std.Json)
+pub struct Part { pub name: str, pub amount: i64, pub item: str }
+
+@derive(std.Json)
+pub struct Tally { pub totals: Map<str, i64>, pub sources: Vec<Part> }
+
+/// Sums what the active items grant at `now`. The item `reported` counts as it did when it was last stored, which is
+/// what its last event said: a subscription that ran out since then is still in the "before" of the event that ends it.
+pub fn tally(items: Vec<Item>, skus: Vec<Sku>, now: i64, reported: str) -> Tally {
+    let out = Tally { totals: Map.new<str, i64>(), sources: [] }
+    for it in items {
+        let at = if it.id != "" && it.id == reported { it.updated } else { now }
+        if !is_active(it.kind, it.status, it.ends_at, at) { continue }
+        for s in skus {
+            if s.key != it.sku { continue }
+            for name in s.grants.keys_view() {
+                let amount = std.i64.saturating_mul(s.grants.lookup(name) ?? 0, count(it.quantity))
+                out.totals.insert(name.clone(), std.i64.saturating_add(out.totals.lookup(name) ?? 0, amount))
+                out.sources.push(Part { name: name.clone(), amount, item: it.id.clone() })
+            }
+        }
+    }
+    out
+}
+
+/// A processor may leave the quantity out.
+pub fn count(quantity: i64) -> i64 { if quantity < 1 { 1 } else { quantity } }
+
+/// The item once it holds what the processor has. `sku` is what the price sells: "" (no SKU sells it any more) keeps
+/// the item's own.
+pub fn merge(old: Item, p: Purchase, sku: str) -> Item {
+    let it = old.clone()
+    if sku != "" { it.sku = sku.clone() }
+    it.price = p.price.clone()
+    it.customer = p.customer.clone()
+    if p.email != "" { it.email = p.email.clone() }
+    it.quantity = count(p.quantity)
+    it.status = p.status.clone()
+    it.renews_at = p.renews_at
+    it.ends_at = p.ends_at
+    it
+}
+
+/// Whether the two differ in anything a purchase decides.
+pub fn differs(a: Item, b: Item) -> bool {
+    a.status != b.status || a.quantity != b.quantity || a.sku != b.sku || a.price != b.price || a.ends_at != b.ends_at
+        || a.renews_at != b.renews_at || a.customer != b.customer || a.email != b.email
+}
+
+/// Whether what was read from the processor may be stored: not when the item changed since, as whoever changed it may
+/// have read a newer state. Then it's read again. Both are when the item was stored, before the read and now; 0 for no
+/// item.
+pub fn may_store(seen: i64, version: i64) -> bool { seen == version }

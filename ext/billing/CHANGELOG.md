@@ -11,6 +11,21 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md). They replace the Billing page in PocketBase's dashboard and do all it did.
 - Overview lists the steps to set up billing, then what needs attention. A SKU and its prices are added in one form, **Grant a SKU** takes an email, and Events has a search and an **Errors** view.
 
+### Changed
+
+- What billing decides (what counts, what a purchase makes of an item, which changes are allowed) is now written in [Blood](https://github.com/anomalyco/blood), and its money rules are proved for any number of changes, webhooks and daily compares, however they overlap.
+- **Compare with the processors every day** corrects an item whose plan, price, dates, customer or email differ. Before, it looked only at the status and quantity, so a plan change whose webhook was missed stayed wrong.
+- In Go, `Billing.ItemOf` also returns an error.
+
+### Fixed
+
+- Two webhooks for one subscription handled at the same moment, or a webhook and a change the customer makes, no longer leave the older state stored. Nor do a slow webhook and the daily compare, or two changes stored in the same millisecond.
+- `OnItemChanged` reports the loss when a cancelled subscription's paid period ends. Before, `EntitlementsBefore` had already dropped it by the time the processor's webhook came, so code that compares before and after never tore anything down. If yours does that, look for customers whose cancelled subscription ended and who still have what it paid for.
+- Entitlements before and after are read in the transaction that stores the item, so changes at the same moment aren't counted twice.
+- A pay-first buyer's `OnGuestPurchase` (the claim email) runs also when an `OnItemChanged` handler fails.
+- A refund of a negative amount is refused. Before, it refunded everything.
+- A `proration` other than `now`, `next_period` or `none` is refused. Before, the processor could charge the difference at once.
+
 ## 0.2.0 (2026-12-24)
 
 ### Upgrading

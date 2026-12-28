@@ -1,0 +1,40 @@
+/// What must hold for any document. ../../reference_test.go holds the chunks to a Markdown parser.
+namespace llm_search.chunk_tests
+
+/// A document and how to cut it.
+@derive(Show)
+priv struct Case { d: llm_search.Document, text: str }
+
+priv fn draw(mut t: std.Tape) -> Case {
+    let parts: Vec<str> = [
+        "\n", "\n\n", "\r\n", " ", "# ", "\n# ", "\n## ", "\n#### ", "```", "~~~", "---\n", "title: x\n", "[", "](", ")", "<", ">",
+        "`", "**", "__", "-", "word ", "é", "🩸", "a longer run of words ",
+    ]
+    let text = ""
+    for _ in 0..t.pick(60) { text.push(parts[t.pick(parts.len())]) }
+    let max = 4 + t.pick(60)
+    Case { d: llm_search.Document { markdown: t.bool(), target: 1 + t.pick(max), max }, text }
+}
+
+/// The first rule the chunks break, or "".
+priv fn broken(c: Case) -> str {
+    let lines = c.text.replace("\r\n", "\n").split("\n").len()
+    let last: u64 = 1
+    let out = std.bytes.Bytes.new()
+    for p in llm_search.split(c.d, c.text, mut out) {
+        if p.len > c.d.max { return "longer than max" }
+        if std.text.trim(out.to_str_range(p.at, p.at + p.len) ?? "") == "" { return "empty" }
+        if p.start < last || p.end < p.start || p.end > lines { return "lines out of order" }
+        last = p.start
+    }
+    ""
+}
+
+test "chunks fit, hold text and follow the document" (seed: u64) {
+    verify.compare<Case, str>(
+        .{ name: "split", seed, trials: 500 },
+        { mut t: std.Tape => draw(mut t) },
+        { c: Case => broken(c) },
+        { _c: Case => "" },
+    )
+}

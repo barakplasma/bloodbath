@@ -1,0 +1,3 @@
+/// The money rules: what counts, what a purchase makes of an item, and what changed. Pure; ../billing
+/// uses it.
+Package { name: "billing_money" }

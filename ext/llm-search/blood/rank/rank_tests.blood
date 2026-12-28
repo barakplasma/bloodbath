@@ -1,0 +1,188 @@
+/// Proof that `offer` keeps the best rows, and tests that `dot` and `top` agree with plain loops.
+///
+/// `offer` only compares scores, so what it does depends on their order and not on their values. With room for N rows
+/// it sees at most N + 1 different scores at once: N + 1 values, and NaN, stand for every f32. The model starts empty
+/// and offers each of them in every state it reaches, so it covers inputs of any length, for each N it runs.
+namespace vecrank.tests
+
+const NAN_ACT: u64 = 1000
+const NEW_ID: u32 = 999
+
+/// The scores kept, best first, and whether the step here broke the rule.
+@derive(Eq, Hash)
+priv struct Kept { best: Vec<u64>, wrong: bool }
+
+@derive(Copy)
+priv struct Ranking { room: u64, run: fn(mut [u32], mut [f32], u64, u32, f32) -> u64 }
+
+/// The rule: a row goes after every row that scores as much or more, and only the first `room` stay.
+priv fn rule(best: Vec<u64>, room: u64, score: u64) -> Vec<(u32, u64)> {
+    let out: Vec<(u32, u64)> = []
+    for i in 0..best.len() {
+        if best[i] >= score || score == NAN_ACT { out.push((i.to_u32(), best[i])) }
+    }
+    if score != NAN_ACT { out.push((NEW_ID, score)) }
+    for i in 0..best.len() {
+        if best[i] < score && score != NAN_ACT { out.push((i.to_u32(), best[i])) }
+    }
+    out.truncate(room)
+    out
+}
+
+impl verify.Model<Kept, u64> for Ranking {
+    fn init(_m: Self, mut out: Vec<Kept>) { out.push(Kept { best: [], wrong: false }) }
+    fn actions(m: Self, _s: Kept, mut out: Vec<u64>) {
+        for v in 0..=m.room { out.push(v) }
+        out.push(NAN_ACT)
+    }
+    fn step(m: Self, s: Kept, a: u64) -> Option<Kept> {
+        // slots past the kept rows hold a high score, so reading one would show
+        let ids = Vec.filled<u32>(m.room, 777)
+        let scores = Vec.filled<f32>(m.room, 1000000.0)
+        for i in 0..s.best.len() {
+            ids[i] = i.to_u32()
+            scores[i] = s.best[i].to_f32()
+        }
+        let zero: f32 = 0.0
+        let score: f32 = if a == NAN_ACT { zero / zero } else { a.to_f32() }
+        let run = m.run
+        let kept = run(mut ids, mut scores, s.best.len(), NEW_ID, score)
+        let want = rule(s.best, m.room, a)
+        let wrong = kept != want.len()
+        let best: Vec<u64> = []
+        for i in 0..want.len() {
+            let (id, value) = want[i]
+            if ids[i] != id || scores[i] != value.to_f32() { wrong = true }
+            best.push(value)
+        }
+        .Some(Kept { best, wrong })
+    }
+    fn check(_m: Self, s: Kept, mut broken: Vec<verify.FailureId>) {
+        if s.wrong { broken.push(verify.FailureId.invariant("offer", .Custom("not the rule"))) }
+    }
+}
+
+priv fn real(mut ids: [u32], mut scores: [f32], kept: u64, i: u32, score: f32) -> u64 {
+    vecrank.offer(mut ids, mut scores, kept, i, score)
+}
+
+/// Broken on purpose: a tie goes before the rows already there.
+priv fn ties_first(mut ids: [u32], mut scores: [f32], kept: u64, i: u32, score: f32) -> u64 {
+    if score != score { return kept }
+    let at = kept
+    if kept == ids.len() {
+        if !(score > scores[kept - 1]) { return kept }
+        at = kept - 1
+    }
+    let now = at + 1
+    while at > 0 && score >= scores[at - 1] {
+        ids[at] = ids[at - 1]
+        scores[at] = scores[at - 1]
+        at -= 1
+    }
+    ids[at] = i
+    scores[at] = score
+    now
+}
+
+/// Broken on purpose: keeps NaN, which then blocks every later row.
+priv fn keeps_nan(mut ids: [u32], mut scores: [f32], kept: u64, i: u32, score: f32) -> u64 {
+    if score != score && kept < ids.len() {
+        ids[kept] = i
+        scores[kept] = score
+        return kept + 1
+    }
+    vecrank.offer(mut ids, mut scores, kept, i, score)
+}
+
+test "offer keeps the best rows in order, for inputs of any length" {
+    for room in 1..=7u64 {
+        let found = verify.spec<Ranking, Kept, u64>(Ranking { room, run: real }).try_explore(.{ name: "offer" })
+        found.verdict.assert_proved()
+        // every sorted list of up to `room` scores: the walk reached them all
+        if room == 7 { assert found.space.states_len() == 6435 }
+    }
+}
+
+test "the proof catches a broken offer" {
+    let ties = verify.spec<Ranking, Kept, u64>(Ranking { room: 3, run: ties_first }).try_explore(.{ name: "offer" })
+    let nan = verify.spec<Ranking, Kept, u64>(Ranking { room: 3, run: keeps_nan }).try_explore(.{ name: "offer" })
+    verify.assert_all_break([
+        verify.breaks("ties first", ties.verdict, op: .Some("offer")),
+        verify.breaks("keeps NaN", nan.verdict, op: .Some("offer")),
+    ])
+}
+
+/// Small whole numbers add up exactly in f32 in any order, so the vector sum must equal the plain one.
+test "dot equals the plain sum at every length" {
+    for n in 0..200u64 {
+        let a: Vec<f32> = []
+        let b: Vec<f32> = []
+        let want: i64 = 0
+        for i in 0..n {
+            let x = (i * 7 % 17).to_i64() - 8
+            let y = (i * 5 % 13).to_i64() - 6
+            a.push(x.to_f32())
+            b.push(y.to_f32())
+            want += x * y
+        }
+        assert vecrank.dot(a, b) == want.to_f32()
+    }
+}
+
+@derive(Show)
+priv struct Case { dim: u64, room: u64, rows: Vec<f32>, query: Vec<f32>, skip: Vec<u8> }
+
+priv fn small(mut t: std.Tape) -> f32 { t.pick(7).to_f32() - 3.0 }
+
+priv fn draw(mut t: std.Tape) -> Case {
+    let dim = 1 + t.pick(40)
+    let count = t.pick(12)
+    let rows: Vec<f32> = []
+    for _ in 0..count * dim { rows.push(small(mut t)) }
+    let query: Vec<f32> = []
+    for _ in 0..dim { query.push(small(mut t)) }
+    let skip: Vec<u8> = []
+    if t.bool() { for _ in 0..count { skip.push(t.pick(2).to_u8()) } }
+    Case { dim, room: t.pick(6), rows, query, skip }
+}
+
+/// Every row scored with a plain loop, then the best picked one at a time.
+priv fn plain_top(c: Case) -> Vec<u32> {
+    let scores: Vec<f32> = []
+    let left: Vec<bool> = []
+    for r in 0..c.rows.len() / c.dim {
+        let sum: f32 = 0.0
+        for j in 0..c.dim { sum += c.rows[r * c.dim + j] * c.query[j] }
+        scores.push(sum)
+        left.push(c.skip.len() == 0 || c.skip[r] == 0)
+    }
+    let out: Vec<u32> = []
+    while out.len() < c.room {
+        let best = scores.len()
+        for r in 0..scores.len() {
+            if left[r] && (best == scores.len() || scores[r] > scores[best]) { best = r }
+        }
+        if best == scores.len() { break }
+        left[best] = false
+        out.push(best.to_u32())
+    }
+    out
+}
+
+priv fn fast_top(c: Case) -> Vec<u32> {
+    let ids = Vec.filled<u32>(c.room, 0)
+    let scores = Vec.filled<f32>(c.room, 0.0)
+    let kept = vecrank.top(c.rows, c.query, c.skip, mut ids, mut scores)
+    ids.truncate(kept)
+    ids
+}
+
+test "top matches a plain ranking" (seed: u64) {
+    verify.compare<Case, Vec<u32>>(
+        .{ name: "top", seed, trials: 200 },
+        { mut t: std.Tape => draw(mut t) },
+        { c: Case => fast_top(c) },
+        { c: Case => plain_top(c) },
+    )
+}

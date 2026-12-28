@@ -27,8 +27,10 @@ import (
 // fakeProc is a payment processor in memory. Its webhook body is JSON events; the signature header must be "ok".
 type fakeProc struct {
 	paymentsv1.SKUMap
-	name string
-	page bool // checkout needs a page (like Paddle)
+	name  string
+	page  bool            // checkout needs a page (like Paddle)
+	read  func(id string) // runs once a subscription is read, before its reader has it
+	acted func()          // runs after a change to a quantity, before its caller has the answer
 
 	mu        sync.Mutex
 	subs      map[string]paymentsv1.Subscription
@@ -63,10 +65,13 @@ func (f *fakeProc) Portal(_ context.Context, in paymentsv1.PortalInput) (payment
 }
 func (f *fakeProc) Subscription(_ context.Context, in paymentsv1.Ref) (paymentsv1.Subscription, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, ok := f.subs[in.ID]
+	f.mu.Unlock()
 	if !ok {
 		return s, errors.New("no such subscription")
+	}
+	if f.read != nil {
+		f.read(in.ID)
 	}
 	return s, nil
 }
@@ -103,7 +108,11 @@ func (f *fakeProc) Resume(_ context.Context, in paymentsv1.Ref) (paymentsv1.Subs
 	return f.update(in.ID, func(s *paymentsv1.Subscription) { s.Status, s.EndsAt = paymentsv1.Active, nil })
 }
 func (f *fakeProc) SetQuantity(_ context.Context, in paymentsv1.QuantityInput) (paymentsv1.Subscription, error) {
-	return f.update(in.ID, func(s *paymentsv1.Subscription) { s.Quantity = in.Quantity })
+	s, err := f.update(in.ID, func(s *paymentsv1.Subscription) { s.Quantity = in.Quantity })
+	if f.acted != nil {
+		f.acted()
+	}
+	return s, err
 }
 func (f *fakeProc) ChangePlan(_ context.Context, in paymentsv1.PlanInput) (paymentsv1.Subscription, error) {
 	return f.update(in.ID, func(s *paymentsv1.Subscription) { s.Price = in.Price })

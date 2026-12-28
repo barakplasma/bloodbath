@@ -158,7 +158,7 @@ func TestPageURL(t *testing.T) {
 		{"https://example.com/{path}.html", "a/b.md", "https://example.com/a/b.html"},
 		{"", "a.md", ""},
 	} {
-		if got := pageURL(c.pattern, c.file); got != c.want {
+		if got := call(t, pageURL, published{c.pattern, c.file}); got != c.want {
 			t.Errorf("pageURL(%q, %q) = %q, want %q", c.pattern, c.file, got, c.want)
 		}
 	}

@@ -1,0 +1,5 @@
+Package {
+    name: "p1",
+    // Go provides p1_*: ../blood.go
+    ffi: Ffi { symbols: ["p1_*"] },
+}

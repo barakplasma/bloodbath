@@ -1,0 +1,76 @@
+/// The Blood side of extkit/blood: answers calls from Go (`serve`) and calls Go functions (`call`). Values cross as
+/// JSON, so a type is a `@derive(std.Json)` struct here and the struct with the same JSON names in Go.
+namespace p1
+
+/// What Go gives a component. Bytes only cross inside these calls: neither side keeps the other's memory.
+pub extern service Imports {
+    /// The length of the message waiting: the call's input, then each `call`'s answer.
+    fn size() -> u32 = "p1_size";
+    /// Copies that message into `out`, which is `size()` long.
+    fn take(mut out: [u8]) = "p1_take";
+    /// Answers the call from Go.
+    fn reply(ok: u32, data: [u8]) = "p1_reply";
+    /// Calls a Go function. 1 when it answered, 0 when it failed; the answer or the error waits.
+    fn call(name: [u8], input: [u8]) -> u32 = "p1_call";
+}
+
+/// An error either side can return: Go's `extkit.Error`.
+@derive(std.Json, Eq, Show)
+pub struct Error { pub code: str, pub message: str, pub status: u32 }
+
+/// Answers a call from Go with what `run` returns. The whole body of an exported function:
+/// `@export("go_cut") pub fn go_cut() needs { p1.Imports } { p1.serve<In, Out> { in => try cut(in) } }`
+pub fn serve<I: std.Json, O: std.Json>(run: I -> Result<O, Error>) needs { Imports } {
+    let answer: Result<O, Error> = match try std.json.decode_bytes<I>(waiting()) {
+        .Ok(input) => run(input),
+        .Err(e) => .Err(Error { code: "bad_component_input", message: "${e}", status: 500 }),
+    }
+    match answer {
+        .Ok(o) => Imports.reply(1, std.bytes.of_str(std.json.encode(o))),
+        .Err(e) => Imports.reply(0, std.bytes.of_str(std.json.encode(e))),
+    }
+}
+
+/// `serve` for a function that takes a long text, gives one, or both. The text comes as its bytes, and `run` writes the
+/// answer's, which must be UTF-8, to `out`. In Go it is `blood.TextFunc`.
+pub fn serve_text<I: std.Json, O: std.Json>(run: (I, [u8], mut std.bytes.Bytes) -> Result<O, Error>) needs { Imports } {
+    // a text, the JSON, the JSON's length
+    let raw = waiting()
+    let end = raw.len() - 4
+    let at = end - std.bytes.load_u32_le(raw, end).to_u64()
+    let out = std.bytes.Bytes.with_capacity(at + 64)
+    let answer: Result<O, Error> = match try std.json.decode_bytes<I>(raw[at..end]) {
+        .Ok(input) => run(input, raw[0..at], mut out),
+        .Err(e) => .Err(Error { code: "bad_component_input", message: "${e}", status: 500 }),
+    }
+    match answer {
+        .Ok(o) => {
+            let json = std.json.encode(o)
+            out.push_str(json)
+            out.push_u32_le(json.len().to_u32())
+            Imports.reply(1, out.view_of())
+        }
+        .Err(e) => Imports.reply(0, std.bytes.of_str(std.json.encode(e))),
+    }
+}
+
+/// Calls the Go function that the component was given as `name`.
+pub fn call<I: std.Json, O: std.Json>(name: str, input: I) -> O needs { Imports } fails { Error } {
+    let ok = Imports.call(std.bytes.of_str(name), std.bytes.of_str(std.json.encode(input)))
+    let answer = waiting()
+    if ok == 0 { fail read<Error>(name, answer)? }
+    read<O>(name, answer)?
+}
+
+priv fn read<T: std.Json>(name: str, raw: [u8]) -> T fails { Error } {
+    match try std.json.decode_bytes<T>(raw) {
+        .Ok(v) => v,
+        .Err(e) => fail Error { code: "bad_component_input", message: "${name}: ${e}", status: 500 },
+    }
+}
+
+priv fn waiting() -> Vec<u8> needs { Imports } {
+    let raw = Vec.filled<u8>(Imports.size().to_u64(), 0)
+    Imports.take(mut raw)
+    raw
+}

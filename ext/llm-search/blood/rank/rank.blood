@@ -1,0 +1,68 @@
+/// Ranks vectors by dot product with a query: the hot loop of `semantic` in ../rank.go.
+namespace vecrank
+
+/// Dot product of two slices of one length, 32 floats at a time.
+pub fn dot(a: [f32], b: [f32]) -> f32 requires a.len() == b.len() {
+    let n = a.len()
+    let at: u64 = 0
+    let s0 = std.simd.f32x8.splat(0.0)
+    let s1 = s0
+    let s2 = s0
+    let s3 = s0
+    while n - at >= 32 {
+        s0 = std.simd.f32x8.fma(std.simd.f32x8.load_slice(a, at), std.simd.f32x8.load_slice(b, at), s0)
+        s1 = std.simd.f32x8.fma(std.simd.f32x8.load_slice(a, at + 8), std.simd.f32x8.load_slice(b, at + 8), s1)
+        s2 = std.simd.f32x8.fma(std.simd.f32x8.load_slice(a, at + 16), std.simd.f32x8.load_slice(b, at + 16), s2)
+        s3 = std.simd.f32x8.fma(std.simd.f32x8.load_slice(a, at + 24), std.simd.f32x8.load_slice(b, at + 24), s3)
+        at += 32
+    }
+    let lanes = std.simd.f32x8.add(std.simd.f32x8.add(s0, s1), std.simd.f32x8.add(s2, s3))
+    let sum = std.simd.f32x8.reduce_add(lanes)
+    while at < n {
+        sum += a[at] * b[at]
+        at += 1
+    }
+    sum
+}
+
+/// Puts row `i` in its place among the best `kept` rows, best first, dropping the worst when `ids` is full.
+/// Returns the new count. A NaN score is never kept, and of equal scores the earlier row stays first.
+pub fn offer(mut ids: [u32], mut scores: [f32], kept: u64, i: u32, score: f32) -> u64
+    requires kept <= ids.len() && ids.len() == scores.len()
+{
+    if score != score { return kept }
+    let at = kept
+    if kept == ids.len() {
+        if kept == 0 || !(score > scores[kept - 1]) { return kept }
+        at = kept - 1
+    }
+    let now = at + 1
+    while at > 0 && score > scores[at - 1] {
+        ids[at] = ids[at - 1]
+        scores[at] = scores[at - 1]
+        at -= 1
+    }
+    ids[at] = i
+    scores[at] = score
+    now
+}
+
+/// Fills `ids` and `scores` with the best rows of `rows`, a row-major matrix as wide as `query`, and returns how
+/// many. `skip` is empty, or has a nonzero byte for each row to leave out.
+pub fn top(rows: [f32], query: [f32], skip: [u8], mut ids: [u32], mut scores: [f32]) -> u64 {
+    let dim = query.len()
+    if dim == 0 { return 0 }
+    let count = rows.len() / dim
+    let kept: u64 = 0
+    for r in 0..count {
+        if skip.len() > 0 && skip[r] != 0 { continue }
+        kept = offer(mut ids, mut scores, kept, r.to_u32(), dot(rows[r * dim..(r + 1) * dim], query))
+    }
+    kept
+}
+
+/// `top` for C.
+@export("vecrank_top")
+pub fn top_c(rows: [f32], query: [f32], skip: [u8], mut ids: [u32], mut scores: [f32]) -> u64 {
+    top(rows, query, skip, mut ids, mut scores)
+}

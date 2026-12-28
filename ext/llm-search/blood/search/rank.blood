@@ -1,0 +1,61 @@
+/// Turns a query into keywords, and merges the two rankings.
+namespace llm_search
+
+priv const MAX_WORDS: u64 = 32
+priv const RRF_K: u64 = 60 // reciprocal rank fusion: score = Σ 1/(RRF_K + rank)
+
+@export("go_terms") pub fn go_terms() needs { p1.Imports } { p1.serve<str, str> { q => .Ok(terms(q)) } }
+
+/// A query as FTS5 terms: each word quoted (no operators from the user), any of them matching.
+pub fn terms(q: str) -> str {
+    let out: Vec<str> = []
+    let from: u64 = 0 // the word's start
+    let at: u64 = 0
+    while at <= q.len() && out.len() < MAX_WORDS {
+        let len: u64 = 1
+        let word = false
+        if at < q.len() {
+            let c = std.text.decode_char(q, at)
+            len = c.len
+            word = c.c == '_' || std.text.is_alphanumeric(c.c)
+        }
+        if !word {
+            if at > from { out.push("\"${q[from..at]}\"") }
+            from = at + len
+        }
+        at += len
+    }
+    std.text.join(out, " OR ")
+}
+
+@derive(std.Json)
+pub struct Rankings { pub keyword: Vec<str>, pub meaning: Vec<str> }
+
+@derive(std.Json, Eq, Show)
+pub struct Hit { pub id: str, pub score: f64 }
+
+@export("go_fuse") pub fn go_fuse() needs { p1.Imports } { p1.serve<Rankings, Vec<Hit>> { r => .Ok(fuse(r)) } }
+
+/// Reciprocal rank fusion: keywords catch exact names an embedding blurs, meaning catches a reworded question.
+pub fn fuse(r: Rankings) -> Vec<Hit> {
+    let out: Vec<Hit> = []
+    let place = Map.new<str, u64>()
+    add(r.keyword, mut out, mut place)
+    add(r.meaning, mut out, mut place)
+    out.sort_by({ a, b =>
+        if a.score > b.score { .Less } else if a.score < b.score { .Greater } else { std.text.cmp(a.id, b.id) }
+    })
+    out
+}
+
+priv fn add(ids: Vec<str>, mut out: Vec<Hit>, mut place: Map<str, u64>) {
+    for i in 0..ids.len() {
+        let score = 1.0 / (RRF_K + i + 1).to_f64()
+        if place.lookup(ids[i]) is .Some(p) {
+            out[p].score += score
+        } else {
+            place.insert(ids[i].clone(), out.len())
+            out.push(Hit { id: ids[i].clone(), score })
+        }
+    }
+}

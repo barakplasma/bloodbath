@@ -53,6 +53,8 @@ type fakeEmbed struct {
 	// during runs (once) at the start of the next call, before failNext; failNext fails that one call
 	during   func()
 	failNext error
+	// listing runs (once) while the models are being listed
+	listing func()
 }
 
 func (f *fakeEmbed) Embed(_ context.Context, _ extkit.Auth, in embedv1.EmbedInput) (embedv1.Result, error) {
@@ -89,6 +91,10 @@ func (f *fakeEmbed) Embed(_ context.Context, _ extkit.Auth, in embedv1.EmbedInpu
 }
 
 func (f *fakeEmbed) Models(context.Context, extkit.Auth, llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	if listing := f.listing; listing != nil {
+		f.listing = nil
+		listing()
+	}
 	if f.none {
 		return llmcalltypesv1.Models{}, nil
 	}
@@ -537,8 +543,8 @@ func TestDetectURL(t *testing.T) {
 	}
 	for p, skip := range map[string]bool{"src/a.go": false, ".git/HEAD": true, "a/node_modules/x.js": true, "go.sum": true,
 		"docs/old/x.md": true, "x.min.js": true, ".github/ci.yml": true} {
-		if got := skipPath(p, []string{"docs/old", "*.min.js"}); got != skip {
-			t.Errorf("skip %s: %v", p, got)
+		if keep := call(t, keepNames, listing{Names: []string{p}, Exclude: []string{"docs/old", "*.min.js"}}); keep[0] == skip {
+			t.Errorf("keep %s: %v", p, keep)
 		}
 	}
 }

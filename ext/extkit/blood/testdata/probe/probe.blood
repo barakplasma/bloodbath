@@ -1,0 +1,57 @@
+/// The component extkit/blood's tests run.
+namespace probe
+
+@derive(std.Json)
+pub struct Order { pub item: str, pub count: i64, pub notes: Vec<str>, pub price: Option<f64> }
+
+@export("go_echo") pub fn go_echo() needs { p1.Imports } { p1.serve<Order, Order> { o => .Ok(o.clone()) } }
+
+@derive(std.Json)
+pub struct Total { pub units: i64, pub from: Vec<str> }
+
+/// Asks Go for the stock of each item.
+priv fn total(items: Vec<str>) -> Total needs { p1.Imports } fails { p1.Error } {
+    let out = Total { units: 0, from: [] }
+    for item in items {
+        out.units += p1.call<str, i64>("stock", item)?
+        out.from.push(item.clone())
+    }
+    out
+}
+
+@export("go_total") pub fn go_total() needs { p1.Imports } { p1.serve<Vec<str>, Total> { items => try total(items) } }
+
+priv fn at(i: u64) -> i64 {
+    let v: Vec<i64> = [1, 2, 3]
+    v[i]
+}
+
+@export("go_at") pub fn go_at() needs { p1.Imports } { p1.serve<u64, i64> { i => .Ok(at(i)) } }
+
+@export("go_spin") pub fn go_spin() needs { p1.Imports } {
+    p1.serve<u64, u64> { n =>
+        let x = n
+        while x != 1 { x = if x == 2 { 4 } else { 2 } }
+        .Ok(x)
+    }
+}
+
+/// Holds n bytes at once.
+@export("go_hold") pub fn go_hold() needs { p1.Imports } {
+    p1.serve<u64, u64> { n =>
+        let v = Vec.filled<u8>(n, 7)
+        .Ok(v[n - 1].to_u64() + v.len())
+    }
+}
+
+/// Gives the text n times.
+@export("go_repeat") pub fn go_repeat() needs { p1.Imports } {
+    p1.serve_text<u64, u64> { n, text, mut out =>
+        if n > 9 {
+            .Err(p1.Error { code: "too_many", message: "no more than 9", status: 400 })
+        } else {
+            for _ in 0..n { out.push_bytes(text) }
+            .Ok(text.len())
+        }
+    }
+}

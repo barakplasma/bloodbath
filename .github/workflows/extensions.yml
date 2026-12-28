@@ -7,7 +7,8 @@
 # (release-check.yml); both pass no base, so every module is tested. Pushes to main don't run it.
 #
 # `plan` checks the rules and lists the affected modules; `test` builds, vets and tests each one in its own job, in
-# parallel (a change to core or to .github/extensions tests all ~30); `extensions` is the single overall result.
+# parallel (a change to core or to .github/extensions tests all ~30); `blood` runs the tests and proofs of the Blood
+# packages in ext/ and compiles them again; `extensions` is the single overall result.
 # An extension author runs the same checks locally with `go run ./.github/extensions test`. Generated files (the site,
 # contract indexes) are never checked here: local commits include them (.github/hooks/pre-commit) and main
 # regenerates them after an outside pull request merges (.github/regenerate.sh).
@@ -143,9 +144,46 @@ jobs:
           export P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test
           go build -o /dev/null ./... && go vet ./... && go test -race '-gcflags=pocketone.dev/quickjs/...=-d=checkptr=0' -count=1 -timeout 10m ./...
 
-  # The one check to watch or require: fails if the rules failed or any module did.
+  # Go's tests need no Blood, as the .wasm files are committed; this proves, compiles them again and tests the result.
+  blood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: anomalyco/blood/.github/actions/setup-blood@v0.0.25
+        with:
+          version: 0.0.25 # the release ext/package.lock pins
+          working-directory: ext
+      - name: Check, test and prove
+        working-directory: ext
+        run: |
+          blood pkg fetch
+          blood check --frozen
+          blood test --frozen
+      - name: Compile
+        working-directory: ext
+        run: |
+          set -euo pipefail
+          command -v wasm-ld || compgen -c wasm-ld- || { sudo apt-get update -q && sudo apt-get install -yq lld; }
+          for dir in $(grep -rlE '^//go:generate go run \S*/build ' . --include='*.go' | xargs -n1 dirname | sort -u); do
+            (cd "$dir" && go generate .)
+          done
+          cd llm-search/blood/rank
+          blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a
+      - name: Test what was compiled
+        working-directory: ext
+        run: |
+          (cd extkit && go test -count=1 ./blood/...)
+          (cd billing && go test -count=1 .)
+          (cd llm-search && go test -count=1 -tags blood .)
+
+  # The one check to watch or require: fails if the rules failed, any module did or Blood did.
   extensions:
-    needs: [plan, test]
+    needs: [plan, test, blood]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -153,6 +191,7 @@ jobs:
         env:
           PLAN: ${{ needs.plan.result }}
           TEST: ${{ needs.test.result }}
+          BLOOD: ${{ needs.blood.result }}
         run: |
-          echo "plan: $PLAN, test: $TEST"
-          [ "$PLAN" = success ] && { [ "$TEST" = success ] || [ "$TEST" = skipped ]; }
+          echo "plan: $PLAN, test: $TEST, blood: $BLOOD"
+          [ "$PLAN" = success ] && [ "$BLOOD" = success ] && { [ "$TEST" = success ] || [ "$TEST" = skipped ]; }

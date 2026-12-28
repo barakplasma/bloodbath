@@ -1,11 +1,11 @@
 package llmsearch
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"path"
 	"pocketone.dev/ext/contracts/types/search/v1"
 	"strings"
 
@@ -77,40 +77,36 @@ func (s *service) addDoc(b, src *core.Record, in docIn, o addOpts) (*core.Record
 
 	// the bucket's limits, counting this document once
 	st := s.stats(b.Id)[b.Id]
-	docs, bytes := st.Documents, st.Bytes+int64(len(in.text))
-	if doc == nil {
-		docs++
-	} else {
-		bytes -= int64(doc.GetInt("size"))
+	arriving := arrival{Name: name, Size: int64(len(in.text)), Documents: st.Documents, Bytes: st.Bytes,
+		MaxDocuments: b.GetInt("max_documents"), MaxBytes: int64(b.GetInt("max_bytes"))}
+	if doc != nil {
+		arriving.Replaces = new(int64(doc.GetInt("size")))
 	}
-	if m := b.GetInt("max_documents"); m > 0 && docs > m {
-		return nil, false, tooLarge(fmt.Sprintf("the bucket holds at most %d documents", m))
+	as, err := admit(context.Background(), arriving)
+	if err != nil {
+		return nil, false, err
 	}
-	if m := int64(b.GetInt("max_bytes")); m > 0 && bytes > m {
-		return nil, false, tooLarge(fmt.Sprintf("the bucket holds at most %d MB of text", m>>20))
+	kind := cmp.Or(in.kind, as.Kind)
+	pieces, err := split(kind, in.text)
+	if err != nil {
+		return nil, false, err
 	}
-
-	kind := in.kind
-	if kind == "" {
-		kind = kindOf(name)
-	}
-	pieces := split(kind, in.text)
 	hashes := make([]string, len(pieces))
 	for i, p := range pieces {
 		hashes[i] = sha(embedText(p))
 	}
+	file, err := filesystem.NewFileFromBytes([]byte(in.text), as.File)
+	if err != nil {
+		return nil, false, err
+	}
+
+	s.work.Lock() // not while the worker writes this document's vectors, or the model changes
+	defer s.work.Unlock()
 	model, err := s.knownModel()
 	if err != nil {
 		return nil, false, err
 	}
 	reuse := s.vectorsByHash(model, hashes)
-	file, err := filesystem.NewFileFromBytes([]byte(in.text), sourceName(name))
-	if err != nil {
-		return nil, false, err
-	}
-
-	s.work.Lock() // not while the worker writes this document's vectors
-	defer s.work.Unlock()
 	err = s.tx(func(tx core.App) error {
 		if doc == nil {
 			col, err := tx.FindCachedCollectionByNameOrId(DocumentsCollection)
@@ -239,15 +235,6 @@ func (s *service) removeDoc(bucketID string, doc *core.Record) error {
 		s.bump(bucketID)
 	}
 	return err
-}
-
-// sourceName is a stored text file's name: the document's base name, with .txt when it has no extension.
-func sourceName(name string) string {
-	base := path.Base(strings.ReplaceAll(name, `\`, "/"))
-	if path.Ext(base) == "" || len(base) > 100 {
-		base = "document.txt"
-	}
-	return base
 }
 
 // Documents implements search/v1.

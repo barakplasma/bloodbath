@@ -3,6 +3,7 @@ package llmsearch
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -241,17 +242,10 @@ type partialError struct {
 }
 
 func (e *partialError) Error() string {
-	msg := fmt.Sprintf("%d of %d files not added: %s", len(e.failed), e.of, e.failed[0])
-	if len(e.failed) > 1 {
-		msg += fmt.Sprintf(" (and %d more)", len(e.failed)-1)
-	}
-	return msg
+	return fmt.Sprintf("%d of %d files not added", len(e.failed), e.of)
 }
 
-func isLimit(err error) bool {
-	e, ok := err.(*extkit.Error)
-	return ok && e.Code == searchv1.ErrTooLarge.Code
-}
+func isLimit(err error) bool { return errors.Is(err, searchv1.ErrTooLarge) }
 
 // prune removes a source's documents that aren't in keep.
 func (s *service) prune(b, src *core.Record, keep map[string]bool) error {
@@ -275,54 +269,35 @@ func (s *service) finish(src *core.Record, readErr error, state string) {
 	if err != nil {
 		return // removed meanwhile
 	}
+	in := readResult{Kind: fresh.GetString("kind"), Every: specOf(fresh).Every}
 	var partial *partialError
 	if errors.As(readErr, &partial) {
-		// usable: ready, with a note of what's missing
-		fresh.Set("status", SourceReady)
-		fresh.Set("error", partial.Error())
-		if state != "" {
-			fresh.Set("state", state)
+		in.Of = partial.of
+		for _, f := range partial.failed {
+			in.Failed = append(in.Failed, validText(f))
 		}
 	} else if readErr != nil {
-		fresh.Set("status", SourceError)
-		msg := errText(readErr)
-		if len(msg) > 2000 {
-			msg = msg[:2000]
-		}
-		fresh.Set("error", msg)
-	} else {
-		fresh.Set("status", SourceReady)
-		fresh.Set("error", "")
-		if state != "" {
-			fresh.Set("state", state)
-		}
+		in.Error = validText(cmp.Or(errText(readErr), "failed"))
+	}
+	out, err := outcome(context.Background(), in)
+	if err != nil {
+		s.app.Logger().Warn("llm-search: a read's outcome", "source", fresh.GetString("name"), "error", err)
+		return
+	}
+	fresh.Set("status", out.Status)
+	fresh.Set("error", out.Error)
+	if out.KeepState && state != "" {
+		fresh.Set("state", state)
 	}
 	now := time.Now().UTC()
 	fresh.Set("refreshed", now)
-	d := interval(specOf(fresh).Every)
-	if fresh.GetString("kind") == searchv1.KindDir {
-		d = DirEvery
-	}
-	if d > 0 {
-		fresh.Set("next", now.Add(d))
-	} else {
-		fresh.Set("next", "")
+	fresh.Set("next", "")
+	if out.Next > 0 {
+		fresh.Set("next", now.Add(time.Duration(out.Next)*time.Second))
 	}
 	if err := s.app.Save(fresh); err != nil {
 		s.app.Logger().Warn("llm-search: saving a source failed", "source", fresh.GetString("name"), "error", err)
 	}
-}
-
-func interval(every string) time.Duration {
-	switch every {
-	case searchv1.EveryHour:
-		return time.Hour
-	case searchv1.EveryDay:
-		return 24 * time.Hour
-	case searchv1.EveryWeek:
-		return 7 * 24 * time.Hour
-	}
-	return 0
 }
 
 // ---- files, text, folders, zips
@@ -424,22 +399,16 @@ func zipDocs(data []byte) ([]docIn, error) {
 	if err != nil {
 		return nil, fmt.Errorf("not a zip file")
 	}
-	// macOS adds __MACOSX/ (resource forks) beside the files; it isn't content, and it would hide the shared top folder
-	junk := func(name string) bool { return strings.HasPrefix(name, "__MACOSX/") }
-	var names []string
-	for _, f := range zr.File {
-		if !f.FileInfo().IsDir() && !junk(f.Name) {
-			names = append(names, f.Name)
-		}
+	names := make([]string, len(zr.File))
+	for i, f := range zr.File {
+		names[i] = validText(f.Name)
 	}
-	top := commonTop(names)
+	if names, err = unzip(context.Background(), names); err != nil {
+		return nil, err
+	}
 	var docs []docIn
-	for _, f := range zr.File {
-		if f.FileInfo().IsDir() || junk(f.Name) {
-			continue
-		}
-		p := strings.TrimPrefix(f.Name, top)
-		if skipPath(p, nil) || int64(f.UncompressedSize64) > MaxMultiFileBytes {
+	for i, f := range zr.File {
+		if names[i] == "" || int64(f.UncompressedSize64) > MaxMultiFileBytes {
 			continue
 		}
 		rc, err := f.Open()
@@ -451,26 +420,9 @@ func zipDocs(data []byte) ([]docIn, error) {
 		if err != nil || !isText(b) {
 			continue
 		}
-		docs = append(docs, docIn{name: p, text: string(b)})
+		docs = append(docs, docIn{name: names[i], text: string(b)})
 	}
 	return docs, nil
-}
-
-// commonTop is "dir/" when every path starts with the same top folder.
-func commonTop(paths []string) string {
-	if len(paths) == 0 {
-		return ""
-	}
-	first, _, ok := strings.Cut(paths[0], "/")
-	if !ok {
-		return ""
-	}
-	for _, p := range paths[1:] {
-		if !strings.HasPrefix(p, first+"/") {
-			return ""
-		}
-	}
-	return first + "/"
 }
 
 // Put implements search/v1.
@@ -551,7 +503,7 @@ func detectKind(ctx context.Context, raw string) string {
 }
 
 // AddURL implements search/v1.
-func (s *service) AddURL(_ context.Context, _ extkit.Auth, in searchv1.URLInput) (searchv1.Source, error) {
+func (s *service) AddURL(ctx context.Context, _ extkit.Auth, in searchv1.URLInput) (searchv1.Source, error) {
 	b, err := s.findBucket(in.Bucket)
 	if err != nil {
 		return searchv1.Source{}, err
@@ -567,8 +519,8 @@ func (s *service) AddURL(_ context.Context, _ extkit.Auth, in searchv1.URLInput)
 	if kind != searchv1.KindPage && kind != searchv1.KindGit {
 		return searchv1.Source{}, badRequest("kind is page or git")
 	}
-	if in.Every != "" && interval(in.Every) == 0 {
-		return searchv1.Source{}, badRequest("every is hour, day or week")
+	if _, err := interval(ctx, in.Every); err != nil {
+		return searchv1.Source{}, err
 	}
 	sp := spec{URL: raw, Every: in.Every, Exclude: in.Exclude}
 	if kind == searchv1.KindGit {
