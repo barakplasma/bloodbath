@@ -98,8 +98,9 @@ func conflictOr(rel string, err error, changed string) error {
 	rel = orStr(rel, "the app's folder")
 	var errno syscall.Errno
 	if errors.As(err, &errno) {
+		// macOS answers EINVAL to a rename into a folder that's being moved
 		moved := false
-		for _, target := range []error{fs.ErrNotExist, fs.ErrExist, syscall.ENOTDIR, syscall.EISDIR, syscall.ENOTEMPTY, syscall.ELOOP, syscall.ENXIO, syscall.EOPNOTSUPP} {
+		for _, target := range []error{fs.ErrNotExist, fs.ErrExist, syscall.ENOTDIR, syscall.EISDIR, syscall.ENOTEMPTY, syscall.ELOOP, syscall.ENXIO, syscall.EOPNOTSUPP, syscall.EINVAL} {
 			moved = moved || errors.Is(errno, target)
 		}
 		if !moved {
