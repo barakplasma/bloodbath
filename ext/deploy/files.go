@@ -74,18 +74,13 @@ func (a *API) listFiles(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer inst.Close()
-	in, name, err := inst.parent(orStr(rel, "."), nil)
-	var st fs.FileInfo
-	if err == nil {
-		defer in.Close()
-		st, err = in.Lstat(name)
-	}
-	var ce *ConflictError
-	if err = readError(rel, err); errors.As(err, &ce) || err == nil && st.Mode()&fs.ModeSymlink != 0 {
+	in, name, st, err := inst.find(rel)
+	if errors.Is(err, errNotFound) {
 		return notFound
 	} else if err != nil {
 		return err
 	}
+	defer in.Close()
 	out := []fileEntry{}
 	if !st.IsDir() {
 		out = append(out, fileEntry{rel, false, st.Size(), mtimeMs(st)})
@@ -154,23 +149,21 @@ func (a *API) readFile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	root, err := c.root()
+	inst, err := openInstDir(c.dir)
 	if err != nil {
 		return errf(404, "%s not found", rel)
 	}
-	defer root.Close()
-	f, err := root.Open(filepath.FromSlash(orStr(rel, ".")))
-	if err != nil {
+	defer inst.Close()
+	f, st, err := inst.openFile(rel)
+	if errors.Is(err, errNotRegular) {
+		if st.IsDir() {
+			return errf(400, "%s is a folder", rel)
+		}
+		return errf(400, "%s is not a file", rel)
+	} else if err != nil {
 		return errf(404, "%s not found", rel)
 	}
 	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		return err
-	}
-	if !st.Mode().IsRegular() {
-		return errf(400, "%s is a folder", rel)
-	}
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
 	h.Set("Content-Length", strconv.FormatInt(st.Size(), 10))
@@ -372,30 +365,33 @@ func (a *API) readBundle(w http.ResponseWriter, r *http.Request) error {
 	if len(raw) > maxListEntries {
 		return errf(400, "Too many paths: ask for at most %d", maxListEntries)
 	}
-	root, err := c.root()
+	inst, err := openInstDir(c.dir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if root != nil {
-		defer root.Close()
+	if inst != nil {
+		defer inst.Close()
 	}
 	var files []string
 	var total int64
 	for _, v := range raw {
 		p, _ := v.(string)
 		rel, _, err := resolveFilePath(c, p)
-		if err != nil || rel == "" || root == nil {
+		if err != nil || rel == "" || inst == nil {
 			continue
 		}
-		file := filepath.FromSlash(rel)
-		st, err := root.Lstat(file)
-		if err != nil || !st.Mode().IsRegular() {
+		in, _, st, err := inst.find(rel)
+		if err != nil {
+			continue
+		}
+		_ = in.Close()
+		if !st.Mode().IsRegular() {
 			continue
 		}
 		if total += st.Size(); total > maxBundleRawBytes {
 			return errf(400, "The files are more than %d MB together: ask for fewer at a time", maxBundleRawBytes>>20)
 		}
-		files = append(files, file)
+		files = append(files, rel)
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
@@ -405,11 +401,13 @@ func (a *API) readBundle(w http.ResponseWriter, r *http.Request) error {
 	if _, err := gz.Write(bundleMagic); err != nil {
 		return errHeadersSent
 	}
-	for _, f := range files {
-		data, err := root.ReadFile(f)
+	left := int64(maxBundleRawBytes)
+	for _, rel := range files {
+		data, err := inst.readFile(rel, left)
 		if err != nil {
-			continue // gone since the stat: the caller sees it missing
+			continue // gone since the stat, or grown too big: the caller sees it missing
 		}
+		left -= int64(len(data))
 		sum := sha256.Sum256(data)
 		var n [4]byte
 		binary.BigEndian.PutUint32(n[:], uint32(len(data)))

@@ -29,6 +29,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - A deploy changes only the app's code folders, also when the app changes its own folders while the deploy is applied. A deploy that can't go on because of that undoes its changes and answers 409.
 - `deploy`, `dev` and the files API answer 409 and name the path when the app changes a file or folder while they read it. Before, they answered 500.
 - A deploy of files more than 100 folders deep is refused. When the app has folders that deep itself, deploys and recursive file listings answer 409.
+- The files API answers 400 to a download of something that's neither a file nor a folder.
 - On a Pocker or Docker host, a request that comes in while a deploy changes the files of an app that isn't running waits for the deploy.
 - Deploy leaves the app's data folder alone when `--dir` gives it another name that starts with `pb_`, and on disks that ignore upper and lower case. Before, a deploy to an app started with `--dir=pb_prod` handled that folder as code and could delete the database.
 - `deploy`, `dev` and `pull` leave a data folder in your project alone, whatever its name: a folder with `data.db` and `auxiliary.db` in it is never sent, overwritten or deleted.

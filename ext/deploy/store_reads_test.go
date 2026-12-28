@@ -147,6 +147,108 @@ func TestAPIListFolderFlipsToLink(t *testing.T) {
 	}
 }
 
+// The app swaps a file, or the folder it's in, for a link to its data or for a named pipe during a download: what comes
+// is the file or nothing.
+func TestAPIDownloadFlips(t *testing.T) {
+	for name, tc := range map[string]struct {
+		path  string
+		other func(path string) error
+	}{
+		"file to link":   {"pb_public/sub/a.html", func(p string) error { return os.Symlink("../../pb_data/a.html", p) }},
+		"file to pipe":   {"pb_public/sub/a.html", func(p string) error { return syscall.Mkfifo(p, 0o644) }},
+		"folder to link": {"pb_public/sub", func(p string) error { return os.Symlink("../pb_data", p) }},
+	} {
+		for _, bundle := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s bundle=%v", name, bundle), func(t *testing.T) {
+				f := newAPIFixture(t)
+				f.put("pb_public/sub/a.html", "a")
+				f.put("pb_data/a.html", "outside")
+				other := f.instFile("other")
+				if err := tc.other(other); err != nil {
+					t.Fatal(err)
+				}
+				stop := flip(t, f.instFile(tc.path), other)
+				defer stop()
+				got := 0
+				within(t, "the download", func() {
+					for range readRounds {
+						var r resp
+						if bundle {
+							r = f.do("POST", Prefix+"/files/bundle", map[string]any{"paths": []string{"pb_public/sub/a.html"}})
+						} else {
+							r = f.do("GET", Prefix+"/files/raw?path=pb_public/sub/a.html", nil)
+						}
+						if r.status == 500 {
+							t.Errorf("download: %s", r.raw)
+							return
+						}
+						if r.status != 200 {
+							continue
+						}
+						body := string(r.raw)
+						if bundle {
+							entries, err := decodeBundle(r.raw, 1<<20)
+							if err != nil {
+								t.Error(err)
+								return
+							}
+							if len(entries) == 0 {
+								continue
+							}
+							body = string(entries[0].data)
+						}
+						if body != "a" {
+							t.Errorf("downloaded %q", body)
+							return
+						}
+						got++
+					}
+				})
+				if got == 0 && !t.Failed() {
+					t.Error("no download succeeded")
+				}
+			})
+		}
+	}
+}
+
+// A bundle's file is read only if it fits in what's left of the bundle.
+func TestInstDirReadFileLimit(t *testing.T) {
+	f := newFixture(t)
+	f.put("pb_public/a.html", "abc")
+	f.put("pb_public/empty", "")
+	inst, err := openInstDir(f.inst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inst.Close()
+	for _, limit := range []int64{3, 4} {
+		if b, err := inst.readFile("pb_public/a.html", limit); err != nil || string(b) != "abc" {
+			t.Errorf("limit %d: %q, %v", limit, b, err)
+		}
+	}
+	if _, err := inst.readFile("pb_public/a.html", 2); err != errTooBig {
+		t.Errorf("limit 2: %v", err)
+	}
+	if b, err := inst.readFile("pb_public/empty", 0); err != nil || len(b) != 0 {
+		t.Errorf("an empty file: %q, %v", b, err)
+	}
+}
+
+// A named pipe that's in place of a file isn't downloaded, and doesn't hold up the request.
+func TestAPIDownloadNamedPipe(t *testing.T) {
+	f := newAPIFixture(t)
+	f.put("pb_public/a.html", "a")
+	if err := syscall.Mkfifo(f.instFile("pb_public/pipe"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	within(t, "the download", func() {
+		if r := f.do("GET", Prefix+"/files/raw?path=pb_public/pipe", nil); r.status != 400 {
+			t.Errorf("%d %s", r.status, r.raw)
+		}
+	})
+}
+
 // The app swaps a file for a named pipe during a scan or a stage: neither waits for a writer.
 func TestStoreFileFlipsToNamedPipe(t *testing.T) {
 	setup := func(t *testing.T) (*storeFixture, func()) {

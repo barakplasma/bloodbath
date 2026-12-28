@@ -1,8 +1,10 @@
 package deploy
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -159,11 +161,12 @@ func looksLikeData(dir *os.Root) bool {
 var errChanged = errors.New("not what was seen there")
 
 // openSeen opens the regular file at name in an open folder for reading; seen is what Lstat said it is, and rel its
-// path for errors. It never waits: a named pipe that took the file's place is refused.
-func openSeen(in *os.Root, name, rel string, seen fs.FileInfo) (*os.File, error) {
+// path for errors. It returns the file as it is once open. It never waits: a named pipe that took the file's place is
+// refused.
+func openSeen(in *os.Root, name, rel string, seen fs.FileInfo) (*os.File, fs.FileInfo, error) {
 	f, err := in.OpenFile(name, os.O_RDONLY|openNonblock, 0)
 	if err != nil {
-		return nil, readError(rel, err)
+		return nil, nil, readError(rel, err)
 	}
 	opened, err := f.Stat()
 	if err == nil && !os.SameFile(seen, opened) {
@@ -171,7 +174,82 @@ func openSeen(in *os.Root, name, rel string, seen fs.FileInfo) (*os.File, error)
 	}
 	if err != nil {
 		_ = f.Close()
-		return nil, readError(rel, err)
+		return nil, nil, readError(rel, err)
 	}
-	return f, nil
+	return f, opened, nil
 }
+
+// openFile is openSeen, but opens the new file when the app replaced the one that was seen.
+func openFile(in *os.Root, name, rel string, seen fs.FileInfo) (*os.File, fs.FileInfo, error) {
+	for try := 1; ; try++ {
+		f, opened, err := openSeen(in, name, rel, seen)
+		var ce *ConflictError
+		if err == nil || !errors.As(err, &ce) || try == 5 {
+			return f, opened, err
+		}
+		now, lerr := in.Lstat(name)
+		if lerr != nil || !now.Mode().IsRegular() {
+			return nil, nil, err
+		}
+		seen = now
+	}
+}
+
+// find opens the folder that holds rel ("" is the instance folder), and tells what's at rel's name in it. A path that
+// isn't there, or that a link is on, is errNotFound.
+func (d *instDir) find(rel string) (in *os.Root, name string, fi fs.FileInfo, err error) {
+	in, name, err = d.parent(orStr(rel, "."), nil)
+	if err == nil {
+		if fi, err = in.Lstat(name); err == nil && fi.Mode()&fs.ModeSymlink != 0 {
+			err = errChanged
+		}
+		if err != nil {
+			_ = in.Close()
+		}
+	}
+	var ce *ConflictError
+	if err = readError(rel, err); errors.As(err, &ce) {
+		err = errNotFound
+	}
+	return in, name, fi, err
+}
+
+var errNotFound = errors.New("not found")
+
+// openFile opens the regular file rel for reading; errNotRegular if it's something else.
+func (d *instDir) openFile(rel string) (*os.File, fs.FileInfo, error) {
+	in, name, fi, err := d.find(rel)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer in.Close()
+	if !fi.Mode().IsRegular() {
+		return nil, fi, errNotRegular
+	}
+	return openFile(in, name, rel, fi)
+}
+
+var errNotRegular = errors.New("not a regular file")
+
+// readFile reads the regular file rel, if it's at most limit bytes.
+func (d *instDir) readFile(rel string, limit int64) ([]byte, error) {
+	f, fi, err := d.openFile(rel)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if fi.Size() > limit {
+		return nil, errTooBig
+	}
+	var buf bytes.Buffer
+	buf.Grow(int(fi.Size()) + bytes.MinRead)
+	if _, err := buf.ReadFrom(io.LimitReader(f, limit+1)); err != nil {
+		return nil, err
+	}
+	if int64(buf.Len()) > limit { // it grew meanwhile
+		return nil, errTooBig
+	}
+	return buf.Bytes(), nil
+}
+
+var errTooBig = errors.New("too big")

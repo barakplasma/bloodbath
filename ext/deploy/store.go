@@ -142,41 +142,26 @@ func copyTo(in io.Reader, dest string) error {
 }
 
 // hashFile describes the regular file at name in the open folder in, with its hash from the cache if its size and time
-// are still the same. A file the app replaces meanwhile is looked at again.
+// (fi) are still the same.
 func (s *Store) hashFile(in *os.Root, name, rel string, fi fs.FileInfo) (currentFile, error) {
-	for try := 1; ; try++ {
-		cur, err := s.hashSeen(in, name, rel, fi)
-		var ce *ConflictError
-		if err == nil || !errors.As(err, &ce) || try == 5 {
-			return cur, err
-		}
-		again, lerr := in.Lstat(name)
-		if lerr != nil || !again.Mode().IsRegular() {
-			return cur, err
-		}
-		fi = again
-	}
-}
-
-func (s *Store) hashSeen(in *os.Root, name, rel string, fi fs.FileInfo) (currentFile, error) {
-	cur := currentFile{path: rel, info: fi, size: fi.Size(), mtime: fi.ModTime().UnixNano()}
 	s.mu.Lock()
 	c, ok := s.hashCache[rel]
 	s.mu.Unlock()
-	if ok && c.size == cur.size && c.mtime == cur.mtime {
-		cur.hash = c.hash
-		return cur, nil
+	if ok && c.size == fi.Size() && c.mtime == fi.ModTime().UnixNano() {
+		return currentFile{rel, fi, c.size, c.mtime, c.hash}, nil
 	}
-	f, err := openSeen(in, name, rel, fi)
+	f, fi, err := openFile(in, name, rel, fi)
 	if err != nil {
-		return cur, err
+		return currentFile{}, err
 	}
 	defer f.Close()
-	if cur.hash, err = sha256Of(f); err != nil {
-		return cur, readError(rel, err)
+	h, err := sha256Of(f)
+	if err != nil {
+		return currentFile{}, readError(rel, err)
 	}
+	cur := currentFile{rel, fi, fi.Size(), fi.ModTime().UnixNano(), h}
 	s.mu.Lock()
-	s.hashCache[rel] = hashEntry{cur.size, cur.mtime, cur.hash}
+	s.hashCache[rel] = hashEntry{cur.size, cur.mtime, h}
 	s.mu.Unlock()
 	return cur, nil
 }
@@ -191,7 +176,8 @@ type currentFile struct {
 // scan walks the code set in the instance folder. Symlinks in the code set are refused. The root node_modules is
 // walked only when withNodeModules is set; there, anything a deploy can't represent (symlinks, .git* entries, special
 // files) marks the whole folder for replacement instead of failing. The app may change its folders meanwhile: every read
-// goes through instDir, and a folder that changes during the scan is a *ConflictError. So is a file, unless hashFile finds a new one there.
+// goes through instDir, and a folder that changes during the scan is a *ConflictError. So is a file, unless there's a new
+// one in its place.
 func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replaceNodeModules bool, err error) {
 	files = map[string]currentFile{}
 	if _, err := os.Stat(s.instanceDir); err != nil {
@@ -607,7 +593,7 @@ func (s *Store) copyCurrent(f currentFile, dest string) error {
 		return readError(f.path, err)
 	}
 	defer inst.Close()
-	in, err := openSeen(inst.root, filepath.FromSlash(f.path), f.path, f.info)
+	in, _, err := openSeen(inst.root, filepath.FromSlash(f.path), f.path, f.info)
 	if err != nil {
 		return err
 	}
