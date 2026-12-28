@@ -48,6 +48,10 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Fixed
+
+- Concurrent requests to refresh a token or request an email change no longer race when the route first handles authenticated requests.
+
 ## v0.0.1-alpha.18 (2026-12-27)
 
 ### Highlights
