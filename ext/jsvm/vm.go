@@ -730,7 +730,7 @@ func (vm *VM) jsLimit() int64 {
 	return limit
 }
 
-// avmGoFinalize releases handle h when QuickJS frees its object.
+// avmGoFinalize releases handle h when QuickJS frees its object, or couldn't make it.
 func avmGoFinalize(id uintptr, h uint32) {
 	vm := lookupVM(id)
 	if vm == nil {

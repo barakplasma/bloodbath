@@ -72,6 +72,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - `Close` stops a script that never ends after 5 seconds, whatever its time limit.
 - `jsvm.Register` stops the VM it started when a hook or migration file fails to load. Before, the VM stayed in memory.
 - Closing a VM frees it even when Go code still holds JS values from it. Before, all of its memory (about 0.4 MB) stayed allocated, most often after a hook file failed to load.
+- An app that runs out of memory gets all of it back. Before, running out at the moment a Go value was handed to JS could leave that value counted toward the app's memory limit until the app restarted, so the app had less memory from then on.
 
 ## 0.2.2 (2026-12-24)
 
