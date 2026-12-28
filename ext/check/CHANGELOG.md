@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.3 (2026-12-27)
+
 ### Fixed
 
 - `auth-header-0.42` lists only code that reads the `Authorization` header. It also listed code that sends one, such as the headers of the app's own `$http.send`.

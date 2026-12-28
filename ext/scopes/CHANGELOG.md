@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-27)
+
 ### Upgrading
 
 - In `pocketone.yaml`, rename `access:` to `scopes:`. The app doesn't start until you do. What you saved in the dashboard is kept.

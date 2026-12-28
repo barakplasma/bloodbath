@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.3.0 (2026-12-27)
+
 ### Upgrading
 
 - Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`, or turn strict mode off with `quickjs: { strict: false }`.

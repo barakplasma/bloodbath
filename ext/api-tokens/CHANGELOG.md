@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.5.0 (2026-12-27)
+
 ### Upgrading
 
 - `$apiTokens` is gone. Scopes are declared and checked with [`$scopes`](../scopes/README.md), for people as well as tokens:

@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.3 (2026-12-27)
+
 ### Added
 
 - Settings > Search engines > llms.txt in [Superdash](../superdash/README.md): the preamble, and the file as it's served.

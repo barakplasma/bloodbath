@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.3
+version: 0.0.4
 title: "Stripe"
 group: saas
 summary: "Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default."

@@ -7,7 +7,7 @@ source: "ext/scopes/README.md"
 
 # Scopes
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 A scope is one thing an app's code can do for someone, by name: `posts:publish`, `billing:refunds`. Extensions and the app's
 code declare scopes and check them. A superuser decides who holds which, in [roles](/docs/extensions/roles) or in this extension's

@@ -6,7 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-27)
+
 ### Added
 
 - Roles for an app's accounts. A role is a name, such as Editor, and the [scopes](../scopes/README.md) it gives. Superusers make roles and give them to people. `$roles.define` in a migration starts an app with some.
 - Screens for roles, and for who has which, in both dashboards: Settings > Extensions > Roles in PocketBase's, and Settings > Access in Superdash.
+

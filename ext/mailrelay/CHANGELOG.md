@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-27)
+
 ### Added
 
 - Settings > Mail > Mail relay in [Superdash](../superdash/README.md): whether the host sends the app's mail, as which address, how many messages it sent today, and the limits.

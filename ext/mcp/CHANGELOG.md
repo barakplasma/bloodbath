@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.0 (2026-12-27)
+
 ### Upgrading
 
 - `$mcp.addEndpoint` with an empty `roles` (in JS also `null` or `undefined`) now throws; it used to mean everyone. Remove `roles` from a tool everyone should see. In Go, `AddEndpoint` returns the error.

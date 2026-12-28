@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.1.0
 title: "Scopes"
 group: binary
 summary: "What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which."

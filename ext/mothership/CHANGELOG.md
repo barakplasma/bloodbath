@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.3 (2026-12-27)
+
 ### Added
 
 - The fleet's traffic ([edge.traffic/v1](../contracts/edge/traffic/v1/README.md)): each edge reports how many requests entered it, its errors, and its busiest hosts, IP addresses and countries, and sends a sample of its requests while someone watches. Upgrade the mothership first: an edge that can't report logs one warning and works as before.

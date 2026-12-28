@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.0.2
 title: "API URL"
 group: binary
 summary: "One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site."

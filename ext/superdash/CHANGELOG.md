@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-27)
+
 - New: a second dashboard at `/_/` that superusers and your app's own users can both sign in to. PocketBase's opens until a superuser chooses this one with **Try the new Superdash!**. **Go back to the old superadmin** in Superdash, and **Use the classic superadmin** on its sign-in page, switch back. Everyone's choice is saved with their account.
 - New: your app's own users can use PocketBase's dashboard too, once their collection is let in. They see the collections that their roles and the API rules let them list, and can change what the rules allow. An app adds screens of its own there with `pocketone.screen`, and the `+superdash.ts` of the same page in Superdash has their place in the menu and who may open them. An account that may open any gets those instead of the collections.
 - New: Settings > Extensions > Superdash in PocketBase's dashboard chooses whose accounts can sign in.
@@ -24,3 +26,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - New: it asks before it deletes an index, emails an account or signs it out everywhere, changes `verified` by hand, renames a collection or field, saves API rules on https, or points an OIDC provider with linked accounts at another server.
 - New: the logs search suggests names and keeps recent searches. Drag across the chart to zoom, and move it earlier or later.
 - New: `superdashtest`, for testing an extension's dashboard pages.
+

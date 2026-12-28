@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.2
+version: 0.0.3
 title: "Mothership"
 group: many
 summary: "A control plane and its edges, across regions."

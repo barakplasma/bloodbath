@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.3
+version: 0.0.4
 title: "Edge"
 group: many
 summary: "Forwards each request to the edge that owns the instance."

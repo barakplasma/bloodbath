@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.1 (2026-12-27)
+
 ### Added
 
 - AI pages in [Superdash](../superdash/README.md): **AI → Usage**, and **Providers**, **Models** and **Limits** in **Settings → AI**. **Limits** shows what's left of a limit as well as what's used.

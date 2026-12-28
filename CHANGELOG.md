@@ -48,6 +48,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.18 (2026-12-27)
+
 ### Highlights
 
 - **Node and web APIs in hooks.** Hooks and page code have `fetch`, streams, `crypto.subtle`, workers, `WebAssembly` and many of Node's built-in modules, so npm packages such as `pdfkit`, `axios` and `jsonwebtoken` run in them ([JS engine](ext/jsvm/CHANGELOG.md), [examples](https://pocketone.dev/blog/web-and-node-apis-in-your-hooks)).
@@ -101,6 +103,48 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - The `pocketone` Agent Skill lists every extension and contract. It was missing 32 contracts, among them `billing/v1`, `cache/v1`, `kv/v1` and all the AI ones, and its description now names those features. Update with `/plugin marketplace update pocketone` or `npx skills update pocketone`.
 - `bulkmail: {enabled: false}`, `cache: {enabled: false}` and `llm: {enabled: false}` turn the extension off. They were accepted and ignored.
 - **Security:** saves that replace the same record's file at the same time no longer leave the replaced files in storage. Anyone allowed to update a file field could fill the disk this way. Files already left behind stay there. Saving a new file to a record that was deleted during the upload now returns an error; it used to succeed and leave the file behind.
+
+### Extensions
+
+- [API Tokens](ext/api-tokens/CHANGELOG.md#050-2026-12-27) 0.4.0 → 0.5.0 (has upgrade steps)
+- [API URL](ext/api-url/CHANGELOG.md#002-2026-12-27) 0.0.1 → 0.0.2
+- [Billing](ext/billing/CHANGELOG.md#021-2026-12-27) 0.2.0 → 0.2.1
+- [Bulk Mail](ext/bulkmail/CHANGELOG.md#030-2026-12-27) 0.2.0 → 0.3.0 (has upgrade steps)
+- [Cache](ext/cache/CHANGELOG.md#012-2026-12-27) 0.1.1 → 0.1.2
+- [Check](ext/check/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [Config](ext/config/CHANGELOG.md#012-2026-12-27) 0.1.1 → 0.1.2
+- [Creem](ext/creem/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Deploy](ext/deploy/CHANGELOG.md#030-2026-12-27) 0.2.3 → 0.3.0 (has upgrade steps)
+- [Desktop](ext/desktop/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Edge](ext/edge/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Files](ext/files/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [Fleet Map](ext/fleet-map/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [JSVM](ext/jsvm/CHANGELOG.md#030-2026-12-27) 0.2.2 → 0.3.0 (has upgrade steps)
+- [Key-Value Store](ext/kv/CHANGELOG.md#010-2026-12-27) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Litestream](ext/litestream/CHANGELOG.md#020-2026-12-27) 0.1.0 → 0.2.0 (has upgrade steps)
+- [LLM](ext/llm/CHANGELOG.md#021-2026-12-27) 0.2.0 → 0.2.1
+- [LLM Search](ext/llm-search/CHANGELOG.md#021-2026-12-27) 0.2.0 → 0.2.1
+- [llms.txt](ext/llms-txt/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [Mail Relay](ext/mailrelay/CHANGELOG.md#002-2026-12-27) 0.0.1 → 0.0.2
+- [Mail Trap](ext/mailtrap/CHANGELOG.md#002-2026-12-27) 0.0.1 → 0.0.2
+- [MCP](ext/mcp/CHANGELOG.md#010-2026-12-27) 0.0.3 → 0.1.0 (has upgrade steps)
+- [Mothership](ext/mothership/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [OAuth Server](ext/oauth-server/CHANGELOG.md#020-2026-12-27) 0.1.0 → 0.2.0 (has upgrade steps)
+- [Paddle](ext/paddle/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Pages](ext/pages/CHANGELOG.md#040-2026-12-27) 0.3.0 → 0.4.0 (has upgrade steps)
+- [Pocker](ext/pocker/CHANGELOG.md#017-2026-12-27) 0.1.6 → 0.1.7
+- [Remotes](ext/remotes/CHANGELOG.md#020-2026-12-27) 0.1.2 → 0.2.0 (has upgrade steps)
+- [robots.txt](ext/robots-txt/CHANGELOG.md#011-2026-12-27) 0.1.0 → 0.1.1
+- [Roles](ext/roles/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [Sandbox](ext/sandbox/CHANGELOG.md#007-2026-12-27) 0.0.6 → 0.0.7
+- [Scopes](ext/scopes/CHANGELOG.md#010-2026-12-27) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Amazon SES](ext/ses/CHANGELOG.md#011-2026-12-27) 0.1.0 → 0.1.1
+- [sitemap.xml](ext/sitemap-xml/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [Standard Set](ext/standard/CHANGELOG.md#020-2026-12-27) 0.1.5 → 0.2.0 (has upgrade steps)
+- [Stripe](ext/stripe/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Superdash](ext/superdash/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [Templates](ext/templates/CHANGELOG.md#010-2026-12-27) 0.0.2 → 0.1.0 (has upgrade steps)
+- [Vacuum](ext/vacuum/CHANGELOG.md#010-2026-12-27) 0.0.4 → 0.1.0 (has upgrade steps)
 
 ## v0.0.1-alpha.17 (2026-12-24)
 
