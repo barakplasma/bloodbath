@@ -18,6 +18,7 @@ on:
 jobs:
   trailer:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v6
         with:
