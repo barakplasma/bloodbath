@@ -41,11 +41,8 @@ priv struct Packer {
     para_at: u64,
 }
 
-/// shortcut: a heading underlined with === or --- doesn't cut, and one inside an HTML comment does; when a source of such
-/// files gives wrong sections.
-///
-/// Cuts at headings, where each chunk carries its heading path ("Title › Section"), and at blank lines outside fenced
-/// code. `max` holds any one character.
+/// Cuts at headings, where each chunk carries its heading path ("Title › Section"), and at blank lines outside code.
+/// `max` holds any one character.
 pub fn split(d: Document, text: [u8], mut out: std.bytes.Bytes) -> Vec<Piece> requires d.max >= 4 {
     let p = Packer {
         d: d.clone(), pieces: [], heading: "", anchor: "", open: false, from: 0, start: 0, end: 0, para: 0, para_at: 0,
@@ -62,112 +59,75 @@ pub fn split(d: Document, text: [u8], mut out: std.bytes.Bytes) -> Vec<Piece> re
     }
     let stack: Vec<str> = [] // the heading at each level, "" where skipped
     let seen = Map.new<str, u64>()
-    let fence: Fence = NO_FENCE // the open one
-    let prose = false           // the last line was a paragraph's
-    let lists: Vec<u64> = []    // the column where each open list item's text starts
+    let marks: Vec<Mark> = if d.markdown { marks_of(text, at) } else { [] }
+    let k: u64 = 0 // the first of them that doesn't end before this line
     while at <= text.len() {
         let nl = std.bytes.find_byte(text, at, text.len(), '\n')
         let l = line_of(text, at, nl)
-        at = nl + 1
         i += 1
-        let first: u64 = 0
-        while first < l.len() && (l[first] == ' ' || l[first] >= 9 && l[first] <= 13) { first += 1 }
-        if first == l.len() {
-            prose = false
-            if fence.marks > 0 { add_line(mut p, i, l, mut out) } else { close(mut p, i - 1, mut out) }
-            continue
-        }
-        let column = indent(l)
-        let inside = lists.len() // how many of the open list items this line is in
-        while inside > 0 && column < lists[inside - 1] { inside -= 1 }
-        // a list item's end is its code block's too
-        if fence.lists > inside {
-            fence = NO_FENCE
-            prose = false
-        }
-        let deep = column - (if inside == 0 { 0 } else { lists[inside - 1] })
-        let f = if deep < 4 { fence_at(l, first) } else { NO_FENCE }
-        let was_prose = prose
-        prose = false
-        if fence.marks > 0 {
-            if f.char == fence.char && f.marks >= fence.marks && f.bare { fence = NO_FENCE }
-        } else if f.marks > 0 {
-            fence = f
-            fence.lists = inside
-            lists.truncate(inside)
-        } else if d.markdown && deep < 4 {
-            let (level, name): (u64, str) = if l[first] == '#' { heading(l[first..l.len()]) } else { (0, "") }
-            let item = item_at(l, first)
-            // a paragraph's next line may start before its list item's text
-            if level > 0 || item > first || !was_prose { lists.truncate(inside) }
-            if level > 0 {
+        while k < marks.len() && marks[k].to <= at { k += 1 }
+        let marked = k < marks.len() && marks[k].from <= nl
+        if marked && marks[k].level > 0 {
+            // a heading's first line, or one more of an underlined one's
+            if marks[k].from >= at {
+                let level = marks[k].level
                 close(mut p, i - 1, mut out)
                 emit(mut p, out.len(), out)
-                let id = heading_id(name, mut seen)
+                // Pages names an underlined heading of more lines by its last one
+                let name = ""
+                let last = ""
+                for line in marks[k].name.split("\n") {
+                    last = trim(line)
+                    if name != "" && last != "" { name.push(" ") }
+                    name.push(last)
+                }
+                let id = heading_id(last, mut seen)
                 p.anchor = if level > 1 { id } else { "" }
                 stack.truncate(level - 1)
                 while stack.len() < level - 1 { stack.push("") }
                 stack.push(name)
                 p.heading = path(title, stack)
-                continue
             }
-            prose = true
-            if item > first { lists.push(column + (item - first)) }
+        } else if skip_white(l, 0) == l.len() && !marked {
+            close(mut p, i - 1, mut out)
+        } else {
+            add_line(mut p, i, l, mut out)
         }
-        add_line(mut p, i, l, mut out)
+        at = nl + 1
     }
     close(mut p, i, mut out)
     emit(mut p, out.len(), out)
     p.pieces
 }
 
+/// A heading or a code block (level 0): text[from..to].
+priv struct Mark { from: u64, to: u64, level: u64, name: str }
+
+/// The headings and code blocks of the Markdown in text[at..], in order.
+priv fn marks_of(text: [u8], at: u64) -> Vec<Mark> {
+    let marks: Vec<Mark> = []
+    if at >= text.len() { return marks }
+    let s = md.EventStream.new(.Gfm)
+    s.feed(text[at..text.len()]) { batch, mut _inlines => add_marks(batch, at, mut marks) }
+    s.finish() { batch, mut _inlines => add_marks(batch, at, mut marks) }
+    marks
+}
+
+priv fn add_marks(batch: md.Batch, at: u64, mut marks: Vec<Mark>) {
+    for i in 0..batch.events.len() {
+        let from = at + batch.sources[i].start
+        let to = at + batch.sources[i].end
+        match batch.events[i] {
+            .Heading { level, text } => marks.push(Mark { from, to, level, name: text_of(text.slice(batch.text)) })
+            .Code { .. } => marks.push(Mark { from, to, level: 0, name: "" })
+            _ => {}
+        }
+    }
+}
+
 /// The line text[at..nl], without the \r of a \r\n.
 priv fn line_of(text: [u8], at: u64, nl: u64) -> [u8] {
     if nl < text.len() && nl > at && text[nl - 1] == '\r' { text[at..nl - 1] } else { text[at..nl] }
-}
-
-/// A line that opens or closes a code block. No marks: not one.
-@derive(Copy)
-priv struct Fence {
-    char: u8, // ` or ~
-    marks: u64,
-    bare: bool, // nothing follows the marks, so it can close one
-    lists: u64, // how many list items it's in
-}
-priv const NO_FENCE: Fence = Fence { char: 0, marks: 0, bare: false, lists: 0 }
-
-priv fn fence_at(l: [u8], at: u64) -> Fence {
-    let c = l[at]
-    if c != '`' && c != '~' { return NO_FENCE }
-    let to = at
-    while to < l.len() && l[to] == c { to += 1 }
-    // ```a``` on one line is code in a text
-    if to - at < 3 || c == '`' && std.bytes.find_byte(l, to, l.len(), '`') < l.len() { return NO_FENCE }
-    Fence { char: c, marks: to - at, bare: skip_white(l, to) == l.len(), lists: 0 }
-}
-
-/// The column a line's text starts at: a tab goes to the next multiple of 4.
-priv fn indent(l: [u8]) -> u64 {
-    let column: u64 = 0
-    for c in l {
-        if c == ' ' { column += 1 } else if c == '\t' { column += 4 - column % 4 } else { break }
-    }
-    column
-}
-
-/// Where the text of the list item that starts at l[at] starts, or `at` when none does.
-priv fn item_at(l: [u8], at: u64) -> u64 {
-    let i = at
-    while i < l.len() && i - at < 9 && l[i] >= '0' && l[i] <= '9' { i += 1 }
-    if i == l.len() { return at }
-    let c = l[i]
-    if if i == at { c != '-' && c != '*' && c != '+' } else { c != '.' && c != ')' } { return at }
-    let from = i + 1
-    let to = from
-    while to < l.len() && l[to] == ' ' { to += 1 }
-    if to == from && to < l.len() && l[to] != '\t' { return at }
-    // four more spaces are an indented code block's
-    if to == from || to == l.len() || to - from > 4 { from + 1 } else { to }
 }
 
 priv fn add_line(mut p: Packer, line: u64, l: [u8], mut out: std.bytes.Bytes) {
@@ -301,19 +261,6 @@ priv fn path(title: str, stack: Vec<str>) -> str {
         if h != "" { parts.push(h.clone()) }
     }
     std.text.join(parts, " › ")
-}
-
-/// A heading line's level (1-6) and text, or 0. Marks at its end are left out after a space only: "# C#" is C#.
-priv fn heading(l: [u8]) -> (u64, str) {
-    let level: u64 = 0
-    while level < l.len() && l[level] == '#' { level += 1 }
-    if level > 6 || level < l.len() && l[level] != ' ' && l[level] != '\t' { return (0, "") }
-    let from = skip_white(l, level)
-    let to = trim_end(l, from)
-    let marks = to
-    while marks > from && l[marks - 1] == '#' { marks -= 1 }
-    if marks == from || l[marks - 1] == ' ' || l[marks - 1] == '\t' { to = trim_end(l[0..marks], from) }
-    (level, text_of(l[from..to]))
 }
 
 /// The id PocketOne's Pages gives a heading (ext/pages/markdown.go), from its Markdown: lowercase, only a-z, 0-9, _, -

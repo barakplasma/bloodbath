@@ -187,10 +187,10 @@ turns pages, commits and records into text, cuts documents into chunks, checks l
 ranks. Go keeps the database, network, files, Git, zips, goroutines and hooks, and the
 comparison of vectors, which stay in memory between searches. After changing it, run `go generate`.
 [`reference_test.go`](reference_test.go) holds pages to a browser's HTML parser, and chunks to the Markdown parser Pages
-renders with: the same words, headings and ids. Two limits: a heading underlined with `===` or `---` doesn't start a
-section, and a `# line` inside an HTML comment does. A 300 KB page takes about 2.5 ms and a 50 KB document 0.3 ms on a
-2.1 GHz Xeon (`go test -run '^$' -bench Blood`; `blood/bench` is for `blood profile`). 32-bit ARM, s390x and ppc64le are 40
-to 90 times slower: 0.4 seconds for a MB of documentation on a 32-bit build, 22 for a MB of nothing but headings.
+renders with: the same words, headings and ids. One limit: a line like `| a |` over a bare `---` is a table here and a heading in
+Pages. A 300 KB page takes about 2.5 ms and a 50 KB document 0.5 ms on a
+2.1 GHz Xeon (`go test -run '^$' -bench Blood`; `blood/bench` is for `blood profile`). 32-bit ARM, s390x and ppc64le are 30
+to 90 times slower: 0.5 seconds for a MB of documentation on a 32-bit build, 24 for a MB of nothing but headings.
 
 **Changing the embedding model** while documents are embedded, added and searched is a protocol between `model.go`,
 `worker.go`, `documents.go` and `rank.go`. [`blood/switch`](blood/switch/switch_tests.blood) is a model of it: `blood test`
