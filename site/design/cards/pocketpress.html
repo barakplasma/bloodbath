@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- A blog on the left, and the joey writing its next post with a pencil -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const line = (x, y, w, c = '#d5c9b4') => `<rect x="${x}" y="${y}" width="${w}" height="12" rx="6" fill="${c}"/>`
+  const post = (y, c, a, b) => `<rect x="44" y="${y}" width="150" height="100" rx="8" fill="${c}"/>
+    <rect x="218" y="${y + 6}" width="${a}" height="20" rx="6" fill="#2a231d"/>${line(218, y + 46, 320)}${line(218, y + 72, b)}`
+  const site = win(610, 500, '#2b2f4e', '#faf6ee', `
+    ${text(305, 112, 44, '#2a231d', 'word', 'PocketPress')}
+    <path d="M44 138 H566" stroke="#d5c9b4" stroke-width="3"/>
+    ${line(170, 156, 70, '#8f2f22')}${line(270, 156, 70, '#b9ab93')}${line(370, 156, 70, '#b9ab93')}
+    ${post(196, '#e08a5b', 260, 250)}${post(316, '#4f8f8a', 210, 290)}
+    <rect x="44" y="436" width="150" height="64" fill="#e3b448"/><rect x="218" y="442" width="240" height="20" rx="6" fill="#2a231d"/>`)
+  const sheet = `<rect width="230" height="250" rx="10" fill="#fff"/><rect x="24" y="26" width="140" height="20" rx="6" fill="#2a231d"/>
+    <rect x="24" y="64" width="182" height="60" rx="6" fill="#e3b448"/>${line(24, 146, 182)}${line(24, 172, 150)}${line(24, 198, 90, '#8f2f22')}`
+  const pencil = `<path d="M0 0 L26 -14 V14 Z" fill="#f4dcb8"/><path d="M0 0 L9 -5 V5 Z" fill="#1b1f2e"/><rect x="26" y="-14" width="150" height="28" fill="#ffd25a"/>
+    <rect x="26" y="-5" width="150" height="10" fill="#f0a93b"/><rect x="176" y="-14" width="16" height="28" fill="#c3c9dd"/><rect x="192" y="-14" width="22" height="28" rx="6" fill="#f0645b"/>`
+  scene(`<rect width="1200" height="630" fill="#3a1f24"/><circle cx="930" cy="320" r="420" fill="url(#warm)"/>
+    ${at(50, 64, 1, site)}
+    ${at(680, 60, 1, JOEY + POCKET.replace(/<path d="M228.*/, ''))}
+    ${at(812, 330, 1, sheet, -4)}
+    ${at(680, 74, 1, paw(130))}
+    ${at(918, 526, 1, pencil, -42)}
+    ${at(700, 200, 1, paw(330))}`)
+</script>
+</body>
