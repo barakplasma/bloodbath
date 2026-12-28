@@ -7,8 +7,8 @@
 # (release-check.yml); both pass no base, so every module is tested. Pushes to main don't run it.
 #
 # `plan` checks the rules and lists the affected modules; `test` builds, vets and tests each one in its own job, in
-# parallel (a change to core or to .github/extensions tests all ~30); `blood` checks the Blood packages in ext/ and
-# runs their tests and proofs; `extensions` is the single overall result.
+# parallel (a change to core or to .github/extensions tests all ~30); `blood` runs the tests and proofs of the Blood
+# packages in ext/ and compiles them again; `extensions` is the single overall result.
 # An extension author runs the same checks locally with `go run ./.github/extensions test`. Generated files (the site,
 # contract indexes) are never checked here: local commits include them (.github/hooks/pre-commit) and main
 # regenerates them after an outside pull request merges (.github/regenerate.sh).
@@ -146,9 +146,11 @@ jobs:
 
   # Go's tests run the committed .wasm files and need no Blood; the proofs (blood/**/*_tests.blood) run only here.
   blood:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04 # with its LLVM 18: another linker makes other bytes
+    timeout-minutes: 15
     env:
+      BLOOD_WASM_LD: wasm-ld-18
+      CC: clang-18
       # the release ext/package.lock pins; the hash is from its SHA256SUMS.txt
       BLOOD: 0.0.25
       SHA256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
@@ -162,12 +164,29 @@ jobs:
           echo "$SHA256  blood.tar.gz" | sha256sum -c
           tar -xzf blood.tar.gz
           pwd >> "$GITHUB_PATH"
+          command -v wasm-ld-18 clang-18 || { sudo apt-get update -q && sudo apt-get install -yq lld-18 clang-18; }
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
       - name: Check, test and prove
         working-directory: ext
         run: |
           blood pkg fetch
           blood check --frozen
           blood test --frozen
+      # the test jobs run the committed files, so the same bytes are tested bytes
+      - name: The committed .wasm files are what their sources compile to
+        run: |
+          set -euo pipefail
+          dirs=$(grep -rlE '^//go:generate go run \S*/build ' ext --include='*.go' | xargs -n1 dirname | sort -u)
+          for dir in $dirs; do echo "$dir"; (cd "$dir" && go generate .); done
+          git diff --exit-code --stat -- '*.wasm' || { echo "::error::A .wasm file isn't what its sources compile to: run go generate in its extension with Blood $BLOOD and LLVM 18"; exit 1; }
+      - name: LLM Search with -tags blood
+        working-directory: ext/llm-search
+        run: |
+          (cd blood/rank && blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a)
+          go vet -tags blood . && go test -tags blood -count=1 .
 
   # The one check to watch or require: fails if the rules failed, any module did or Blood did.
   extensions:

@@ -78,4 +78,5 @@ as Billing's [`Records`](../../billing/blood/billing/store.blood), with a layer 
 - **Not for** what is a goroutine, a socket or a PocketBase hook: that stays in Go and calls the component.
 
 Compiling needs Blood 0.0.25, Clang and `wasm-ld` (LLVM's lld). `blood test` in `ext/` runs every component's Blood tests.
-CI runs them too (the `blood` job of [`extensions.yml`](../../../.github/workflows/extensions.yml)).
+CI runs them too, and compiles every component again to see that it gives the committed `.wasm` (the `blood` job of
+[`extensions.yml`](../../../.github/workflows/extensions.yml)). The linker's version changes the bytes: use LLVM 18's.
