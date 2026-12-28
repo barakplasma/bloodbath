@@ -1,11 +1,12 @@
 package billing
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -13,6 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+	"pocketone.dev/ext/extkit"
 )
 
 // Billing is billing on one app. Get it with [For].
@@ -81,6 +83,25 @@ func (b *Billing) skuByPrice(ctx context.Context, p paymentsv1.Processor, price 
 
 // --- items -----------------------------------------------------------------------------------------------------
 
+// active reports whether an item counts toward entitlements at now.
+func active(kind, status string, endsAt time.Time, now time.Time) bool {
+	switch kind {
+	case billingv1.KindSubscription:
+		switch status {
+		case paymentsv1.Trialing, paymentsv1.Active, paymentsv1.PastDue:
+			return true
+		case paymentsv1.Cancelling:
+			return endsAt.IsZero() || now.Before(endsAt)
+		}
+		return false
+	case billingv1.KindOrder:
+		return status == paymentsv1.Paid || status == paymentsv1.PartiallyRefunded
+	case billingv1.KindManual:
+		return status == paymentsv1.Active && (endsAt.IsZero() || now.Before(endsAt))
+	}
+	return false
+}
+
 func timePtr(d types.DateTime) *time.Time {
 	if d.IsZero() {
 		return nil
@@ -89,39 +110,30 @@ func timePtr(d types.DateTime) *time.Time {
 	return &t
 }
 
-// itemOf turns an item record into billing/v1's Item, all but whether it's active.
-func itemOf(r *core.Record) billingv1.Item {
+// ItemOf turns an item record into billing/v1's Item.
+func (b *Billing) ItemOf(r *core.Record) billingv1.Item { return itemAt(r, b.cfg.Now()) }
+
+// itemAt is ItemOf with Active as of now.
+func itemAt(r *core.Record, now time.Time) billingv1.Item {
 	return billingv1.Item{
 		ID: r.Id, OwnerCollection: r.GetString("owner_collection"), Owner: r.GetString("owner"),
 		Processor: r.GetString("processor"), Kind: r.GetString("kind"), ExternalID: r.GetString("external_id"),
 		Customer: r.GetString("customer"), SKU: r.GetString("sku"), Quantity: r.GetInt("quantity"),
 		Status: r.GetString("status"), RenewsAt: timePtr(r.GetDateTime("renews_at")), EndsAt: timePtr(r.GetDateTime("ends_at")),
 		Note: r.GetString("note"), Created: r.GetDateTime("created").Time(), Updated: r.GetDateTime("updated").Time(),
+		Active: active(r.GetString("kind"), r.GetString("status"), r.GetDateTime("ends_at").Time(), now),
 	}
 }
 
-// ItemOf turns an item record into billing/v1's Item.
-func (b *Billing) ItemOf(r *core.Record) (billingv1.Item, error) {
-	out, err := b.itemsOf([]*core.Record{r})
-	if err != nil {
-		return billingv1.Item{}, err
-	}
-	return out[0], nil
-}
-
-func (b *Billing) itemsOf(recs []*core.Record) ([]billingv1.Item, error) {
-	at := itemsAt{Items: make([]item, len(recs)), Now: b.cfg.Now().UnixMilli()}
-	for i, r := range recs {
-		at.Items[i] = itemFrom(r)
-	}
-	active, err := activeAt(context.Background(), at)
+// Items returns an owner's items, newest first.
+func (b *Billing) Items(ownerCollection, owner string) ([]billingv1.Item, error) {
+	recs, err := b.itemRecords(ownerCollection, owner)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]billingv1.Item, len(recs))
-	for i, r := range recs {
-		out[i] = itemOf(r)
-		out[i].Active = active[i]
+	out := make([]billingv1.Item, 0, len(recs))
+	for _, r := range recs {
+		out = append(out, b.ItemOf(r))
 	}
 	return out, nil
 }
@@ -131,44 +143,36 @@ func (b *Billing) itemRecords(ownerCollection, owner string) ([]*core.Record, er
 		dbx.Params{"c": ownerCollection, "o": owner})
 }
 
-// Items returns an owner's items, newest first.
-func (b *Billing) Items(ownerCollection, owner string) ([]billingv1.Item, error) {
-	recs, err := b.itemRecords(ownerCollection, owner)
-	if err != nil {
-		return nil, err
-	}
-	return b.itemsOf(recs)
-}
-
-// holding is an owner's items and the SKUs they are of.
-func (b *Billing) holding(ownerCollection, owner string) (holding, error) {
-	var out holding
-	recs, err := b.itemRecords(ownerCollection, owner)
-	if err != nil {
-		return out, err
-	}
-	known := map[string]bool{}
-	for _, r := range recs {
-		it := itemFrom(r)
-		out.Items = append(out.Items, it)
-		if known[it.SKU] {
-			continue
-		}
-		known[it.SKU] = true
-		if s, ok := b.SKUByKey(it.SKU); ok {
-			out.SKUs = append(out.SKUs, skuGrants{s.Key, s.Grants})
-		}
-	}
-	return out, nil
-}
-
 // Entitlements sums what an owner's active items grant.
 func (b *Billing) Entitlements(ownerCollection, owner string) (billingv1.Entitlements, error) {
-	h, err := b.holding(ownerCollection, owner)
+	items, err := b.Items(ownerCollection, owner)
 	if err != nil {
-		return billingv1.Entitlements{}, err
+		return billingv1.Entitlements{Totals: map[string]int{}, Sources: []billingv1.EntitlementPart{}}, err
 	}
-	return tally(context.Background(), holdingAt{h, b.cfg.Now().UnixMilli()})
+	return b.tally(items), nil
+}
+
+// tally sums what the active ones of items grant.
+func (b *Billing) tally(items []billingv1.Item) billingv1.Entitlements {
+	out := billingv1.Entitlements{Totals: map[string]int{}, Sources: []billingv1.EntitlementPart{}}
+	skus := map[string]SKU{}
+	for _, it := range items {
+		if !it.Active {
+			continue
+		}
+		p, ok := skus[it.SKU]
+		if !ok {
+			p, _ = b.SKUByKey(it.SKU)
+			skus[it.SKU] = p
+		}
+		q := max(it.Quantity, 1)
+		for name, per := range p.Grants {
+			n := per * q
+			out.Totals[name] += n
+			out.Sources = append(out.Sources, billingv1.EntitlementPart{Name: name, Amount: n, Item: it.ID})
+		}
+	}
+	return out
 }
 
 // Entitlement is one entitlement's total for an owner (0 when none).
@@ -190,46 +194,37 @@ func (b *Billing) findItem(processor, kind, externalID string) (*core.Record, er
 
 // purchase is a subscription or order as a processor reports it, the shape [Billing.write] stores.
 type purchase struct {
-	Kind      string            `json:"kind"`
-	ID        string            `json:"id"`
-	Customer  string            `json:"customer"`
-	Email     string            `json:"email"`
-	Price     string            `json:"price"`
-	Quantity  int               `json:"quantity"`
-	Status    string            `json:"status"`
-	RenewsAt  int64             `json:"renews_at"`
-	EndsAt    int64             `json:"ends_at"`
-	Reference string            `json:"reference"`
-	Metadata  map[string]string `json:"metadata"`
-
-	processor string
-	raw       json.RawMessage
-}
-
-func millisOf(t *time.Time) int64 {
-	if t == nil {
-		return 0
-	}
-	return millis(*t)
+	Kind      string
+	ID        string
+	Customer  string
+	Email     string
+	Price     string
+	Quantity  int
+	Status    string
+	RenewsAt  *time.Time
+	EndsAt    *time.Time
+	Reference string
+	Metadata  map[string]string
+	Raw       json.RawMessage
 }
 
 func fromSubscription(s paymentsv1.Subscription) purchase {
 	return purchase{Kind: billingv1.KindSubscription, ID: s.ID, Customer: s.Customer, Email: s.Email, Price: s.Price,
-		Quantity: s.Quantity, Status: s.Status, RenewsAt: millisOf(s.RenewsAt), EndsAt: millisOf(s.EndsAt), Reference: s.Reference,
-		Metadata: s.Metadata, raw: s.Raw}
+		Quantity: s.Quantity, Status: s.Status, RenewsAt: s.RenewsAt, EndsAt: s.EndsAt, Reference: s.Reference,
+		Metadata: s.Metadata, Raw: s.Raw}
 }
 
 func fromOrder(o paymentsv1.Order) purchase {
 	return purchase{Kind: billingv1.KindOrder, ID: o.ID, Customer: o.Customer, Email: o.Email, Price: o.Price,
-		Quantity: o.Quantity, Status: o.Status, Reference: o.Reference, Metadata: o.Metadata, raw: o.Raw}
+		Quantity: o.Quantity, Status: o.Status, Reference: o.Reference, Metadata: o.Metadata, Raw: o.Raw}
 }
-
-const sourceReconcile = "reconcile"
 
 // written is what [Billing.write] did.
 type written struct {
 	Item   *core.Record // nil: nothing written (Result says why)
 	Result string
+	Guest  *billingv1.GuestEvent // a pay-first purchase found or created its owner
+	Event  *billingv1.ItemEvent
 }
 
 // readPurchase re-reads what ref names from its processor.
@@ -245,20 +240,73 @@ func readPurchase(ctx context.Context, p paymentsv1.Processor, ref paymentsv1.Re
 	return purchase{}, fmt.Errorf("billing: nothing to read for %s", ref.Kind)
 }
 
-// store reads a purchase with read and writes it. When the item was written meanwhile, what was read may be older than
-// what the other writer read, so it's read again: webhooks can overlap each other and an owner's own changes, and the
-// newest state must win.
-func (b *Billing) store(ctx context.Context, p paymentsv1.Processor, ref paymentsv1.Ref, source, eventKind string, read func(again bool) (purchase, error)) (written, error) {
-	for try := range 5 {
-		seen, err := b.storedAt(p.Name(), ref)
+// errChanged: the item was stored again after its purchase was read, so the purchase may be older than the item.
+var errChanged = &extkit.Error{Code: "changed", Message: "the item kept changing while it was read from its processor; try again", Status: http.StatusConflict}
+
+// stamp identifies what an item holds ("" for no item), to tell whether it was stored since.
+func stamp(r *core.Record) string {
+	if r == nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, f := range []string{"updated", "owner_collection", "owner", "sku", "price", "customer", "email", "quantity", "status", "renews_at", "ends_at"} {
+		fmt.Fprintf(&b, "%q ", r.GetString(f))
+	}
+	return b.String()
+}
+
+// touch dates a stored item later than it was, also in one millisecond and when the clock was set back, so that every
+// store changes its stamp.
+func touch(rec *core.Record) {
+	if rec.IsNew() {
+		return
+	}
+	at := types.NowDateTime()
+	if old := rec.GetDateTime("updated"); !at.After(old) {
+		at = old.Add(time.Millisecond)
+	}
+	rec.SetRaw("updated", at)
+}
+
+// confirm stores an item again as it is, after its purchase was read and matched it: a webhook that read the purchase
+// earlier then reads it again, rather than store an older state. errChanged when the item was stored since seen.
+func (b *Billing) confirm(seen *core.Record) error {
+	return b.app.RunInTransaction(func(tx core.App) error {
+		rec, err := tx.FindRecordById(ItemsCollection, seen.Id)
+		if err != nil {
+			return err
+		}
+		if stamp(rec) != stamp(seen) {
+			return errChanged
+		}
+		touch(rec)
+		return tx.Save(rec)
+	})
+}
+
+// write reads the purchase ref names and stores it as an item. When the item was stored by someone else after the
+// read began, what was read may be the older state, so it reads again. act, when set, makes a change at the processor
+// and returns the purchase after it, in place of the first read. fill, when set, completes what was read.
+func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, ref paymentsv1.Ref, source, eventKind string, fill func(*purchase), act func() (purchase, error)) (written, error) {
+	for range 5 {
+		rec, err := b.findItem(p.Name(), ref.Kind, ref.ID)
 		if err != nil {
 			return written{}, err
 		}
-		pu, err := read(try > 0)
+		var pu purchase
+		if act != nil {
+			pu, err = act()
+			act = nil // it's changed there now; from here on only read
+		} else {
+			pu, err = readPurchase(ctx, p, ref)
+		}
 		if err != nil {
 			return written{}, err
 		}
-		w, err := b.write(ctx, p, pu, seen, source, eventKind)
+		if fill != nil {
+			fill(&pu)
+		}
+		w, err := b.store(ctx, p, pu, stamp(rec), source, eventKind)
 		if !errors.Is(err, errChanged) {
 			return w, err
 		}
@@ -266,20 +314,12 @@ func (b *Billing) store(ctx context.Context, p paymentsv1.Processor, ref payment
 	return written{}, errChanged
 }
 
-// storedAt is when the purchase's item was last stored, 0 when it has none.
-func (b *Billing) storedAt(processor string, ref paymentsv1.Ref) (int64, error) {
-	rec, err := b.findItem(processor, ref.Kind, ref.ID)
-	if err != nil || rec == nil {
-		return 0, err
-	}
-	return itemFrom(rec).Updated, nil
-}
-
-// write stores a purchase read when its item was as of seen: as the item it has, or a new one for the owner its checkout
-// names. errChanged when the item was written since.
-func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase, seen int64, source, eventKind string) (written, error) {
+// store stores a purchase that was read when its item was as of seen: as the item it has, or a new one for the owner
+// its checkout names. Hooks run after the transaction commits, so a handler's error never undoes the write.
+func (b *Billing) store(ctx context.Context, p paymentsv1.Processor, pu purchase, seen, source, eventKind string) (written, error) {
+	processor := p.Name()
 	// which SKU the price sells, asked before the transaction: the processor reads its own table
-	sku, _, err := b.skuByPrice(ctx, p, pu.Price)
+	sku, ok, err := b.skuByPrice(ctx, p, pu.Price)
 	if err != nil {
 		return written{}, err
 	}
@@ -287,27 +327,232 @@ func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase
 	if err != nil {
 		return written{}, err
 	}
-	pu.processor = p.Name()
-	return b.change(ctx, &storing{pu: pu}, source, eventKind, func(ctx context.Context) (change, error) {
-		return storePurchase(ctx, report{Now: b.cfg.Now().UnixMilli(), Seen: seen, Processor: pu.processor, Purchase: pu,
-			SKU: sku.Key, OwnerCollection: settings.OwnerCollection})
+	var w written
+	err = b.app.RunInTransaction(func(tx core.App) error {
+		tb := &Billing{app: tx, cfg: b.cfg}
+		rec, err := tb.findItem(processor, pu.Kind, pu.ID)
+		if err != nil {
+			return err
+		}
+		if stamp(rec) != seen {
+			return errChanged
+		}
+		var checkout *core.Record
+		if pu.Reference != "" {
+			checkout, _ = tx.FindRecordById(CheckoutsCollection, pu.Reference)
+		}
+		if rec == nil {
+			var ownerColl, owner, note string
+			var guest *billingv1.GuestEvent
+			if ok {
+				if ownerColl, owner, guest, err = tb.ownerFor(settings, checkout, pu); err != nil {
+					return err
+				}
+			}
+			if !ok || owner == "" {
+				// a purchase Billing can't place on its own: the app may know whose it is (OnUnmatched)
+				if sku, ok, ownerColl, owner, note, err = tb.unmatched(processor, pu, sku, ok, ownerColl, owner); err != nil {
+					return err
+				}
+			}
+			if !ok {
+				w.Result = "no SKU sells price " + pu.Price
+				return nil
+			}
+			if owner == "" {
+				w.Result = "not tied to an owner yet"
+				return nil
+			}
+			col, err := tx.FindCachedCollectionByNameOrId(ItemsCollection)
+			if err != nil {
+				return err
+			}
+			rec = core.NewRecord(col)
+			rec.Set("owner_collection", ownerColl)
+			rec.Set("owner", owner)
+			rec.Set("processor", processor)
+			rec.Set("kind", pu.Kind)
+			rec.Set("external_id", pu.ID)
+			if note != "" {
+				rec.Set("note", note)
+			}
+			w.Guest = guest
+		}
+		if ok {
+			rec.Set("sku", sku.Key)
+		}
+		rec.Set("price", pu.Price)
+		rec.Set("customer", pu.Customer)
+		if pu.Email != "" {
+			rec.Set("email", pu.Email)
+		}
+		rec.Set("quantity", max(pu.Quantity, 1))
+		rec.Set("status", pu.Status)
+		rec.Set("renews_at", timeOrEmpty(pu.RenewsAt))
+		rec.Set("ends_at", timeOrEmpty(pu.EndsAt))
+		if len(pu.Raw) > 0 {
+			rec.Set("data", pu.Raw)
+		}
+		if w.Event, err = tb.save(rec, source, eventKind); err != nil {
+			return err
+		}
+		if checkout != nil && checkout.GetString("status") != "completed" {
+			checkout.Set("status", "completed")
+			checkout.Set("item", rec.Id)
+			if checkout.GetString("owner") == "" {
+				checkout.Set("owner_collection", rec.GetString("owner_collection"))
+				checkout.Set("owner", rec.GetString("owner"))
+			}
+			if err := tx.Save(checkout); err != nil {
+				return err
+			}
+		}
+		w.Item = rec
+		w.Result = fmt.Sprintf("%s %s ×%d", pu.Kind, pu.Status, rec.GetInt("quantity"))
+		return nil
 	})
+	if err != nil || w.Item == nil {
+		return w, err
+	}
+	return w, b.raise(&w)
 }
 
-// raise fires the item and guest hooks after a write committed. One's error doesn't stop the other: when the processor
-// sends the event again, the item is there already and its guest event wouldn't come back.
-func (b *Billing) raise(st *storing, c change, source, eventKind string) error {
-	after, err := b.ItemOf(st.rec)
+// save stores an item inside b's transaction and returns the change to raise once it commits. The totals before count
+// the item as it was when it was last stored: a paid period that has run out since is a loss this change reports. The
+// changes an app is told of then add up to what the owner has.
+func (b *Billing) save(rec *core.Record, source, eventKind string) (*billingv1.ItemEvent, error) {
+	ev := &billingv1.ItemEvent{Source: source, EventKind: eventKind}
+	if !rec.IsNew() {
+		old := rec.Original()
+		it := itemAt(old, old.GetDateTime("updated").Time())
+		ev.Before = &it
+	}
+	coll, owner := rec.GetString("owner_collection"), rec.GetString("owner")
+	had, err := b.itemRecords(coll, owner)
 	if err != nil {
+		return nil, err
+	}
+	touch(rec)
+	if err := b.app.Save(rec); err != nil {
+		return nil, err
+	}
+	has, err := b.itemRecords(coll, owner)
+	if err != nil {
+		return nil, err
+	}
+	now := rec.GetDateTime("updated").Time()
+	totals := func(recs []*core.Record, own *billingv1.Item) map[string]int {
+		items := make([]billingv1.Item, 0, len(recs))
+		for _, r := range recs {
+			if own != nil && r.Id == own.ID {
+				items = append(items, *own)
+			} else {
+				items = append(items, itemAt(r, now))
+			}
+		}
+		return b.tally(items).Totals
+	}
+	ev.After = itemAt(rec, now)
+	ev.EntitlementsBefore, ev.EntitlementsAfter = totals(had, ev.Before), totals(has, nil)
+	return ev, nil
+}
+
+// raise fires the item and guest hooks after a write committed. The guest hook runs even when an item handler fails:
+// the processor sends the event again, but by then the item is stored and nobody is a guest.
+func (b *Billing) raise(w *written) error {
+	w.Event.App = b.app
+	err := billingv1.OnItemChanged(b.app).Trigger(w.Event)
+	if w.Guest == nil {
 		return err
 	}
-	err = billingv1.OnItemChanged(b.app).Trigger(&billingv1.ItemEvent{App: b.app, Before: st.before, After: after,
-		EntitlementsBefore: c.Before, EntitlementsAfter: c.After, Source: source, EventKind: eventKind})
-	if c.Guest == nil {
-		return err
+	w.Guest.App = b.app
+	w.Guest.Item = w.Event.After
+	return errors.Join(err, billingv1.OnGuestPurchase(b.app).Trigger(w.Guest))
+}
+
+func timeOrEmpty(t *time.Time) any {
+	if t == nil || t.IsZero() {
+		return ""
 	}
-	return errors.Join(err, billingv1.OnGuestPurchase(b.app).Trigger(&billingv1.GuestEvent{App: b.app, Item: after,
-		Checkout: c.Guest.Checkout, Email: c.Guest.Email, Created: c.Guest.Created}))
+	return *t
+}
+
+// unmatched raises OnUnmatched for a new purchase with no SKU or no owner and returns what its handlers decided: the SKU
+// (the price's own, or the one a handler named), the owner and the note to store. The owner's collection comes back as
+// its id.
+func (b *Billing) unmatched(processor string, pu purchase, sku SKU, ok bool, ownerColl, owner string) (SKU, bool, string, string, string, error) {
+	ue := &billingv1.UnmatchedEvent{App: b.app, Processor: processor, Kind: pu.Kind, ID: pu.ID, Customer: pu.Customer,
+		Email: pu.Email, Price: pu.Price, Quantity: pu.Quantity, Metadata: pu.Metadata, Raw: pu.Raw,
+		OwnerCollection: ownerColl, Owner: owner}
+	if ok {
+		ue.SKU = sku.Key
+	}
+	if err := billingv1.OnUnmatched(b.app).Trigger(ue); err != nil {
+		return sku, ok, ownerColl, owner, "", fmt.Errorf("billing: unmatched %s %s: %w", pu.Kind, pu.ID, err)
+	}
+	if !ok && ue.SKU != "" {
+		sku, ok = b.SKUByKey(ue.SKU)
+	}
+	if ue.Owner == "" || ue.OwnerCollection == "" {
+		return sku, ok, ownerColl, owner, ue.Note, nil
+	}
+	col, err := b.app.FindCachedCollectionByNameOrId(ue.OwnerCollection)
+	if err != nil {
+		return sku, ok, ownerColl, owner, "", fmt.Errorf("billing: unmatched %s %s: owner collection: %w", pu.Kind, pu.ID, err)
+	}
+	return sku, ok, col.Id, ue.Owner, ue.Note, nil
+}
+
+// ownerFor decides who a new item belongs to: its checkout's owner; for a pay-first checkout, the owner with the
+// checkout email (created when the settings allow). "" means not yet.
+func (b *Billing) ownerFor(s Settings, checkout *core.Record, pu purchase) (coll, owner string, guest *billingv1.GuestEvent, err error) {
+	if checkout != nil && checkout.GetString("owner") != "" {
+		return checkout.GetString("owner_collection"), checkout.GetString("owner"), nil, nil
+	}
+	if checkout == nil {
+		// a purchase made outside billing's checkout (the processor's own link) names its owner in metadata
+		if pu.Metadata["owner"] != "" && pu.Metadata["owner_collection"] != "" {
+			if r, err := b.app.FindRecordById(pu.Metadata["owner_collection"], pu.Metadata["owner"]); err == nil {
+				return r.Collection().Id, r.Id, nil, nil
+			}
+		}
+		return "", "", nil, nil
+	}
+	coll = checkout.GetString("owner_collection")
+	if coll == "" {
+		coll = s.OwnerCollection
+	}
+	col, err := b.app.FindCollectionByNameOrId(coll)
+	if err != nil {
+		return "", "", nil, err
+	}
+	email := strings.TrimSpace(pu.Email)
+	if email == "" {
+		email = strings.TrimSpace(checkout.GetString("email"))
+	}
+	if email == "" {
+		return "", "", nil, nil
+	}
+	guest = &billingv1.GuestEvent{Checkout: checkout.Id, Email: email}
+	// processors don't keep an address's case, and not every auth collection's email index ignores it
+	rec := &core.Record{}
+	err = b.app.RecordQuery(col).AndWhere(dbx.NewExp("LOWER([[email]]) = LOWER({:e})", dbx.Params{"e": email})).Limit(1).One(rec)
+	if err == nil {
+		return col.Id, rec.Id, guest, nil
+	}
+	if !errors.Is(err, errNoRows) {
+		return "", "", nil, err
+	}
+	// no owner has this email: the app makes one, or the purchase waits for one
+	oe := &billingv1.OwnerEvent{App: b.app, Collection: col, Email: email, Checkout: checkout.Id}
+	if err := billingv1.OnOwnerNeeded(b.app).Trigger(oe); err != nil {
+		return "", "", nil, fmt.Errorf("billing: an owner for %s: %w", checkout.Id, err)
+	}
+	if oe.Owner == "" {
+		return "", "", nil, nil
+	}
+	guest.Created = true
+	return col.Id, oe.Owner, guest, nil
 }
 
 // --- webhooks ----------------------------------------------------------------------------------------------------
@@ -334,12 +579,14 @@ func (b *Billing) applyOne(ctx context.Context, p paymentsv1.Processor, ev payme
 	default:
 		return "ignored: about " + ev.About.Kind, "", nil
 	}
-	w, err := b.store(ctx, p, ev.About, "webhook", ev.Kind, func(bool) (purchase, error) {
-		pu, err := readPurchase(ctx, p, ev.About)
-		pu.Reference = cmp.Or(pu.Reference, ev.Reference)
-		pu.Email = cmp.Or(pu.Email, ev.Email)
-		return pu, err
-	})
+	w, err := b.write(ctx, p, ev.About, "webhook", ev.Kind, func(pu *purchase) {
+		if pu.Reference == "" {
+			pu.Reference = ev.Reference
+		}
+		if pu.Email == "" {
+			pu.Email = ev.Email
+		}
+	}, nil)
 	if err != nil {
 		return "", "", err
 	}
@@ -385,15 +632,49 @@ func (b *Billing) Sync(ctx context.Context, itemID string, source string) (*core
 	if !ok {
 		return nil, fmt.Errorf("billing: processor %q isn't installed", rec.GetString("processor"))
 	}
-	ref := paymentsv1.Ref{Kind: rec.GetString("kind"), ID: rec.GetString("external_id")}
-	w, err := b.store(ctx, p, ref, source, "", func(bool) (purchase, error) { return readPurchase(ctx, p, ref) })
+	w, err := b.write(ctx, p, refOf(rec), source, "", nil, nil)
 	if err != nil {
 		return nil, err
 	}
 	return w.Item, nil
 }
 
-// Reconcile re-reads every item that hasn't ended and corrects those that differ; with dryRun it only reports them.
+// refOf names an item's purchase at its processor.
+func refOf(item *core.Record) paymentsv1.Ref {
+	return paymentsv1.Ref{Kind: item.GetString("kind"), ID: item.GetString("external_id")}
+}
+
+// compare says how an item differs from its purchase, as it is and as it would be: the status and quantity, then
+// whatever else differs. sku is what the purchase's price sells, "" when nothing does (the item then keeps its own).
+func compare(item *core.Record, pu purchase, sku string) (was, now string, differs bool) {
+	was = fmt.Sprintf("%s ×%d", item.GetString("status"), item.GetInt("quantity"))
+	now = fmt.Sprintf("%s ×%d", pu.Status, max(pu.Quantity, 1))
+	differs = was != now
+	add := func(before, after string) {
+		if before != after {
+			was, now, differs = was+", "+before, now+", "+after, true
+		}
+	}
+	if sku == "" {
+		sku = item.GetString("sku")
+	}
+	add(item.GetString("sku")+" at "+item.GetString("price"), sku+" at "+pu.Price)
+	date := func(t *time.Time) string {
+		if t == nil || t.IsZero() {
+			return "never"
+		}
+		return t.UTC().Truncate(time.Millisecond).Format(time.RFC3339Nano) // as PocketBase stores it
+	}
+	add("renews "+date(timePtr(item.GetDateTime("renews_at"))), "renews "+date(pu.RenewsAt))
+	add("ends "+date(timePtr(item.GetDateTime("ends_at"))), "ends "+date(pu.EndsAt))
+	add("customer "+item.GetString("customer"), "customer "+pu.Customer)
+	if pu.Email != "" {
+		add(item.GetString("email"), pu.Email)
+	}
+	return was, now, differs
+}
+
+// Reconcile re-reads every item that hasn't ended; with dryRun it only reports what would change.
 func (b *Billing) Reconcile(dryRun bool) (billingv1.ReconcileResult, error) {
 	res := billingv1.ReconcileResult{Changed: []billingv1.ItemChange{}}
 	recs, err := b.app.FindRecordsByFilter(ItemsCollection,
@@ -402,56 +683,45 @@ func (b *Billing) Reconcile(dryRun bool) (billingv1.ReconcileResult, error) {
 	if err != nil {
 		return res, err
 	}
+	ctx := context.Background()
 	for _, rec := range recs {
 		res.Checked++
-		c, err := b.reconcile(context.Background(), rec.Id, dryRun)
-		if c != nil {
-			res.Changed = append(res.Changed, *c)
+		p, ok := paymentsv1.Contract.Get(b.app, rec.GetString("processor"))
+		if !ok {
+			res.Errors = append(res.Errors, billingv1.ReconcileErr{Item: rec.Id, Error: "processor " + rec.GetString("processor") + " isn't installed"})
+			continue
+		}
+		pu, err := readPurchase(ctx, p, refOf(rec))
+		var sku SKU
+		if err == nil {
+			sku, _, err = b.skuByPrice(ctx, p, pu.Price)
 		}
 		if err != nil {
+			res.Errors = append(res.Errors, billingv1.ReconcileErr{Item: rec.Id, Error: err.Error()})
+			continue
+		}
+		was, now, differs := compare(rec, pu, sku.Key)
+		if differs {
+			res.Changed = append(res.Changed, billingv1.ItemChange{Item: rec.Id, Before: was, After: now})
+		}
+		if dryRun {
+			continue
+		}
+		if !differs {
+			err := b.confirm(rec)
+			if err == nil {
+				continue
+			}
+			if !errors.Is(err, errChanged) {
+				res.Errors = append(res.Errors, billingv1.ReconcileErr{Item: rec.Id, Error: err.Error()})
+				continue
+			}
+		}
+		if _, err := b.write(ctx, p, refOf(rec), "reconcile", "", nil, nil); err != nil {
 			res.Errors = append(res.Errors, billingv1.ReconcileErr{Item: rec.Id, Error: err.Error()})
 		}
 	}
 	return res, nil
-}
-
-// reconcile corrects one item. It gives what differed, nil for nothing. An item that is right is stored again too: a
-// webhook's handler that read an older purchase then reads it again, instead of storing it after this.
-func (b *Billing) reconcile(ctx context.Context, id string, dryRun bool) (*billingv1.ItemChange, error) {
-	for range 5 {
-		rec, err := b.app.FindRecordById(ItemsCollection, id)
-		if err != nil {
-			return nil, err
-		}
-		p, ok := paymentsv1.Contract.Get(b.app, rec.GetString("processor"))
-		if !ok {
-			return nil, errors.New("processor " + rec.GetString("processor") + " isn't installed")
-		}
-		pu, err := readPurchase(ctx, p, paymentsv1.Ref{Kind: rec.GetString("kind"), ID: rec.GetString("external_id")})
-		if err != nil {
-			return nil, err
-		}
-		sku, _, err := b.skuByPrice(ctx, p, pu.Price)
-		if err != nil {
-			return nil, err
-		}
-		it := itemFrom(rec)
-		d, err := compare(ctx, compared{it, pu, sku.Key})
-		if err != nil {
-			return nil, err
-		}
-		var c *billingv1.ItemChange
-		if d.Differs {
-			c = &billingv1.ItemChange{Item: id, Before: d.Before, After: d.After}
-		}
-		if dryRun {
-			return c, nil
-		}
-		if _, err := b.write(ctx, p, pu, it.Updated, sourceReconcile, ""); !errors.Is(err, errChanged) {
-			return c, err
-		}
-	}
-	return nil, errChanged
 }
 
 // --- manual grants -------------------------------------------------------------------------------------------------
@@ -473,23 +743,52 @@ func (b *Billing) Grant(in billingv1.GrantInput) (*core.Record, error) {
 	if _, err := b.app.FindRecordById(col, in.Owner); err != nil {
 		return nil, badRequest("no owner " + in.Owner + " in " + col.Name)
 	}
-	w, err := b.change(context.Background(), &storing{}, "grant", "", func(ctx context.Context) (change, error) {
-		return storeGrant(ctx, grant{OwnerCollection: col.Id, Owner: in.Owner, SKU: in.SKU, Quantity: in.Quantity,
-			EndsAt: millisOf(in.EndsAt), Note: in.Note})
+	if _, ok := b.SKUByKey(in.SKU); !ok {
+		return nil, billingv1.ErrUnknownSKU
+	}
+	items, err := b.app.FindCachedCollectionByNameOrId(ItemsCollection)
+	if err != nil {
+		return nil, err
+	}
+	rec := core.NewRecord(items)
+	rec.Set("owner_collection", col.Id)
+	rec.Set("owner", in.Owner)
+	rec.Set("kind", billingv1.KindManual)
+	rec.Set("sku", in.SKU)
+	rec.Set("quantity", max(in.Quantity, 1))
+	rec.Set("status", paymentsv1.Active)
+	rec.Set("ends_at", timeOrEmpty(in.EndsAt))
+	rec.Set("note", in.Note)
+	w := written{Item: rec}
+	err = b.app.RunInTransaction(func(tx core.App) error {
+		w.Event, err = (&Billing{app: tx, cfg: b.cfg}).save(rec, "grant", "")
+		return err
 	})
-	return w.Item, err
+	if err != nil {
+		return nil, err
+	}
+	return rec, b.raise(&w)
 }
 
 // Revoke ends a manual item.
 func (b *Billing) Revoke(itemID string) (*core.Record, error) {
-	st := &storing{}
-	w, err := b.change(context.Background(), st, "grant", "", func(ctx context.Context) (change, error) {
-		rec, err := st.tb.app.FindRecordById(ItemsCollection, itemID)
+	var w written
+	err := b.app.RunInTransaction(func(tx core.App) error {
+		rec, err := tx.FindRecordById(ItemsCollection, itemID)
 		if err != nil {
-			return change{}, errNoItem
+			return errNoItem
 		}
-		st.keep(rec)
-		return storeRevoke(ctx, revoke{itemFrom(rec), b.cfg.Now().UnixMilli()})
+		if rec.GetString("kind") != billingv1.KindManual {
+			return badRequest("only manual items can be revoked; cancel or refund the others")
+		}
+		rec.Set("status", paymentsv1.Ended)
+		rec.Set("ends_at", b.cfg.Now())
+		w.Item = rec
+		w.Event, err = (&Billing{app: tx, cfg: b.cfg}).save(rec, "grant", "")
+		return err
 	})
-	return w.Item, err
+	if err != nil {
+		return nil, err
+	}
+	return w.Item, b.raise(&w)
 }

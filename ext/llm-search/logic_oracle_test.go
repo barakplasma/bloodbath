@@ -55,10 +55,6 @@ func goSkipPath(p string, exclude []string) bool {
 	return false
 }
 
-// skipElements are left out of a page's text.
-var skipElements = map[string]bool{"script": true, "style": true, "noscript": true, "svg": true, "nav": true,
-	"footer": true, "template": true, "iframe": true, "form": true, "button": true, "head": false}
-
 // goHTML is a page's readable text as Markdown: headings as #, list items as -, code blocks fenced, the
 // title as front matter; scripts, styles, navigation and footers left out. Unlike the Go it replaced, no tag cuts a word:
 // reference_test.go says what is right, and this holds broken pages to x/net's tokenizer.
@@ -166,26 +162,6 @@ func goHTML(src string) string {
 	}
 }
 
-func collapseBlankLines(s string) string {
-	lines := strings.Split(s, "\n")
-	out := make([]string, 0, len(lines))
-	blank := 0
-	for _, l := range lines {
-		l = strings.TrimRight(l, " ")
-		if strings.TrimSpace(l) == "" {
-			blank++
-			if blank > 1 {
-				continue
-			}
-			l = ""
-		} else {
-			blank = 0
-		}
-		out = append(out, l)
-	}
-	return strings.Join(out, "\n")
-}
-
 // goCommit is a commit as a document: its subject as the title, then its body, author, date and the files it
 // changed (as far as the shallow history reaches).
 func goCommit(c commit) string {
@@ -265,15 +241,6 @@ func goCommonTop(paths []string) string {
 	return first + "/"
 }
 
-// goSourceName is a stored text file's name: the document's base name, with .txt when it has no extension.
-func goSourceName(name string) string {
-	base := path.Base(strings.ReplaceAll(name, `\`, "/"))
-	if path.Ext(base) == "" || len(base) > 100 {
-		base = "document.txt"
-	}
-	return base
-}
-
 var wordRe = regexp.MustCompile(`[\p{L}\p{N}_]+`)
 
 // goTerms is a query as FTS5 terms: each word quoted (no operators from the user), any of them matching.
@@ -305,24 +272,4 @@ func goPageURL(pattern, file string) string {
 		}
 	}
 	return u
-}
-
-var codeExts = map[string]bool{
-	".go": true, ".js": true, ".mjs": true, ".cjs": true, ".ts": true, ".tsx": true, ".jsx": true, ".py": true,
-	".rb": true, ".rs": true, ".java": true, ".kt": true, ".swift": true, ".c": true, ".h": true, ".cc": true,
-	".cpp": true, ".hpp": true, ".cs": true, ".php": true, ".sh": true, ".bash": true, ".zsh": true, ".sql": true,
-	".lua": true, ".dart": true, ".scala": true, ".svelte": true, ".vue": true, ".css": true, ".scss": true,
-	".html": true, ".ejs": true, ".ets": true, ".yaml": true, ".yml": true, ".toml": true, ".json": true,
-}
-
-// goKindOf is the splitter for a document name.
-func goKindOf(name string) string {
-	ext := strings.ToLower(path.Ext(name))
-	switch {
-	case ext == ".md" || ext == ".mdx" || ext == ".markdown":
-		return KindMarkdown
-	case codeExts[ext]:
-		return KindCode
-	}
-	return KindText
 }

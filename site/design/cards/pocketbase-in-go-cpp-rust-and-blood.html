@@ -10,11 +10,11 @@
     ['Go', '#338ced', 25507, 1770],
     ['C++', '#e76624', 35754, 1493],
     ['Rust', '#00a888', 40460, 1249],
-    ['Blood', '#9887ef', 10714, 140],
+    ['Blood', '#9887ef', 44153, 346],
   ]
   const pocket = (c) => `<path d="M84 226 H428 V392 L256 486 L84 392 Z" fill="${c}" stroke="${c}" stroke-width="28" stroke-linejoin="round"/>
     <path d="M92 254 H420 V382 L256 470 L92 382 Z" fill="none" stroke="#f4f1ea" stroke-opacity="0.7" stroke-width="6" stroke-dasharray="16 12" stroke-linejoin="round"/>`
-  const H = 630 / 4, X = (r) => 330 + (r / 40460) * 690
+  const H = 630 / 4, X = (r) => 330 + (r / 44153) * 690
   const lanes = RUNS.map(([name, color, rate, mb], i) => {
     const y = i * H, mid = y + H / 2, x = X(rate), r = Math.sqrt(mb / 1770) * 56, ball = x - 118 - r
     return `<rect y="${y}" width="1200" height="${H}" fill="${i % 2 ? '#12152b' : '#171b36'}"/>

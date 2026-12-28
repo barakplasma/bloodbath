@@ -12,42 +12,11 @@ import (
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/extkit/blood/bloodtest"
 
 	"pocketone.dev/ext/billing"
 )
 
 // What blood/billing/store_tests.blood proves of the rules, checked on the real records, transactions and hooks.
-
-func TestLogicIsBuilt(t *testing.T) { bloodtest.Fresh(t, billing.Wasm, "blood/billing") }
-
-// sub is a subscription of the test's user, bought outside a checkout.
-func (e *env) sub(id, price string, quantity int, status string) paymentsv1.Subscription {
-	return paymentsv1.Subscription{ID: id, Price: price, Quantity: quantity, Status: status,
-		Metadata: map[string]string{"owner": e.user.Id, "owner_collection": "users"}}
-}
-
-func (e *env) set(s paymentsv1.Subscription) {
-	e.proc.mu.Lock()
-	defer e.proc.mu.Unlock()
-	e.proc.subs[s.ID] = s
-}
-
-func (e *env) changed(t *testing.T, id string) {
-	t.Helper()
-	if _, err := e.webhook(t, "fake", paymentsv1.Event{Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: id}}); err != nil {
-		t.Error(err)
-	}
-}
-
-func (e *env) instances(t *testing.T) int {
-	t.Helper()
-	n, err := e.b.Entitlement(e.user.Collection().Id, e.user.Id, "instances")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return n
-}
 
 // ledger adds up the changes an app is told of.
 func (e *env) ledger() func() int {

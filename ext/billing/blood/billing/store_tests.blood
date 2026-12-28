@@ -72,7 +72,7 @@ priv struct Side {
     as_stored: bool, // false: an item's last event is forgotten
 }
 
-/// As ../../logic.go's host functions answer.
+/// As the host functions of logic.go answered (commit dca4d40).
 priv layer Fake(box: std.sync.Shared<std.sync.Mutex<Side>>): billing.Records {
     fn item(_r: billing.Ref) -> Option<billing_money.Item> {
         std.sync.Shared.with_mutex<Side, Option<billing_money.Item>>(box, |mut s: Side| -> Option<billing_money.Item> {

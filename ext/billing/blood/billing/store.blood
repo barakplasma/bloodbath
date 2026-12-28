@@ -26,7 +26,7 @@ pub struct Holding { pub items: Vec<billing_money.Item>, pub skus: Vec<billing_m
 @derive(std.Json)
 pub struct Completed { pub checkout: str, pub item: str, pub owner_collection: str, pub owner: str }
 
-/// The Go side of a store, in its transaction (../../logic.go says what each does). store_tests.blood gives its own.
+/// The Go side of a store, in its transaction (logic.go said what each does, until commit dca4d40). store_tests.blood gives its own.
 pub service Records {
     fn item(r: Ref) -> Option<billing_money.Item> fails { p1.Error };
     fn checkout(id: str) -> Option<Checkout> fails { p1.Error };

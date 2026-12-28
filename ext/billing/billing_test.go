@@ -29,8 +29,8 @@ type fakeProc struct {
 	paymentsv1.SKUMap
 	name  string
 	page  bool            // checkout needs a page (like Paddle)
-	read  func(id string) // runs once a subscription is read, before its reader has it
-	acted func()          // runs after a change to a quantity, before its caller has the answer
+	read  func(id string) // runs after a subscription is read, before its reader has the answer
+	acted func()          // runs after a quantity change, before its caller has the answer
 
 	mu        sync.Mutex
 	subs      map[string]paymentsv1.Subscription

@@ -617,7 +617,7 @@
             }
             if (it.kind !== "manual") {
                 out.push(button("Sync", () => run(`Read this ${it.kind} from ${at} again?`,
-                    `If its status or quantity is different there, it's saved here, and what ${data.name} has changes with it. Nothing is charged.`,
+                    `If its status, quantity, plan or dates differ there, it's saved here, and what ${data.name} has changes with it. Nothing is charged.`,
                     "Sync", "sync", {}, (r) => `Synced: ${words(r.status).toLowerCase()}, quantity ${r.quantity}.`), "sm secondary"));
                 if (it.status !== "refunded") out.push(button("Refund", () => refund(it, at, close), "sm danger"));
             } else if (it.active) {
@@ -1052,7 +1052,7 @@
         const modal = t.div({ className: "modal popup", onbeforeclose: (_, forced) => (data.busy && !forced ? false : undefined), onafterclose: (el) => el?.remove() },
             t.header({ className: "modal-header" }, t.h5(null, "Compare with the processors")),
             t.div({ className: "modal-content" },
-                t.p({ className: "m-t-0" }, "This reads everything that hasn't ended from its processor again. Where the status or quantity is different there, it saves the processor's, and what the customer has changes with it. Nothing is charged."),
+                t.p({ className: "m-t-0" }, "This reads everything that hasn't ended from its processor again. Where the status, quantity, plan or dates differ there, it saves the processor's, and what the customer has changes with it. Nothing is charged."),
                 () => {
                     const r = data.result;
                     if (!r) return null;

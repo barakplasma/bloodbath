@@ -132,7 +132,7 @@ five minutes after; an unchanged folder (same files, sizes and times) costs a wa
 shows up within five minutes, with no restart. `url` says where each file is published, with `{path}` for its path
 without the extension (an index file is its folder): with `url: "/docs/{path}"`, `guides/install.md` links to
 `/docs/guides/install`, and a result from its "macOS" section to `/docs/guides/install#macos`. Anchors are the ids
-PocketOne's Pages gives headings; most Markdown sites give a plain heading the same one.
+PocketOne's Pages gives headings.
 
 ```ts
 $llm.search.ensure({ name: "docs", title: "Our docs" })

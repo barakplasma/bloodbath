@@ -35,33 +35,11 @@ type published struct {
 	File    string `json:"file"`
 }
 
-// Documents, and the text of the ones made from something else: blood/search/documents.blood.
+// The text of documents made from commits and records: blood/search/documents.blood.
 var (
-	admit      = blood.Func[arrival, admitted](logic, "admit")
-	pageText   = blood.TextFunc[page, string](logic, "page") // gives the kind and the text
 	commitText = blood.Func[commit, string](logic, "commit")
 	recordText = blood.Func[[]fieldValue, string](logic, "record")
 )
-
-type arrival struct {
-	Name         string `json:"name"`
-	Size         int64  `json:"size"`
-	Replaces     *int64 `json:"replaces"` // the size of the version it replaces
-	Documents    int    `json:"documents"`
-	Bytes        int64  `json:"bytes"`
-	MaxDocuments int    `json:"max_documents"`
-	MaxBytes     int64  `json:"max_bytes"`
-}
-
-type admitted struct {
-	Kind string `json:"kind"`
-	File string `json:"file"`
-}
-
-type page struct {
-	Path        string `json:"path"`
-	ContentType string `json:"content_type"`
-}
 
 type commit struct {
 	Hash    string   `json:"hash"`

@@ -135,7 +135,7 @@ five minutes after; an unchanged folder (same files, sizes and times) costs a wa
 shows up within five minutes, with no restart. `url` says where each file is published, with `{path}` for its path
 without the extension (an index file is its folder): with `url: "/docs/{path}"`, `guides/install.md` links to
 `/docs/guides/install`, and a result from its "macOS" section to `/docs/guides/install#macos`. Anchors are the ids
-PocketOne's Pages gives headings; most Markdown sites give a plain heading the same one.
+PocketOne's Pages gives headings.
 
 ```ts
 $llm.search.ensure({ name: "docs", title: "Our docs" })
@@ -182,15 +182,12 @@ order. After you rebuild the library, pass `-a` to `go build`, which doesn't not
 proves that the step that keeps the best rows follows its rule for inputs of any length, for each limit from 1 to 7;
 the sums and larger limits are tested, not proved. Blood is pre-alpha.
 
-**Written in Blood.** What search decides is a [component](../extkit/blood/README.md): `blood/search` picks files,
-turns pages, commits and records into text, cuts documents into chunks, checks limits, plans the embedding requests and
-ranks. Go keeps the database, network, files, Git, zips, goroutines and hooks, and the
-comparison of vectors, which stay in memory between searches. After changing it, run `go generate`.
-[`reference_test.go`](reference_test.go) holds pages to a browser's HTML parser, and chunks to the Markdown parser Pages
-renders with: the same words, headings and ids. Two limits: a heading underlined with `===` or `---` doesn't start a
-section, and a `# line` inside an HTML comment does. A 300 KB page takes about 2.5 ms and a 50 KB document 0.3 ms on a
-2.1 GHz Xeon (`go test -run '^$' -bench Blood`; `blood/bench` is for `blood profile`). 32-bit ARM, s390x and ppc64le are 40
-to 90 times slower: 0.4 seconds for a MB of documentation on a 32-bit build, 22 for a MB of nothing but headings.
+**Partly in Blood.** A [component](../extkit/blood/README.md), `blood/search`, picks files, turns commits and records into
+text, plans the embedding requests and ranks. Go keeps the rest. After changing it, run `go generate`. It can also split
+documents, read web pages and check a bucket's limits, but the app does those in Go (`chunk.go`, `fetch.go`,
+`documents.go`): only the tests call the Blood ones. [`reference_test.go`](reference_test.go) holds those to a browser's HTML
+parser and to the Markdown parser Pages renders with. The Go splitter differs from Pages where a heading is underlined
+with `===` or `---`, in a quote, or in an HTML comment.
 
 **Changing the embedding model** while documents are embedded, added and searched is a protocol between `model.go`,
 `worker.go`, `documents.go` and `rank.go`. [`blood/switch`](blood/switch/switch_tests.blood) is a model of it: `blood test`

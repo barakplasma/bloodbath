@@ -2,7 +2,7 @@
 
 Moves an extension from Go to [Blood](https://github.com/anomalyco/blood) one function at a time. A **component** is a
 Blood package compiled to WebAssembly and embedded in the Go package that calls it.
-[LLM Search](../../llm-search/logic.go) has components that only compute; [Billing](../../billing/logic.go) has one that
+[LLM Search](../../llm-search/logic.go) has components that only compute; [Billing](../../billing/blood/billing/store.blood), as a second version its app doesn't run, has one that
 runs a transaction and calls Go for its records.
 
 ```mermaid
@@ -68,8 +68,8 @@ as Billing's [`Records`](../../billing/blood/billing/store.blood), with a layer 
 
 - **No state between calls.** Overlapping calls run in separate instances, and any instance may be dropped.
 - **Cost.** About 4 µs a call and 3 ms for the first one, on a 2.1 GHz Xeon, and what the JSON takes. Text work over
-  bytes (`[u8]` in, `std.bytes.Bytes` out, no string per word) is faster than Go's usual way: LLM Search turns a page into
-  text in 40% of the time. For a tight loop over large data, a native library is faster
+  bytes (`[u8]` in, `std.bytes.Bytes` out, no string per word) is faster than Go's usual way: LLM Search's component turns a
+  page into text in 40% of the time. For a tight loop over large data, a native library is faster
   ([LLM Search's ranking](../../llm-search/README.md)), but only in a build with cgo.
 - **On 32-bit ARM, s390x and ppc64le** wazero interprets instead of compiling: 40 to 90 times slower than on amd64 and
   arm64.

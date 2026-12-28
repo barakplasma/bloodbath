@@ -11073,8 +11073,8 @@ billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
 ## Compare with the processors
 
 With **Compare with the processors every day** on, Billing reads every item that hasn't ended from its processor once a
-day. It corrects those whose status, quantity, plan, dates, customer or email are different there, for example after a
-webhook was missed while your app was down. The setting is on **Billing → Settings**.
+day. It corrects those whose status, quantity, plan or dates differ there, for example after a webhook was missed while your
+app was down. The setting is on **Billing → Settings**.
 
 To do it at once, press **Compare now** there, then **See what would change**. **Change them** then makes the changes.
 From code, it's `POST /api/_c/billing/v1/reconcile`, and `{"dryRun": true}` changes nothing.
@@ -34788,7 +34788,7 @@ five minutes after; an unchanged folder (same files, sizes and times) costs a wa
 shows up within five minutes, with no restart. `url` says where each file is published, with `{path}` for its path
 without the extension (an index file is its folder): with `url: "/docs/{path}"`, `guides/install.md` links to
 `/docs/guides/install`, and a result from its "macOS" section to `/docs/guides/install#macos`. Anchors are the ids
-PocketOne's Pages gives headings; most Markdown sites give a plain heading the same one.
+PocketOne's Pages gives headings.
 
 ```ts
 $llm.search.ensure({ name: "docs", title: "Our docs" })

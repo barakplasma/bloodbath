@@ -10,8 +10,64 @@ import (
 	"testing"
 
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
+	"pocketone.dev/ext/extkit/blood"
 	"pocketone.dev/ext/extkit/blood/bloodtest"
 )
+
+// The app limits, splits and reads pages in Go (documents.go, chunk.go, fetch.go). The component can too.
+var (
+	admit    = blood.Func[arrival, admitted](logic, "admit")
+	pageText = blood.TextFunc[page, string](logic, "page") // gives the kind and the text
+	splitDoc = blood.TextFunc[chunkInput, []chunkAt](logic, "split")
+)
+
+type arrival struct {
+	Name         string `json:"name"`
+	Size         int64  `json:"size"`
+	Replaces     *int64 `json:"replaces"` // the size of the version it replaces
+	Documents    int    `json:"documents"`
+	Bytes        int64  `json:"bytes"`
+	MaxDocuments int    `json:"max_documents"`
+	MaxBytes     int64  `json:"max_bytes"`
+}
+
+type admitted struct {
+	Kind string `json:"kind"`
+	File string `json:"file"`
+}
+
+type page struct {
+	Path        string `json:"path"`
+	ContentType string `json:"content_type"`
+}
+
+type chunkInput struct {
+	Markdown bool `json:"markdown"`
+	Target   int  `json:"target"`
+	Max      int  `json:"max"`
+}
+
+type chunkAt struct {
+	Heading string `json:"heading"`
+	Anchor  string `json:"anchor"`
+	Start   int    `json:"start"`
+	End     int    `json:"end"`
+	At      int    `json:"at"` // where its text is in what the chunker wrote
+	Len     int    `json:"len"`
+}
+
+func bloodSplit(t testing.TB, kind, text string) []piece {
+	t.Helper()
+	at, all, err := splitDoc(t.Context(), chunkInput{Markdown: kind == KindMarkdown, Target: ChunkTarget, Max: ChunkMax}, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pieces := make([]piece, len(at))
+	for i, p := range at {
+		pieces[i] = piece{Heading: p.Heading, Anchor: p.Anchor, Start: p.Start, End: p.End, Text: all[p.At : p.At+p.Len]}
+	}
+	return pieces
+}
 
 func TestLogicIsBuilt(t *testing.T) { bloodtest.Fresh(t, searchWasm, "blood/search") }
 
@@ -89,10 +145,10 @@ func TestLogicAsGo(t *testing.T) {
 		for range runs {
 			n := words(r, 5, "a", "b.md", ".MDX", ".go", "index", "/", "/index.md", "İ.É", `\`, strings.Repeat("x", 60))
 			a := call(t, admit, arrival{Name: n})
-			same(t, n, a.Kind, goKindOf(n))
+			same(t, n, a.Kind, kindOf(n))
 			// a name that is empty or ends in a slash, which no document has, got Go's "." or its folder's name
 			if n != "" && !strings.HasSuffix(strings.ReplaceAll(n, `\`, "/"), "/") {
-				same(t, n, a.File, goSourceName(n))
+				same(t, n, a.File, sourceName(n))
 			}
 			for _, p := range []string{"", "/{path}", "/docs/{path}", "https://x.y/{path}.html", "/d?p={path}"} {
 				same(t, n, call(t, pageURL, published{p, n}), goPageURL(p, n))

@@ -117,17 +117,15 @@ func TestHTMLWords(t *testing.T) {
 	}
 }
 
-var atxHeading = regexp.MustCompile(`^#{1,6}([ \t\r\n]|$)`)
+var headingBreak = regexp.MustCompile(`[\s\x{a0}]*\n[\s\x{a0}]*`)
 
 type mdHeading struct {
-	pos, line, level int
+	line, end, level int // its first and last line
 	id, text         string
 }
 
 // pagesIDs is Pages' rule for a heading's id (ext/pages/markdown.go, SPEC 4.4), which its links need.
 type pagesIDs map[string]int
-
-var idStrip, idSpaces = regexp.MustCompile(`[^a-z0-9\-_ ]`), regexp.MustCompile(`\s+`)
 
 func (seen pagesIDs) Generate(value []byte, _ ast.NodeKind) []byte {
 	id := idStrip.ReplaceAllString(strings.ToLower(strings.TrimSpace(string(value))), "")
@@ -151,12 +149,17 @@ func renderedHeadings(doc string) []mdHeading {
 	root := markdown.Parse(gmtext.NewReader(src), parser.WithContext(parser.NewContext(parser.WithIDs(pagesIDs{}))))
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if h, ok := n.(*ast.Heading); ok && entering {
-			text := ""
-			if h.Lines().Len() > 0 {
-				text = strings.TrimSpace(string(h.Lines().Value(src)))
+			text, line := "", 1+strings.Count(doc[:h.Pos()], "\n")
+			end := line
+			if n := h.Lines().Len(); n > 0 {
+				text = headingBreak.ReplaceAllString(strings.TrimSpace(string(h.Lines().Value(src))), " ")
+				start := h.Lines().At(0).Start
+				if before := doc[:start]; !strings.Contains(before[strings.LastIndexByte(before, '\n')+1:], "#") {
+					end += n // the line under it
+				}
 			}
 			id, _ := h.AttributeString("id")
-			out = append(out, mdHeading{h.Pos(), 1 + strings.Count(doc[:h.Pos()], "\n"), h.Level, string(id.([]byte)), text})
+			out = append(out, mdHeading{line, end, h.Level, string(id.([]byte)), text})
 		}
 		return ast.WalkContinue, nil
 	})
@@ -185,26 +188,18 @@ func bare(s string) string { return strings.Join(strings.Fields(s), "") }
 
 // rightSplit holds every chunk to the document (which has no front matter): the headings it's under, the lines it says
 // it's from, and all of the text in some chunk, in order.
-func rightSplit(t *testing.T, name, kind, doc string) (checked bool) {
+func rightSplit(t *testing.T, name, kind, doc string) {
 	t.Helper()
-	pieces, err := split(kind, doc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pieces := bloodSplit(t, kind, doc)
 	doc = strings.ReplaceAll(doc, "\r\n", "\n")
 	lines := strings.Split(doc, "\n")
 	var headings []mdHeading
 	if kind == KindMarkdown {
 		headings = renderedHeadings(doc)
 	}
-	for _, h := range headings {
-		if !atxHeading.MatchString(doc[h.pos:]) {
-			return false // underlined: the chunker's known limit
-		}
-	}
 	bad := func(format string, args ...any) {
 		t.Helper()
-		t.Fatalf("%s: %s\n%q", name, fmt.Sprintf(format, args...), doc[:min(len(doc), 400)])
+		t.Fatalf("%s: %s\n%q", name, fmt.Sprintf(format, args...), doc[:min(len(doc), 400)]+" ... "+doc[max(0, len(doc)-200):])
 	}
 	var all strings.Builder
 	last := 1
@@ -229,12 +224,11 @@ func rightSplit(t *testing.T, name, kind, doc string) (checked bool) {
 		all.WriteString(bare(p.Text))
 	}
 	for _, h := range headings {
-		lines[h.line-1] = ""
+		clear(lines[h.line-1 : h.end])
 	}
 	if want := bare(strings.Join(lines, "\n")); all.String() != want {
-		bad("the chunks hold %d bytes of text, the document %d", all.Len(), len(want))
+		bad("the chunks hold %d bytes of text, the document %d, %+v", all.Len(), len(want), headings)
 	}
-	return true
 }
 
 func TestSplitReference(t *testing.T) {
@@ -243,29 +237,23 @@ func TestSplitReference(t *testing.T) {
 			if raw, rest, ok := strings.Cut(strings.TrimPrefix(doc, "---\n"), "\n---\n"); ok && raw != doc && strings.HasPrefix(doc, "---\n") {
 				doc = rest
 			}
-			if !rightSplit(t, name, KindMarkdown, doc) {
-				t.Errorf("%s has an underlined heading", name)
-			}
+			rightSplit(t, name, KindMarkdown, doc)
 			rightSplit(t, name, KindText, doc)
 		}
 	}
 	r := rand.New(rand.NewPCG(3, 6))
 	lines := []string{"", "", "", "text", "# A", "## B", "## B", "### C#", "## D ##", "##no", "####### no", "  ## In", "    # code", "```", "````", "~~~", "~~~~",
 		"```go", "``` a`b", "  ```", "    ```", "\t```", "## `f(x)` and **bold**", "## a_b__c", "## [l](u) x", "## é È", "## a - b", "## -", "## <b>t</b>", "##", "## ##", "## F# #",
-		"\t# code", "## a\\*b", "## Q&A", "- item", "  - nested", "1. one", "1) ten", "  under it", "    # under it", "    - deeper", "\r", " \t", "\u00a0",
+		"\t# code", "## a\\*b", "## Q&A", "- item", "  - nested", "1. one", "1) ten", "  under it", "    # under it", "    - deeper", "\r", " \t", "\u00a0", "===", "---", "<!--", "-->", "> ## quoted", "- # in an item",
 		strings.Repeat("word ", 300), strings.Repeat("é", 2100), strings.Repeat("🩸", 1001), strings.Repeat("line\n", 700)}
-	checked := 0
 	for range 20000 {
 		var b strings.Builder
 		for range r.IntN(9) {
 			b.WriteString(lines[r.IntN(len(lines))] + []string{"\n", "\n", "\n", "\r\n"}[r.IntN(4)])
 		}
-		if rightSplit(t, "random", KindMarkdown, b.String()) {
-			checked++
+		if !strings.HasPrefix(b.String(), "---") { // front matter, which Pages reads before the Markdown
+			rightSplit(t, "random", KindMarkdown, b.String())
 		}
 		rightSplit(t, "random", KindText, b.String())
-	}
-	if checked < 15000 {
-		t.Errorf("only %d documents were checked", checked)
 	}
 }
