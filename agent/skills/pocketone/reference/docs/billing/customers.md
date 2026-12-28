@@ -79,8 +79,8 @@ billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
 ## Compare with the processors
 
 With **Compare with the processors every day** on, Billing reads every item that hasn't ended from its processor once a
-day. It corrects those whose status or quantity is different there, for example after a webhook was missed while your
-app was down. The setting is on **Settings > Billing > Checkout**.
+day. It corrects those whose status, quantity, plan, dates, customer or email are different there, for example after a
+webhook was missed while your app was down. The setting is on **Settings > Billing > Checkout**.
 
 To do it at once, press **Compare now** there, then **See what would change** or **Compare and correct**. From code, it's
 `POST /api/_c/billing/v1/reconcile`, and `{"dryRun": true}` changes nothing.

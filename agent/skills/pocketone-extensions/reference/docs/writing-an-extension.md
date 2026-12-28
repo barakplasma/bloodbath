@@ -69,6 +69,8 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   ([Your schema](#your-schema-migrations-and-table-names)); files you can rebuild go in `pb_cache`
   ([Disposable files](#disposable-files-pb_cache)). Never write into `pb_data` yourself, and never into the app's
   `pb_migrations`.
+- **Code in Blood** runs as a WebAssembly component that Go calls and that calls Go:
+  [`extkit/blood`](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/blood/README.md).
 - **Name the command with `extkit.Command`:** when a message tells people what to run ("run 'pocketone login
   prod'"), build it from `extkit.Command` (default `pocketone`), never a literal. A build shipped under another name
   (PocketHost's, say) sets it once in `main`, or with `-ldflags "-X pocketone.dev/ext/extkit.Command=pockethost"`.

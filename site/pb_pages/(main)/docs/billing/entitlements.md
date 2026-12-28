@@ -84,4 +84,5 @@ onRecordAfterUpdateSuccess((e) => {
 ```
 
 A webhook delivered twice runs the hook twice with the same result, so compare before and after rather than act on
-every call.
+every call. A cancelled subscription stops counting when its paid period ends; the hook runs when the processor reports
+the end, with what the owner lost. A manual grant with an end date stops counting without a call.

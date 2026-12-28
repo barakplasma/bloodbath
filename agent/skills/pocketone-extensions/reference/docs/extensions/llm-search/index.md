@@ -132,7 +132,7 @@ five minutes after; an unchanged folder (same files, sizes and times) costs a wa
 shows up within five minutes, with no restart. `url` says where each file is published, with `{path}` for its path
 without the extension (an index file is its folder): with `url: "/docs/{path}"`, `guides/install.md` links to
 `/docs/guides/install`, and a result from its "macOS" section to `/docs/guides/install#macos`. Anchors are the ids
-PocketOne's Pages (and most Markdown sites) give headings.
+PocketOne's Pages gives headings; most Markdown sites give a plain heading the same one.
 
 ```ts
 $llm.search.ensure({ name: "docs", title: "Our docs" })
@@ -163,6 +163,36 @@ cite them; `answer.passages` lists them. Give the buckets (`enrich: ["help"]`) o
 
 **Cost.** Embedding goes through llm.embed/v1, billed to your provider account like any other `$llm` call. Each
 document shows what embedding it cost. `qwen3-embedding-4b` on Vultr is $0.05 per million tokens, about 4 MB of text.
+
+**Faster ranking with Blood (experimental).** A search compares its query with every chunk's vector, in Go by default.
+[`blood/rank`](https://github.com/pocketonehq/pocketone/blob/main/ext/llm-search/blood/rank/rank.blood) is the same ranking in [Blood](https://github.com/anomalyco/blood), 3 to 8 times as fast on
+1,000 to 50,000 chunks. It needs Blood 0.0.25, cgo and Clang, so it's a build of your own, from this folder's source:
+
+```sh
+(cd blood/rank && blood test && blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a)
+go test -tags blood .   # then build your app with -tags blood
+```
+
+Without the tag, or with `CGO_ENABLED=0`, the build is pure Go. On x86-64 the library needs a CPU with AVX2 (set
+`BLOOD_CPU=generic` for older ones). Scores can differ from Go's in the last digits, as the sums are added in another
+order. After you rebuild the library, pass `-a` to `go build`, which doesn't notice that it changed. `blood test`
+proves that the step that keeps the best rows follows its rule for inputs of any length, for each limit from 1 to 7;
+the sums and larger limits are tested, not proved. Blood is pre-alpha.
+
+**Written in Blood.** What search decides is a [component](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/blood/README.md): `blood/search` picks files,
+turns pages, commits and records into text, cuts documents into chunks, checks limits, plans the embedding requests and
+ranks. Go keeps the database, network, files, Git, zips, goroutines and hooks, and the
+comparison of vectors, which stay in memory between searches. After changing it, run `go generate`.
+[`reference_test.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/llm-search/reference_test.go) holds pages to a browser's HTML parser, and chunks to the Markdown parser Pages
+renders with: the same words, headings and ids. Two limits: a heading underlined with `===` or `---` doesn't start a
+section, and a `# line` inside an HTML comment does. A 300 KB page takes about 2.5 ms and a 50 KB document 0.3 ms on a
+2.1 GHz Xeon (`go test -run '^$' -bench Blood`; `blood/bench` is for `blood profile`). 32-bit ARM, s390x and ppc64le are 40
+to 90 times slower: 0.4 seconds for a MB of documentation on a 32-bit build, 22 for a MB of nothing but headings.
+
+**Changing the embedding model** while documents are embedded, added and searched is a protocol between `model.go`,
+`worker.go`, `documents.go` and `rank.go`. [`blood/switch`](https://github.com/pocketonehq/pocketone/blob/main/ext/llm-search/blood/switch/switch_tests.blood) is a model of it: `blood test`
+walks every order of its steps and shows that no document stays on an old model and no search uses old vectors. The model
+is written by hand, so change it with the Go code.
 
 ## Commands and APIs
 
