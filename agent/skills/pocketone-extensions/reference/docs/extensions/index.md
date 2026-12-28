@@ -133,6 +133,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Config](https://pocketone.dev/docs/extensions/config) | The pocketone.yaml config file, with secrets in a .env beside it. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | pocketone deploy, dev, pull and logs, and the deploy API. |
 | [Desktop](https://pocketone.dev/docs/extensions/desktop) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
+| [Files](https://pocketone.dev/docs/extensions/files) | Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. It never changes a file. |
 | [JSVM](https://pocketone.dev/docs/extensions/jsvm) | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
 | [Litestream](https://pocketone.dev/docs/extensions/litestream) | Point-in-time restore of your database, to any second of the last 72 hours. On by default. |

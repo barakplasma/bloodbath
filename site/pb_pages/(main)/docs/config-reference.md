@@ -174,6 +174,16 @@ The fleet: this edge's id and a fixed list of the other edges (id, internal_url,
 
 Owned by [Edge](/docs/extensions/edge).
 
+#### `files:`
+
+Turns the files extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.files`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](/docs/extensions/standard).
+
 #### `firewall:`
 
 Peers allowed to connect, trusted proxies and client-IP headers, trusted clients, the rate-limit header prefix. Turns the firewall on.

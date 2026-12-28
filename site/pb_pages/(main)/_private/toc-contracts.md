@@ -20,6 +20,7 @@
 - [cli.commands/v1](/docs/contracts/cli.commands/v1)
 - [deploy/v1](/docs/contracts/deploy/v1)
 - [edge.traffic/v1](/docs/contracts/edge.traffic/v1)
+- [files/v1](/docs/contracts/files/v1)
 - [gate/v1](/docs/contracts/gate/v1)
 - [http.wrap/v1](/docs/contracts/http.wrap/v1)
 - [instance.fs/v1](/docs/contracts/instance.fs/v1)

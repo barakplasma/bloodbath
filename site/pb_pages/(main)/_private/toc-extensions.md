@@ -19,6 +19,7 @@
 - [Config](/docs/extensions/config)
 - [Deploy](/docs/extensions/deploy)
 - [Desktop](/docs/extensions/desktop)
+- [Files](/docs/extensions/files)
 - [JSVM](/docs/extensions/jsvm)
 - [JSVM: JavaScript API examples](/docs/extensions/jsvm/reference-examples)
 - [Key-Value Store](/docs/extensions/kv)

@@ -115,7 +115,7 @@ with `remote_restart` and read its log with `remote_logs`. There's no MCP tool t
   `pb_public/.well-known`.
 - **Packages:** with a `package.json`, the production `node_modules` tree goes too, so your hooks can `require` npm
   packages. Dev dependencies stay behind. `--no-node-modules` leaves the app's `node_modules` alone.
-- **Never sent:** `pb_data` (your live data), `.git*` files and symlinks. Add your own patterns with `-e`.
+- **Never sent:** `pb_data` (your live data), any other folder with `data.db` and `auxiliary.db` in it, `.git*` files and symlinks. Add your own patterns with `-e`.
 
 Only superusers, or an API token with the `deploy` scope, can deploy. A token with `deploy:read` can only pull files
 and read logs.

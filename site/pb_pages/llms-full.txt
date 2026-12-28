@@ -4414,7 +4414,7 @@ with `remote_restart` and read its log with `remote_logs`. There's no MCP tool t
   `pb_public/.well-known`.
 - **Packages:** with a `package.json`, the production `node_modules` tree goes too, so your hooks can `require` npm
   packages. Dev dependencies stay behind. `--no-node-modules` leaves the app's `node_modules` alone.
-- **Never sent:** `pb_data` (your live data), `.git*` files and symlinks. Add your own patterns with `-e`.
+- **Never sent:** `pb_data` (your live data), any other folder with `data.db` and `auxiliary.db` in it, `.git*` files and symlinks. Add your own patterns with `-e`.
 
 Only superusers, or an API token with the `deploy` scope, can deploy. A token with `deploy:read` can only pull files
 and read logs.
@@ -5125,6 +5125,85 @@ quite fit. Being worked out:
 - **Trust:** requests from the app's own window run as its owner, and nothing else on the machine can reach the server.
 - **Settings:** a native Preferences window for the settings your app and its extensions declare, since the superuser
   dashboard isn't part of a shipped app.
+
+
+---
+
+Source: https://pocketone.dev/docs/files
+
+# Files
+
+Superusers can look at the app's folder on the server: list its folders, read its code and logs, and download them.
+The page never changes a file. To change files, use [`pocketone deploy`](https://pocketone.dev/docs/deploy).
+
+## In the dashboard
+
+Sign in at `https://<your app>/_/` as a superuser and open **Files**. It's in PocketBase's dashboard and in
+[Superdash](https://pocketone.dev/docs/superdash).
+
+![Files in PocketBase's dashboard: the app's folders and package.json, with a download button on each but pb_data](https://pocketone.dev/docs/files/dashboard.webp)
+
+Click a folder to open it, and a file to read it as text. A log opens at its end.
+
+![A hook file open as text, with its size and a Download button](https://pocketone.dev/docs/files/file.webp)
+
+The download button on a row downloads that file, or that folder as a ZIP. To download several at once, tick them.
+
+![Files in Superdash with pb_hooks and pb_public ticked, and a Download button under the list](https://pocketone.dev/docs/files/download.webp)
+
+## What each folder allows
+
+| | |
+|---|---|
+| Code folders such as `pb_hooks`, `pb_migrations`, `pb_pages` and `pb_public`, and the app's `package.json` and similar files | Read and download |
+| `logs`, where the host keeps the app's log files (PocketHost and other multisite hosts) | Read and download |
+| `pb_data` | Names, sizes and dates. To get the data, [make a backup](https://pocketone.dev/docs/restore). |
+| `.env` files (`prod.env` too), and names that start with `.git` or `pocketone.yaml`, in any folder | Listed, can't be opened |
+
+Anything else in the app's folder isn't listed. Symbolic links are listed and never followed. A ZIP leaves out what
+can't be opened, and holds up to 1 GB and 50,000 files.
+
+This is `pb_data` in Superdash:
+
+![The pb_data folder in Superdash: the names, sizes and dates of its files, and a note that they can't be opened or downloaded](https://pocketone.dev/docs/files/data-folder.webp)
+
+On a multisite host, each app's Files page shows that app's own folder.
+
+## From the command line
+
+[Link your app](https://pocketone.dev/docs/remote) once, and add `--remote` to run a command on it:
+
+```bash
+pocketone files list --path pb_hooks --remote
+pocketone files read --path pb_hooks/main.pb.js --remote
+pocketone files read --path logs/app.log --offset -65536 --remote   # the last 64 KB
+pocketone files download --paths pb_hooks,pb_public --remote        # saves a ZIP in this folder
+pocketone files download --paths pb_public/logo.png -o logo.png --remote
+```
+
+Without `--remote`, they read the app in the folder you're in.
+
+`list` and `read` print JSON. A long list or file comes in parts: pass `next` from the answer as `--after` for a list,
+or as `--offset` for a file.
+
+## From an AI assistant
+
+An assistant connected over [MCP](https://pocketone.dev/docs/mcp) as a superuser has the tools `files_list`, `files_read` and `files_share`.
+`files_share` makes a download link that works once, within five minutes, without signing in.
+
+## API tokens
+
+An [API token](https://pocketone.dev/docs/extensions/api-tokens) made by a superuser can read files with the `files:read` scope. Other
+accounts can't, whatever their token says.
+
+## Turn it off
+
+In `pocketone.yaml`:
+
+```yaml
+files:
+  enabled: false
+```
 
 
 ---
@@ -6738,6 +6817,99 @@ pocketone extensions migrations
 Extensions apply their migrations at startup, after PocketBase's own and before the app's pb\_migrations, and record them in \_extension\_migrations (apart from the app's \_migrations).
 
 From [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
+## pocketone files
+
+Calls files/v1
+
+### pocketone files download
+
+Downloads files and folders: one file as it is, several or a folder as a ZIP (files/v1)
+
+```
+pocketone files download
+```
+
+Downloads files and folders: one file as it is, several or a folder as a ZIP.
+
+Calls GET /api/\_c/files/v1/download (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-o`, `--output` | string | – | the file to write (- for stdout); without it, the download's own name in this folder |
+| `--paths` | stringSlice | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](https://pocketone.dev/docs/contracts/files/v1) (generated).
+
+### pocketone files list
+
+Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first (files/v1)
+
+```
+pocketone files list
+```
+
+Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. Leave path empty for the app's folder itself. open says whether something can be read or downloaded; in pb\_data nothing can. A large folder comes in parts: pass next as after to get the one that follows.
+
+Calls GET /api/\_c/files/v1/ (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--after` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `--path` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](https://pocketone.dev/docs/contracts/files/v1) (generated).
+
+### pocketone files read
+
+Reads a text file: code, or a log (files/v1)
+
+```
+pocketone files read
+```
+
+Reads a text file: code, or a log. It returns up to limit bytes (65536 by default, at most 1048576) from offset. A negative offset counts from the end, so -65536 is the end of a log. next is where the following part starts; there is none at the end of the file.
+
+Calls GET /api/\_c/files/v1/text (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `--offset` | int64 | `0` |  |
+| `--path` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](https://pocketone.dev/docs/contracts/files/v1) (generated).
+
+### pocketone files share
+
+Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP (files/v1)
+
+```
+pocketone files share
+```
+
+Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url is a path on the app's own address.
+
+Calls POST /api/\_c/files/v1/share (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--paths` | stringSlice | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](https://pocketone.dev/docs/contracts/files/v1) (generated).
 
 ## pocketone link
 
@@ -8939,6 +9111,16 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `edge_traffic_edges` | Lists the fleet's edges, sorted by name. | yes | `edge_traffic` |  |
 | `edge_traffic_stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). | yes | `edge_traffic` |  |
 
+## files/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/files/v1). Answered by [Files](https://pocketone.dev/docs/extensions/files) in the standard set.
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `files_list` | Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. | yes | `files` | `path` (string), `after` (string), `limit` (int) |
+| `files_read` | Reads a text file: code, or a log. | yes | `files` | `path` (string), `offset` (int), `limit` (int) |
+| `files_share` | Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. | yes | `files` | `paths` (strings) |
+
 ## instance.watch/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/instance.watch/v1).
@@ -9313,6 +9495,16 @@ The fleet: this edge's id and a fixed list of the other edges (id, internal_url,
 | `list` | list of object |  | The other edges: id, internal_url (where this edge reaches it) and optional region. |
 
 Owned by [Edge](https://pocketone.dev/docs/extensions/edge).
+
+#### `files:`
+
+Turns the files extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.files`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `firewall:`
 
@@ -9918,6 +10110,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Config](https://pocketone.dev/docs/extensions/config) | The pocketone.yaml config file, with secrets in a .env beside it. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | pocketone deploy, dev, pull and logs, and the deploy API. |
 | [Desktop](https://pocketone.dev/docs/extensions/desktop) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
+| [Files](https://pocketone.dev/docs/extensions/files) | Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. It never changes a file. |
 | [JSVM](https://pocketone.dev/docs/extensions/jsvm) | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
 | [Litestream](https://pocketone.dev/docs/extensions/litestream) | Point-in-time restore of your database, to any second of the last 72 hours. On by default. |
@@ -10196,9 +10389,10 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a command by default; extensions replace or add commands. | api-tokens, deploy, desktop, litestream, oauth-server, pages, remotes, templates |  |  | @benallfree |
 | [`deploy/v1`](https://pocketone.dev/docs/contracts/deploy/v1) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
 | [`edge.traffic/v1`](https://pocketone.dev/docs/contracts/edge.traffic/v1) | wire | The requests a fleet's edges serve: each edge's latest counts, and a live sample of its requests while someone is watching. | mothership | fleet-map |  | @benallfree |
+| [`files/v1`](https://pocketone.dev/docs/contracts/files/v1) | wire | An app's superusers list, read and download the files in its folder on the server. It never changes a file. | files (default) |  |  | @benallfree |
 | [`gate/v1`](https://pocketone.dev/docs/contracts/gate/v1) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
 | [`http.wrap/v1`](https://pocketone.dev/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | mothership, servertiming |  |  | @benallfree |
-| [`instance.fs/v1`](https://pocketone.dev/docs/contracts/instance.fs/v1) | internal | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy |  | @benallfree |
+| [`instance.fs/v1`](https://pocketone.dev/docs/contracts/instance.fs/v1) | internal | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy | files | @benallfree |
 | [`instance.lookup/v1`](https://pocketone.dev/docs/contracts/instance.lookup/v1) | internal | A multisite host asks what a hostname it doesn't know serves. | mothership |  |  | @benallfree |
 | [`instance.resolve/v1`](https://pocketone.dev/docs/contracts/instance.resolve/v1) | internal | On a control plane: what a hostname serves for an edge, and the records the answer was built from. | mothership (default) | mothership |  | @benallfree |
 | [`instance.source/v1`](https://pocketone.dev/docs/contracts/instance.source/v1) | internal | The instance record a multisite host serves, and where the records come from. | mothership | pocker |  | @benallfree |
@@ -10232,7 +10426,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | internal | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
 | [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-url, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | internal | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | access, api-tokens, api-url, billing, bulkmail, creem, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
+| [`superdash.pages/v1`](https://pocketone.dev/docs/contracts/superdash.pages/v1) | internal | The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own. | access, api-tokens, api-url, billing, bulkmail, creem, files, fleet-map, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum |  | superdash | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | internal | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server, superdash | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | internal | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | wire | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -15629,6 +15823,478 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/files/v1
+
+# files/v1
+
+What's in an app's folder on the server: its code, its logs, and the names and sizes of the files in its data folder.
+It only reads. Changing code is [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1).
+
+A wire contract at `/api/_c/files/v1` ([files.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/files/v1/files.go)), one provider: the [files](https://pocketone.dev/docs/extensions/files)
+extension. Superusers only.
+
+## Use
+
+```sh
+curl -H "Authorization: <token with files:read>" "https://your.app/api/_c/files/v1?path=pb_hooks"
+pocketone files read --path logs/app.log --offset -65536 --remote
+pocketone files download --paths pb_hooks,pb_public -o code.zip --remote
+```
+
+Paths are relative to the app's folder, with forward slashes. `open` in a list says whether an entry can be read or
+downloaded.
+
+| Operation | |
+|---|---|
+| `GET /` | A folder's list: `path`, `after`, `limit` (200, at most 1000). Pass `next` as `after` for the next part. |
+| `GET /text` | A text file: `path`, `offset`, `limit` (65536 bytes, at most 1048576). A negative `offset` counts from the end. Pass `next` as `offset` for the next part. |
+| `GET /download` | One file as it is, several or a folder as a ZIP: `paths`, repeated. |
+| `POST /share` | `{"paths": [...]}` gives a `url` that downloads them, once, within five minutes, without signing in. For browsers and assistants. |
+
+Errors: `not_found` (404), `closed` (403: in the data folder, a secret or a link), `not_text` (415), `too_large` (413,
+more than a ZIP holds), `busy` (429).
+
+## Provide
+
+Implement `filesv1.Files` and provide it in `Register` (`filesv1.Contract.Provide(app, f)`). The gate checks the scope;
+a provider also checks `a.Superuser()`, so an app's policy can't open it to other accounts. It never gives out what's in
+the data folder, `.env` files or the server's configuration, on any operation, and follows no symbolic link. `Fetch` has
+no caller to check: the key is the proof, so it's long, random and works once.
+
+## Commands and APIs
+
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+
+### list
+
+Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. Leave path empty for the app's folder itself. open says whether something can be read or downloaded; in pb\_data nothing can. A large folder comes in parts: pass next as after to get the one that follows.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/files/v1` |
+| CLI | `pocketone files list --path <value> --after <value> --limit <n>` |
+| MCP | `files_list` |
+| Token scope | `files` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `path` | `--path` | string |
+| `after` | `--after` | string |
+| `limit` | `--limit` | int |
+
+### read
+
+Reads a text file: code, or a log. It returns up to limit bytes (65536 by default, at most 1048576) from offset. A negative offset counts from the end, so -65536 is the end of a log. next is where the following part starts; there is none at the end of the file.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/files/v1/text` |
+| CLI | `pocketone files read --path <value> --offset <n> --limit <n>` |
+| MCP | `files_read` |
+| Token scope | `files` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `path` | `--path` | string |
+| `offset` | `--offset` | int |
+| `limit` | `--limit` | int |
+
+### download
+
+Downloads files and folders: one file as it is, several or a folder as a ZIP.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/files/v1/download` |
+| CLI | `pocketone files download --paths <a,b>` |
+| Token scope | `files` |
+| Answer | a file or page, not JSON |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `paths` | `--paths` | strings |
+
+### share
+
+Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url is a path on the app's own address.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/files/v1/share` |
+| CLI | `pocketone files share --paths <a,b>` |
+| MCP | `files_share` |
+| Token scope | `files` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `paths` | `--paths` | strings |
+
+### fetch
+
+Is the download a link leads to.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/files/v1/share/{key}` |
+| Token scope | public |
+| Answer | a file or page, not JSON |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `key` | `--key` | string |
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [files](https://pocketone.dev/docs/extensions/files) | provides (default) |
+
+<!-- /contracts:index -->
+
+## Go API
+
+```go
+import filesv1 "pocketone.dev/ext/contracts/files/v1"
+```
+
+Every exported name in [`ext/contracts/files/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/files/v1), with its doc comment.
+
+### Constants
+
+<a id="go-kindfolder"></a><a id="go-kindfile"></a><a id="go-kindlink"></a><a id="go-kindother"></a>
+
+```go
+const (
+	KindFolder = "folder"
+	KindFile   = "file"
+	KindLink   = "link"  // a symbolic link, which is never followed
+	KindOther  = "other" // a socket, a device
+)
+```
+
+What an entry is.
+
+### Variables
+
+<a id="go-errnotfound"></a><a id="go-errclosed"></a><a id="go-errnottext"></a><a id="go-errtoolarge"></a>
+
+```go
+var (
+	// ErrNotFound: nothing is there, or nothing this contract shows.
+	ErrNotFound = &extkit.Error{Code: "not_found", Message: "there's no such file or folder", Status: http.StatusNotFound}
+	// ErrClosed: it's there, and can't be opened: in the data folder, a secret, a link.
+	ErrClosed = &extkit.Error{Code: "closed", Message: "that can't be opened or downloaded", Status: http.StatusForbidden}
+	// ErrNotText: the file isn't text; it can be downloaded.
+	ErrNotText = &extkit.Error{Code: "not_text", Message: "that isn't a text file", Status: http.StatusUnsupportedMediaType}
+	// ErrTooLarge: more than a ZIP may hold.
+	ErrTooLarge = &extkit.Error{Code: "too_large", Message: "that's more than a ZIP can hold", Status: http.StatusRequestEntityTooLarge}
+)
+```
+
+Errors a provider returns, each with a message of its own.
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Files]("files/v1", extkit.One)
+```
+
+Contract is files/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is files/v1's operations: routes at /api/\_c/files/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-ondownload"></a>
+
+#### OnDownload
+
+```go
+func OnDownload(owner any, fn func(e *extkit.CallEvent, in *DownloadInput) error)
+```
+
+OnDownload binds fn to download calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onfetch"></a>
+
+#### OnFetch
+
+```go
+func OnFetch(owner any, fn func(e *extkit.CallEvent, in *FetchInput) error)
+```
+
+OnFetch binds fn to fetch calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onlist"></a>
+
+#### OnList
+
+```go
+func OnList(owner any, fn func(e *extkit.CallEvent, in *ListInput) error)
+```
+
+OnList binds fn to list calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onread"></a>
+
+#### OnRead
+
+```go
+func OnRead(owner any, fn func(e *extkit.CallEvent, in *ReadInput) error)
+```
+
+OnRead binds fn to read calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onshare"></a>
+
+#### OnShare
+
+```go
+func OnShare(owner any, fn func(e *extkit.CallEvent, in *DownloadInput) error)
+```
+
+OnShare binds fn to share calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is files/v1's operations over HTTP, for the CLI and other apps. It implements Files; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls files/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientdownload"></a>
+
+#### Client.Download
+
+```go
+func (c *Client) Download(ctx context.Context, _ extkit.Auth, in DownloadInput) (extkit.RawOut, error)
+```
+
+<a id="go-clientfetch"></a>
+
+#### Client.Fetch
+
+```go
+func (c *Client) Fetch(ctx context.Context, _ extkit.Auth, in FetchInput) (extkit.RawOut, error)
+```
+
+<a id="go-clientlist"></a>
+
+#### Client.List
+
+```go
+func (c *Client) List(ctx context.Context, _ extkit.Auth, in ListInput) (List, error)
+```
+
+<a id="go-clientread"></a>
+
+#### Client.Read
+
+```go
+func (c *Client) Read(ctx context.Context, _ extkit.Auth, in ReadInput) (Text, error)
+```
+
+<a id="go-clientshare"></a>
+
+#### Client.Share
+
+```go
+func (c *Client) Share(ctx context.Context, _ extkit.Auth, in DownloadInput) (Shared, error)
+```
+
+<a id="go-downloadinput"></a>
+
+#### DownloadInput
+
+```go
+type DownloadInput struct {
+	Paths []string `json:"paths"` // files and folders; what's in a folder comes with it
+}
+```
+
+DownloadInput is what to download.
+
+<a id="go-entry"></a>
+
+#### Entry
+
+```go
+type Entry struct {
+	Name     string    `json:"name"`
+	Kind     string    `json:"kind"`           // KindFolder, KindFile, KindLink or KindOther
+	Size     int64     `json:"size,omitempty"` // a file's, in bytes
+	Modified time.Time `json:"modified"`
+	Open     bool      `json:"open"`           // a file can be read and downloaded, a folder downloaded
+	List     bool      `json:"list,omitempty"` // a folder's own list can be asked for
+}
+```
+
+Entry is a file or folder in a list.
+
+<a id="go-fetchinput"></a>
+
+#### FetchInput
+
+```go
+type FetchInput struct {
+	Key string `json:"key"`
+}
+```
+
+FetchInput is a link's key.
+
+<a id="go-files"></a>
+
+#### Files
+
+```go
+type Files interface {
+	// List lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. Leave
+	// path empty for the app's folder itself. open says whether something can be read or downloaded; in pb_data nothing
+	// can. A large folder comes in parts: pass next as after to get the one that follows.
+	//
+	//op: GET /
+	List(ctx context.Context, a extkit.Auth, in ListInput) (List, error)
+
+	// Read reads a text file: code, or a log. It returns up to limit bytes (65536 by default, at most 1048576) from
+	// offset. A negative offset counts from the end, so -65536 is the end of a log. next is where the following part
+	// starts; there is none at the end of the file.
+	//
+	//op: GET text
+	Read(ctx context.Context, a extkit.Auth, in ReadInput) (Text, error)
+
+	// Download downloads files and folders: one file as it is, several or a folder as a ZIP.
+	//
+	//op: GET download
+	Download(ctx context.Context, a extkit.Auth, in DownloadInput) (extkit.RawOut, error)
+
+	// Share makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works
+	// once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url
+	// is a path on the app's own address.
+	//
+	//op: POST share read serving
+	Share(ctx context.Context, a extkit.Auth, in DownloadInput) (Shared, error)
+
+	// Fetch is the download a link leads to.
+	//
+	//op: GET share/{key} public proof=link
+	Fetch(ctx context.Context, a extkit.Auth, in FetchInput) (extkit.RawOut, error)
+}
+```
+
+Files reads the files in the app's folder. Paths are relative to it, with forward slashes: "pb\_hooks/main.pb.js".
+
+A provider answers superusers only, whatever the app's policy says about the scope. It never gives out what's in the data folder, .env files or the server's configuration, and follows no symbolic link.
+
+<a id="go-list"></a>
+
+#### List
+
+```go
+type List struct {
+	Path    string  `json:"path"`
+	Open    bool    `json:"open"` // whether it can be downloaded as a whole; the app's folder itself can't
+	Entries []Entry `json:"entries"`
+	Total   int     `json:"total"`          // how many there are in the whole folder
+	Next    string  `json:"next,omitempty"` // where the next part starts, for after; "" at the end
+}
+```
+
+List is a folder's list, or part of it.
+
+<a id="go-listinput"></a>
+
+#### ListInput
+
+```go
+type ListInput struct {
+	Path  string `json:"path,omitempty"`  // "" is the app's folder
+	After string `json:"after,omitempty"` // the next of the part before; "" starts at the beginning
+	Limit int    `json:"limit,omitempty"` // how many entries (default 200, at most 1000)
+}
+```
+
+ListInput is which folder to list, and which part of it.
+
+<a id="go-readinput"></a>
+
+#### ReadInput
+
+```go
+type ReadInput struct {
+	Path   string `json:"path"`
+	Offset int64  `json:"offset,omitempty"` // in bytes; negative counts from the end
+	Limit  int    `json:"limit,omitempty"`  // in bytes (default 65536, at most 1048576)
+}
+```
+
+ReadInput is which part of a file to read.
+
+<a id="go-shared"></a>
+
+#### Shared
+
+```go
+type Shared struct {
+	URL     string    `json:"url"`
+	Name    string    `json:"name"` // the download's file name
+	Files   int       `json:"files"`
+	Size    int64     `json:"size"` // of the files, before a ZIP makes them smaller
+	Expires time.Time `json:"expires"`
+}
+```
+
+Shared is a download that's ready.
+
+<a id="go-text"></a>
+
+#### Text
+
+```go
+type Text struct {
+	Path     string    `json:"path"`
+	Size     int64     `json:"size"` // the whole file's
+	Modified time.Time `json:"modified"`
+	Offset   int64     `json:"offset"`         // where Text starts in the file
+	Next     int64     `json:"next,omitempty"` // where the next part starts; 0 at the end of the file
+	Text     string    `json:"text"`
+}
+```
+
+Text is a file's text, or part of it: whole characters, and from the end whole lines.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/gate/v1
 
 # gate/v1
@@ -15828,8 +16494,10 @@ The package also holds the code-path rules every user shares:
 - `IsCodePath(p)`: what a deploy may write or delete (never `pb_data` or `pb_cache`).
 - `IsReachable(p)`: what a file API may read or write (the code, `node_modules`, `patches/`; never `pb_data`,
   `pb_cache` or `.git*`).
-- `Resolve(dir, p)`: a client path to a file inside `dir`, refusing unreachable paths, symlink crossings and anything
-  that lands outside the folder (`*PathError`).
+- `NewDataFolder(path)`: the instance's data folder (`DataDir(ctx)`), which `--dir` can name anything. `Holds(dir, p)`
+  says whether a path is in it, and `Err()` that the folder can't be read, so stop. The two functions above know names only, so check both before touching a file.
+- `Resolve(dir, data, p)`: a client path to a file inside `dir`, refusing unreachable paths, the data folder, symlink
+  crossings and anything that lands outside the folder (`*PathError`).
 
 `CacheDir(ctx, name)` is the extension's folder for files it can rebuild, following PocketOne's `pb_cache` convention
 (`pb_cache/<name>` in the app's folder on a single app; Pocker and Docker hosts keep it outside the instance folder, in
@@ -15862,6 +16530,7 @@ whether it runs, how to stop it and how to start it again.
 | [pocker](https://pocketone.dev/docs/extensions/pocker) | provides |
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | provides (default) |
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | requires |
+| [files](https://pocketone.dev/docs/extensions/files) | works with |
 
 <!-- /contracts:index -->
 
@@ -15904,6 +16573,14 @@ var Contract = extkit.NewContract[Files]("instance.fs/v1", extkit.One)
 ```
 
 Contract is instance.fs/v1.
+
+<a id="go-errdata"></a>
+
+```go
+var ErrData = errors.New("in the app's data folder")
+```
+
+ErrData is the reason for a path in the instance's data folder.
 
 <a id="go-errnofolder"></a>
 
@@ -15977,7 +16654,7 @@ IsGitSegment: .git, .gitignore, ... never belong to the code.
 func IsReachable(p string) bool
 ```
 
-IsReachable reports whether a file API may read or write p: the code, node\_modules at the top or inside a code folder, and patches/. Never pb\_data, pb\_cache or .git\*.
+IsReachable reports whether a file API may read or write p: the code, node\_modules at the top or inside a code folder, and patches/. Never pb\_data, pb\_cache or .git\*. It knows names only: [Resolve](#go-resolve) also keeps out of a data folder with another name.
 
 <a id="go-issaferelativepath"></a>
 
@@ -15989,17 +16666,99 @@ func IsSafeRelativePath(p string) bool
 
 IsSafeRelativePath: a relative POSIX path with no empty, "." or ".." segments, no backslash or NUL.
 
+<a id="go-lookslikedata"></a>
+
+#### LooksLikeData
+
+```go
+func LooksLikeData(p string) bool
+```
+
+LooksLikeData reports whether p is a folder with PocketBase's two databases in it: a data folder, whatever its name. A project doesn't say which folder its app was started with.
+
 <a id="go-resolve"></a>
 
 #### Resolve
 
 ```go
-func Resolve(dir, raw string) (rel, fsPath string, err error)
+func Resolve(dir string, data DataFolder, raw string) (rel, fsPath string, err error)
 ```
 
-Resolve maps a client path (slash-separated, relative to dir; "" is dir itself) to a file path inside dir. It refuses paths [IsReachable](#go-isreachable) doesn't allow, paths that cross a symbolic link, and anything that would land outside dir. rel is the cleaned path.
+Resolve maps a client path (slash-separated, relative to dir; "" is dir itself) to a file path inside dir. It refuses paths [IsReachable](#go-isreachable) doesn't allow, paths in the data folder (data), paths that cross a symbolic link, and anything that would land outside dir. rel is the cleaned path.
 
 ### Types
+
+<a id="go-datafolder"></a>
+
+#### DataFolder
+
+```go
+type DataFolder struct {
+	// contains filtered or unexported fields
+}
+```
+
+DataFolder is an instance's data folder ([FS.DataDir](#go-fs)), which no deploy or file API reaches. It's told by which folder it is on disk, not only by its name: an app started with --dir may call it anything, pb\_something included, and a disk that ignores case opens it under other spellings.
+
+<a id="go-newdatafolder"></a>
+
+#### NewDataFolder
+
+```go
+func NewDataFolder(path string) DataFolder
+```
+
+NewDataFolder looks at the data folder at path. Check [DataFolder.Err](#go-datafoldererr) before using it.
+
+<a id="go-datafoldererr"></a>
+
+#### DataFolder.Err
+
+```go
+func (d DataFolder) Err() error
+```
+
+Err says the data folder is there but can't be looked at, so nothing can be told apart from it. Its other methods then answer true for every path; a caller that lists or deletes files stops instead.
+
+<a id="go-datafolderholds"></a>
+
+#### DataFolder.Holds
+
+```go
+func (d DataFolder) Holds(dir, rel string) bool
+```
+
+Holds reports whether rel (slash-separated, in the instance folder dir) is a data folder or something in one: the instance's own, or another one ([LooksLikeData](#go-lookslikedata)).
+
+<a id="go-datafolderholdsown"></a>
+
+#### DataFolder.HoldsOwn
+
+```go
+func (d DataFolder) HoldsOwn(dir, rel string) bool
+```
+
+HoldsOwn is [DataFolder.Holds](#go-datafolderholds) for the instance's own data folder only: a package in node\_modules may ship databases.
+
+<a id="go-datafolderis"></a>
+
+#### DataFolder.Is
+
+```go
+func (d DataFolder) Is(p string) bool
+```
+
+Is reports whether p, a path on disk, is the data folder.
+
+<a id="go-datafolderisunder"></a>
+
+#### DataFolder.IsUnder
+
+```go
+func (d DataFolder) IsUnder(p string) bool
+```
+
+IsUnder reports whether the data folder is p or somewhere below it, so removing p would remove the data.
 
 <a id="go-fs"></a>
 
@@ -16010,6 +16769,10 @@ type FS interface {
 	// Dir is the instance folder on local disk (it holds pb_hooks, pb_public, ... and pb_data, which this contract
 	// never reaches). An error when there's no folder yet (a single app before it bootstraps).
 	Dir(ctx context.Context) (string, error)
+
+	// DataDir is the instance's data folder (pb_data in Dir, unless the app was started with another --dir), for
+	// [DataFolder]: this contract never reaches into it.
+	DataDir(ctx context.Context) (string, error)
 
 	// CacheDir is a folder for files an extension can rebuild about the instance (name: the extension's, e.g.
 	// "deploy"), made if missing, following PocketOne's pb_cache convention: pb_cache/<name> in Dir on a single app; a
@@ -16082,6 +16845,8 @@ func (i *Instances) Instance(_ context.Context, id string) (FS, error)
 type Local struct {
 	// Folder returns the instance folder ("" while there is none yet). Required.
 	Folder func() string
+	// Data returns the instance's data folder. Default: <instance folder>/pb_data.
+	Data func() string
 	// Cache returns an extension's cache folder. Default: <instance folder>/pb_cache/<name>.
 	Cache func(name string) string
 	// IsRunning reports whether the instance runs. Default: always.
@@ -16103,6 +16868,14 @@ Local is an [FS](#go-fs) over a folder on local disk, for providers to build on.
 
 ```go
 func (l *Local) CacheDir(ctx context.Context, name string) (string, error)
+```
+
+<a id="go-localdatadir"></a>
+
+#### Local.DataDir
+
+```go
+func (l *Local) DataDir(ctx context.Context) (string, error)
 ```
 
 <a id="go-localdir"></a>
@@ -27178,6 +27951,7 @@ export default {
 | [billing](https://pocketone.dev/docs/extensions/billing) | provides |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | provides |
 | [creem](https://pocketone.dev/docs/extensions/creem) | provides |
+| [files](https://pocketone.dev/docs/extensions/files) | provides |
 | [fleet-map](https://pocketone.dev/docs/extensions/fleet-map) | provides |
 | [litestream](https://pocketone.dev/docs/extensions/litestream) | provides |
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
@@ -31286,7 +32060,7 @@ Keeps the project folder and the remote in step, both ways, and streams the remo
 | `pb_hooks`, `pb_migrations`, `pb_pages`, `pb_public` and other `pb_*` folders | both ways |
 | `package.json`, `bun.lock(b)`, `patches/` | both ways |
 | `node_modules` | uploaded only, when `package.json` or the lockfile changes |
-| `pb_data` | never (it's the app's live data) |
+| `pb_data` | never (it's the app's live data), whatever name `--dir` gives it |
 
 - **Your edits** go up half a second after you save.
 - **Changes on the remote**, such as the migrations the dashboard writes when you edit a collection, come down within
@@ -31680,6 +32454,140 @@ func main() {
 		log.Fatal(err)
 	}
 	clicmdv1.Mount(app, app.RootCmd) // the commands extensions provide; the standard set does this for pocketone
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/files
+
+# Files
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [Files](https://pocketone.dev/docs/files). This page is the technical reference.
+
+An app's superusers look at the files in its folder on the server. It lists folders, reads text files, and downloads
+one file as it is, or several and folders as a ZIP. It never writes.
+
+It provides the [files/v1](https://pocketone.dev/docs/contracts/files/v1) contract. Its pages in PocketBase's dashboard
+(`/_/#/files`) and in [Superdash](https://pocketone.dev/docs/extensions/superdash) (`/_/files/`) both call it.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+It's built into `pocketone` and on in every app: a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so a Go build
+made with `standard.New()` has it too. To add it to a build without the standard set:
+
+```go
+extkit.Setup(app, []extkit.Extension{files.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/files`.
+
+## Configure
+
+It has no settings. To turn it off on a single app, in `pocketone.yaml`:
+
+```yaml
+files:
+  enabled: false
+```
+
+On a multisite host that doesn't reach the instances: an instance sets `extensions.files.enabled: false` (or pocker's
+`isolate_config` does, for every instance).
+
+## Use
+
+[files/v1](https://pocketone.dev/docs/contracts/files/v1) has the operations and their limits.
+
+### Access
+
+Superusers, and API tokens a superuser owns that hold `files:read`. Giving the scope to another account in **Settings >
+Access** doesn't let it in. A download link needs no sign-in: it works once, for five minutes, only while the superuser
+who made it is still one with the same password, and only from the addresses in **Superuser IPs** if the app has that list.
+
+### Which files
+
+The app's folder is the one [instance.fs/v1](https://pocketone.dev/docs/contracts/instance.fs/v1) names, or the one the data folder is
+in. In it:
+
+- **Read and download:** the code folders and files a deploy may replace (`instance.fs/v1`'s `IsReachable`), and `logs`.
+- **Names, sizes and dates only:** the data folder, whatever its name, and names that start with `pb_data`, in any folder.
+- **Listed, never opened:** names that start with `.env`, `.git`, `pocketone.yaml` or `pocketone.yml` or end with `.env`,
+  in any folder, and hard links to the app's databases or its own `.env`.
+- **Left out:** everything else, `pb_cache` included.
+
+Upper and lower case count as the same in these names. A copy of a database or a secret under an ordinary name, such as
+`pb_public/copy.db`, is an ordinary file, as it is to the web server. So is a hard link to an uploaded file.
+
+### Reading and sending
+
+- Files are opened through Go's `os.Root`, one folder at a time. Symbolic links aren't followed. Named pipes, sockets and
+  devices aren't opened.
+- File contents go to a browser as JSON text or as an attachment (`Content-Disposition: attachment`, `nosniff`, and a
+  sandboxing `Content-Security-Policy`).
+- A list is read in parts (200 entries by default, at most 1000), without holding a large folder in memory.
+- A ZIP is written as it's sent. At most two are sent at once per app; it holds up to 1 GiB, 50,000
+  files and folders 64 deep, and leaves out what can't be opened.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### [files/v1](https://pocketone.dev/docs/contracts/files/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [list](https://pocketone.dev/docs/contracts/files/v1#list) | `pocketone files list --path <value> --after <value> --limit <n>` | `GET /api/_c/files/v1` | `files_list` |
+| [read](https://pocketone.dev/docs/contracts/files/v1#read) | `pocketone files read --path <value> --offset <n> --limit <n>` | `GET /api/_c/files/v1/text` | `files_read` |
+| [download](https://pocketone.dev/docs/contracts/files/v1#download) | `pocketone files download --paths <a,b>` | `GET /api/_c/files/v1/download` | – |
+| [share](https://pocketone.dev/docs/contracts/files/v1#share) | `pocketone files share --paths <a,b>` | `POST /api/_c/files/v1/share` | `files_share` |
+| [fetch](https://pocketone.dev/docs/contracts/files/v1#fetch) | – | `GET /api/_c/files/v1/share/{key}` | – |
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Shows the Files page (superdash.pages/v1). |
+| [MCP](https://pocketone.dev/docs/extensions/mcp) | Tools `files_list`, `files_read` and `files_share`. |
+| [Remotes](https://pocketone.dev/docs/extensions/remotes) | `pocketone files list`, `read`, `download` and `share`, on the app in the folder or a linked one (`--remote`). |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance shows its own folder. |
+
+A host can provide `files/v1` itself, and this extension's pages then use that one.
+
+## Example
+
+A PocketBase app with the Files page.
+
+```go
+// Command example is a PocketBase app with the Files page. Run `go run . superuser upsert you@example.com <password>`,
+// then `go run . serve`, and open Files in the dashboard at http://127.0.0.1:8090/_/.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/files"
+)
+
+func main() {
+	app := pocketbase.New()
+	if _, err := extkit.Setup(app, []extkit.Extension{files.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
 	}
@@ -40904,7 +41812,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 Version 0.1.5 · Owners: [@benallfree](https://github.com/benallfree)
 
 The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
-a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), and a key-value store ($kv). Every
+a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), a key-value store ($kv), and a read-only view of the app's files. Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
 
@@ -40981,6 +41889,14 @@ Turns the api-url extension off on a single app (`enabled: false`). On a multisi
 #### `deploy:`
 
 Turns the deploy extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.deploy`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+#### `files:`
+
+Turns the files extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.files`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -41099,7 +42015,7 @@ Turns the uicache extension off on a single app (`enabled: false`). On a multisi
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, superdash, llm, llm-chat
+standard: on: access, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, files, superdash, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -57751,6 +58667,18 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/edge.traffic/v1/sample` | Passes one edge's sampled requests on to whoever is watching. | `edge_traffic` | `edge` (string), `since` (time), `until` (time), `total` (int), `served_by` (json), `requests` (json) |
 | `GET /api/_c/edge.traffic/v1/edges` | Lists the fleet's edges, sorted by name. | `edge_traffic` |  |
 | `GET /api/_c/edge.traffic/v1/stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). (stream) | `edge_traffic` |  |
+
+## files/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/files/v1). Answered by [Files](https://pocketone.dev/docs/extensions/files) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `GET /api/_c/files/v1` | Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. | `files` | `path` (string), `after` (string), `limit` (int) |
+| `GET /api/_c/files/v1/text` | Reads a text file: code, or a log. | `files` | `path` (string), `offset` (int), `limit` (int) |
+| `GET /api/_c/files/v1/download` | Downloads files and folders: one file as it is, several or a folder as a ZIP. | `files` | `paths` (strings) |
+| `POST /api/_c/files/v1/share` | Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. | `files` | `paths` (strings) |
+| `GET /api/_c/files/v1/share/{key}` | Is the download a link leads to. | public | `key` (string) |
 
 ## instance.watch/v1
 

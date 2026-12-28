@@ -45,6 +45,16 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `edge_traffic_edges` | Lists the fleet's edges, sorted by name. | yes | `edge_traffic` |  |
 | `edge_traffic_stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). | yes | `edge_traffic` |  |
 
+## files/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/files/v1). Answered by [Files](https://pocketone.dev/docs/extensions/files) in the standard set.
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `files_list` | Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. | yes | `files` | `path` (string), `after` (string), `limit` (int) |
+| `files_read` | Reads a text file: code, or a log. | yes | `files` | `path` (string), `offset` (int), `limit` (int) |
+| `files_share` | Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. | yes | `files` | `paths` (strings) |
+
 ## instance.watch/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/instance.watch/v1).

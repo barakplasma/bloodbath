@@ -35,8 +35,10 @@ The package also holds the code-path rules every user shares:
 - `IsCodePath(p)`: what a deploy may write or delete (never `pb_data` or `pb_cache`).
 - `IsReachable(p)`: what a file API may read or write (the code, `node_modules`, `patches/`; never `pb_data`,
   `pb_cache` or `.git*`).
-- `Resolve(dir, p)`: a client path to a file inside `dir`, refusing unreachable paths, symlink crossings and anything
-  that lands outside the folder (`*PathError`).
+- `NewDataFolder(path)`: the instance's data folder (`DataDir(ctx)`), which `--dir` can name anything. `Holds(dir, p)`
+  says whether a path is in it, and `Err()` that the folder can't be read, so stop. The two functions above know names only, so check both before touching a file.
+- `Resolve(dir, data, p)`: a client path to a file inside `dir`, refusing unreachable paths, the data folder, symlink
+  crossings and anything that lands outside the folder (`*PathError`).
 
 `CacheDir(ctx, name)` is the extension's folder for files it can rebuild, following PocketOne's `pb_cache` convention
 (`pb_cache/<name>` in the app's folder on a single app; Pocker and Docker hosts keep it outside the instance folder, in
@@ -69,6 +71,7 @@ whether it runs, how to stop it and how to start it again.
 | [pocker](/docs/extensions/pocker) | provides |
 | [deploy](/docs/extensions/deploy) | provides (default) |
 | [deploy](/docs/extensions/deploy) | requires |
+| [files](/docs/extensions/files) | works with |
 
 <!-- /contracts:index -->
 
@@ -111,6 +114,14 @@ var Contract = extkit.NewContract[Files]("instance.fs/v1", extkit.One)
 ```
 
 Contract is instance.fs/v1.
+
+<a id="go-errdata"></a>
+
+```go
+var ErrData = errors.New("in the app's data folder")
+```
+
+ErrData is the reason for a path in the instance's data folder.
 
 <a id="go-errnofolder"></a>
 
@@ -184,7 +195,7 @@ IsGitSegment: .git, .gitignore, ... never belong to the code.
 func IsReachable(p string) bool
 ```
 
-IsReachable reports whether a file API may read or write p: the code, node\_modules at the top or inside a code folder, and patches/. Never pb\_data, pb\_cache or .git\*.
+IsReachable reports whether a file API may read or write p: the code, node\_modules at the top or inside a code folder, and patches/. Never pb\_data, pb\_cache or .git\*. It knows names only: [Resolve](#go-resolve) also keeps out of a data folder with another name.
 
 <a id="go-issaferelativepath"></a>
 
@@ -196,17 +207,99 @@ func IsSafeRelativePath(p string) bool
 
 IsSafeRelativePath: a relative POSIX path with no empty, "." or ".." segments, no backslash or NUL.
 
+<a id="go-lookslikedata"></a>
+
+#### LooksLikeData
+
+```go
+func LooksLikeData(p string) bool
+```
+
+LooksLikeData reports whether p is a folder with PocketBase's two databases in it: a data folder, whatever its name. A project doesn't say which folder its app was started with.
+
 <a id="go-resolve"></a>
 
 #### Resolve
 
 ```go
-func Resolve(dir, raw string) (rel, fsPath string, err error)
+func Resolve(dir string, data DataFolder, raw string) (rel, fsPath string, err error)
 ```
 
-Resolve maps a client path (slash-separated, relative to dir; "" is dir itself) to a file path inside dir. It refuses paths [IsReachable](#go-isreachable) doesn't allow, paths that cross a symbolic link, and anything that would land outside dir. rel is the cleaned path.
+Resolve maps a client path (slash-separated, relative to dir; "" is dir itself) to a file path inside dir. It refuses paths [IsReachable](#go-isreachable) doesn't allow, paths in the data folder (data), paths that cross a symbolic link, and anything that would land outside dir. rel is the cleaned path.
 
 ### Types
+
+<a id="go-datafolder"></a>
+
+#### DataFolder
+
+```go
+type DataFolder struct {
+	// contains filtered or unexported fields
+}
+```
+
+DataFolder is an instance's data folder ([FS.DataDir](#go-fs)), which no deploy or file API reaches. It's told by which folder it is on disk, not only by its name: an app started with --dir may call it anything, pb\_something included, and a disk that ignores case opens it under other spellings.
+
+<a id="go-newdatafolder"></a>
+
+#### NewDataFolder
+
+```go
+func NewDataFolder(path string) DataFolder
+```
+
+NewDataFolder looks at the data folder at path. Check [DataFolder.Err](#go-datafoldererr) before using it.
+
+<a id="go-datafoldererr"></a>
+
+#### DataFolder.Err
+
+```go
+func (d DataFolder) Err() error
+```
+
+Err says the data folder is there but can't be looked at, so nothing can be told apart from it. Its other methods then answer true for every path; a caller that lists or deletes files stops instead.
+
+<a id="go-datafolderholds"></a>
+
+#### DataFolder.Holds
+
+```go
+func (d DataFolder) Holds(dir, rel string) bool
+```
+
+Holds reports whether rel (slash-separated, in the instance folder dir) is a data folder or something in one: the instance's own, or another one ([LooksLikeData](#go-lookslikedata)).
+
+<a id="go-datafolderholdsown"></a>
+
+#### DataFolder.HoldsOwn
+
+```go
+func (d DataFolder) HoldsOwn(dir, rel string) bool
+```
+
+HoldsOwn is [DataFolder.Holds](#go-datafolderholds) for the instance's own data folder only: a package in node\_modules may ship databases.
+
+<a id="go-datafolderis"></a>
+
+#### DataFolder.Is
+
+```go
+func (d DataFolder) Is(p string) bool
+```
+
+Is reports whether p, a path on disk, is the data folder.
+
+<a id="go-datafolderisunder"></a>
+
+#### DataFolder.IsUnder
+
+```go
+func (d DataFolder) IsUnder(p string) bool
+```
+
+IsUnder reports whether the data folder is p or somewhere below it, so removing p would remove the data.
 
 <a id="go-fs"></a>
 
@@ -217,6 +310,10 @@ type FS interface {
 	// Dir is the instance folder on local disk (it holds pb_hooks, pb_public, ... and pb_data, which this contract
 	// never reaches). An error when there's no folder yet (a single app before it bootstraps).
 	Dir(ctx context.Context) (string, error)
+
+	// DataDir is the instance's data folder (pb_data in Dir, unless the app was started with another --dir), for
+	// [DataFolder]: this contract never reaches into it.
+	DataDir(ctx context.Context) (string, error)
 
 	// CacheDir is a folder for files an extension can rebuild about the instance (name: the extension's, e.g.
 	// "deploy"), made if missing, following PocketOne's pb_cache convention: pb_cache/<name> in Dir on a single app; a
@@ -289,6 +386,8 @@ func (i *Instances) Instance(_ context.Context, id string) (FS, error)
 type Local struct {
 	// Folder returns the instance folder ("" while there is none yet). Required.
 	Folder func() string
+	// Data returns the instance's data folder. Default: <instance folder>/pb_data.
+	Data func() string
 	// Cache returns an extension's cache folder. Default: <instance folder>/pb_cache/<name>.
 	Cache func(name string) string
 	// IsRunning reports whether the instance runs. Default: always.
@@ -310,6 +409,14 @@ Local is an [FS](#go-fs) over a folder on local disk, for providers to build on.
 
 ```go
 func (l *Local) CacheDir(ctx context.Context, name string) (string, error)
+```
+
+<a id="go-localdatadir"></a>
+
+#### Local.DataDir
+
+```go
+func (l *Local) DataDir(ctx context.Context) (string, error)
 ```
 
 <a id="go-localdir"></a>

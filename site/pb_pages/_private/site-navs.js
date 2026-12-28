@@ -49,6 +49,10 @@ module.exports = {
     "path": "/docs/desktop",
     "nav": true
   },
+  "files": {
+    "path": "/docs/files",
+    "nav": false
+  },
   "htmx": {
     "path": "/docs/starters/htmx",
     "nav": false

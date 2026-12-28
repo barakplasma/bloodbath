@@ -68,6 +68,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Run on a Linux server](https://pocketone.dev/docs/guides/linux-server): Install PocketOne on a Linux server as a .deb, .rpm or .apk package, run it as a systemd service with its own HTTPS or behind a proxy, deploy your app, upgrade and uninstall.
 - [Move checks](https://pocketone.dev/docs/move-checks): What each pocketone check finding means and how to fix it, before an app runs on PocketOne and the newest PocketBase.
 - [Desktop apps](https://pocketone.dev/docs/desktop): Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker.
+- [Files](https://pocketone.dev/docs/files): Look at the files in your app's folder on the server, read its logs, and download them.
 - [Backups and restore](https://pocketone.dev/docs/restore): Put your app's data back as it was at any moment in the last few days, from the dashboard, your terminal or an agent.
 - [Many apps on one server](https://pocketone.dev/docs/isolates): Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
 
@@ -133,6 +134,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1): The pocketone command tree: every contract operation as a command by default; extensions replace or add commands.
 - [deploy/v1](https://pocketone.dev/docs/contracts/deploy/v1): A project's code files on an app: check, upload, commit, list, read, write, delete, tree.
 - [edge.traffic/v1](https://pocketone.dev/docs/contracts/edge.traffic/v1): The requests a fleet's edges serve: each edge's latest counts, and a live sample of its requests while someone is watching.
+- [files/v1](https://pocketone.dev/docs/contracts/files/v1): An app's superusers list, read and download the files in its folder on the server. It never changes a file.
 - [gate/v1](https://pocketone.dev/docs/contracts/gate/v1): What admits requests on a multisite host: peer checks, client IPs and rate limits, in order.
 - [http.wrap/v1](https://pocketone.dev/docs/contracts/http.wrap/v1): Middleware around everything a multisite host serves, nested in order.
 - [instance.fs/v1](https://pocketone.dev/docs/contracts/instance.fs/v1): An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change.
@@ -200,6 +202,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Config](https://pocketone.dev/docs/extensions/config): The pocketone.yaml config file, with secrets in a .env beside it.
 - [Deploy](https://pocketone.dev/docs/extensions/deploy): pocketone deploy, dev, pull and logs, and the deploy API.
 - [Desktop](https://pocketone.dev/docs/extensions/desktop): Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine.
+- [Files](https://pocketone.dev/docs/extensions/files): Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. It never changes a file.
 - [JSVM](https://pocketone.dev/docs/extensions/jsvm): PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits.
 - [JSVM: JavaScript API examples](https://pocketone.dev/docs/extensions/jsvm/reference-examples): JSVM: JavaScript API examples
 - [Key-Value Store](https://pocketone.dev/docs/extensions/kv): Named JSON values for an app's settings and state, with no collection or migration. On by default.

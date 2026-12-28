@@ -531,6 +531,99 @@ Extensions apply their migrations at startup, after PocketBase's own and before 
 
 From [Standard Set](/docs/extensions/standard).
 
+## pocketone files
+
+Calls files/v1
+
+### pocketone files download
+
+Downloads files and folders: one file as it is, several or a folder as a ZIP (files/v1)
+
+```
+pocketone files download
+```
+
+Downloads files and folders: one file as it is, several or a folder as a ZIP.
+
+Calls GET /api/\_c/files/v1/download (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-o`, `--output` | string | – | the file to write (- for stdout); without it, the download's own name in this folder |
+| `--paths` | stringSlice | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](/docs/contracts/files/v1) (generated).
+
+### pocketone files list
+
+Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first (files/v1)
+
+```
+pocketone files list
+```
+
+Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. Leave path empty for the app's folder itself. open says whether something can be read or downloaded; in pb\_data nothing can. A large folder comes in parts: pass next as after to get the one that follows.
+
+Calls GET /api/\_c/files/v1/ (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--after` | string | – |  |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `--path` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](/docs/contracts/files/v1) (generated).
+
+### pocketone files read
+
+Reads a text file: code, or a log (files/v1)
+
+```
+pocketone files read
+```
+
+Reads a text file: code, or a log. It returns up to limit bytes (65536 by default, at most 1048576) from offset. A negative offset counts from the end, so -65536 is the end of a log. next is where the following part starts; there is none at the end of the file.
+
+Calls GET /api/\_c/files/v1/text (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--limit` | int64 | `0` |  |
+| `--offset` | int64 | `0` |  |
+| `--path` | string | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](/docs/contracts/files/v1) (generated).
+
+### pocketone files share
+
+Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP (files/v1)
+
+```
+pocketone files share
+```
+
+Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url is a path on the app's own address.
+
+Calls POST /api/\_c/files/v1/share (token scope: files or files:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--paths` | stringSlice | – |  |
+| `-r`, `--remote` | string | – | run on another app: a linked remote's `name` (`--remote=prod`), a URL, or the default remote when no name is given |
+
+From [files/v1](/docs/contracts/files/v1) (generated).
+
 ## pocketone link
 
 Links another app to the project and signs in to it, or lists the linked ones

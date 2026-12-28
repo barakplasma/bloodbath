@@ -143,7 +143,7 @@ Keeps the project folder and the remote in step, both ways, and streams the remo
 | `pb_hooks`, `pb_migrations`, `pb_pages`, `pb_public` and other `pb_*` folders | both ways |
 | `package.json`, `bun.lock(b)`, `patches/` | both ways |
 | `node_modules` | uploaded only, when `package.json` or the lockfile changes |
-| `pb_data` | never (it's the app's live data) |
+| `pb_data` | never (it's the app's live data), whatever name `--dir` gives it |
 
 - **Your edits** go up half a second after you save.
 - **Changes on the remote**, such as the migrations the dashboard writes when you edit a collection, come down within

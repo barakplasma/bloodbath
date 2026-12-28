@@ -58,6 +58,18 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `GET /api/_c/edge.traffic/v1/edges` | Lists the fleet's edges, sorted by name. | `edge_traffic` |  |
 | `GET /api/_c/edge.traffic/v1/stream` | Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). (stream) | `edge_traffic` |  |
 
+## files/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/files/v1). Answered by [Files](https://pocketone.dev/docs/extensions/files) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `GET /api/_c/files/v1` | Lists a folder in the app's folder on the server: names, sizes and when each last changed, folders first. | `files` | `path` (string), `after` (string), `limit` (int) |
+| `GET /api/_c/files/v1/text` | Reads a text file: code, or a log. | `files` | `path` (string), `offset` (int), `limit` (int) |
+| `GET /api/_c/files/v1/download` | Downloads files and folders: one file as it is, several or a folder as a ZIP. | `files` | `paths` (strings) |
+| `POST /api/_c/files/v1/share` | Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. | `files` | `paths` (strings) |
+| `GET /api/_c/files/v1/share/{key}` | Is the download a link leads to. | public | `key` (string) |
+
 ## instance.watch/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/instance.watch/v1).

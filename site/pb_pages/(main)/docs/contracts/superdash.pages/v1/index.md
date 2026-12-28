@@ -69,6 +69,7 @@ export default {
 | [billing](/docs/extensions/billing) | provides |
 | [bulkmail](/docs/extensions/bulkmail) | provides |
 | [creem](/docs/extensions/creem) | provides |
+| [files](/docs/extensions/files) | provides |
 | [fleet-map](/docs/extensions/fleet-map) | provides |
 | [litestream](/docs/extensions/litestream) | provides |
 | [llm](/docs/extensions/llm) | provides |

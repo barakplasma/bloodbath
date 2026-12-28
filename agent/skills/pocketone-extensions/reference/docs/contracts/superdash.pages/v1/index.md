@@ -63,6 +63,7 @@ export default {
 | [billing](https://pocketone.dev/docs/extensions/billing) | provides |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | provides |
 | [creem](https://pocketone.dev/docs/extensions/creem) | provides |
+| [files](https://pocketone.dev/docs/extensions/files) | provides |
 | [fleet-map](https://pocketone.dev/docs/extensions/fleet-map) | provides |
 | [litestream](https://pocketone.dev/docs/extensions/litestream) | provides |
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
