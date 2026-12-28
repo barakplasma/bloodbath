@@ -1,6 +1,6 @@
 ---
 title: "PocketOne alpha.18: npm packages in hooks and a Files page"
-description: PocketOne v0.0.1-alpha.18 adds Node and web APIs to hooks, a Files page, and a second dashboard called Superdash. It also fixes a bug where a deploy could delete the database of an app started with a custom data folder.
+description: PocketOne v0.0.1-alpha.18 adds Node and web APIs to hooks, a Files page, and a second dashboard called Superdash.
 date: 2026-12-27
 author: Ben Allfree
 tags: release
@@ -8,8 +8,6 @@ image: /blog/img/pocketone-v0-0-1-alpha-18-social.png
 ---
 
 This is a big release, and several things were renamed or moved, so read the upgrade steps before you update.
-
-If you start your app with `--dir` set to a name that begins with `pb_`, like `--dir=pb_prod`, don't deploy to it until you've upgraded. Before this release, a deploy could delete that folder, and your database is in it. An app that uses the usual `pb_data` folder doesn't have this problem.
 
 ## Node and web APIs in hooks
 

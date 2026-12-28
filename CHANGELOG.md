@@ -57,7 +57,6 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Upgrading
 
-- **If your app runs with `--dir` set to a name that starts with `pb_`, such as `--dir=pb_prod`:** until this release, a deploy could delete that folder, with the database in it. Don't deploy to the app before you upgrade. Stop `pocketone dev`, upgrade `pocketone` on your computer, then upgrade the server ([Deploy](ext/deploy/CHANGELOG.md)).
 - **Commands run on the app in your folder, and `pocketone remote` is gone.** `pocketone remote settings list` is `pocketone settings list --remote`, and `-r prod` is `--remote=prod`. `pocketone logs` and `pocketone restart` need `--remote` to reach the linked app. The steps are in the changelogs of [Remotes](ext/remotes/CHANGELOG.md) and [Deploy](ext/deploy/CHANGELOG.md).
 - Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages are in [Superdash](ext/superdash/README.md): click **Try the new Superdash!** at the top of the dashboard. You can also change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
 - In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`superdash.pages/v1`](ext/contracts/superdash/pages/v1/README.md).
