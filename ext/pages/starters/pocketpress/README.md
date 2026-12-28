@@ -197,9 +197,10 @@ Set `POCKETPRESS_DEMO=1` in the app's environment, and the site becomes a demo a
 - It holds up to 100 posts, 30 pages and 60 pictures, of up to 2 MB each, and 200 comments.
 - Between two resets it takes up to 200 uploads and 64 MB of saved text, however many people are signed in. After that, changes are refused until the next hour.
 - A text in Markdown has up to 50,000 characters.
+- Pictures are sent as they were uploaded: `?thumb=` does nothing.
 - One visitor, by IP address, gets a quarter of those uploads and saves. Behind a proxy, set its header in **Settings > Requests**. Without it, visitors who come from the proxy's public address share one visitor's part. When the address is a private one, visitors have no part of their own, and only the limits for everyone apply.
 - Up to 20 sign-ins with `pocketone login` can wait at the same time, and one visitor can start 10 between two resets. One visitor can write 10 comments in 10 minutes.
-- Up to 40 MCP clients can sign in with each login between two resets, 10 of them by one visitor.
+- Up to 40 MCP clients can sign in with each login between two resets, 10 of them by one visitor. A client has to run on the visitor's own computer, or be one of those listed in `clientAddress` in `demo.ts`.
 - It keeps no request logs. **Logs** in the dashboard stays empty, and the setting stays off if you turn the demo off.
 - Search engines are told not to list it.
 - Links to most other sites are shown as text.

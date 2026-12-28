@@ -10,6 +10,7 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Fixed
 
 - [PocketPress](starters/pocketpress/README.md): a link to a page, the home page included, has the page's first picture in its preview on X, Discord and Slack.
+- PocketPress's public demo sends pictures as they were uploaded, connects only MCP clients at known addresses, and forgets at each reset which dashboard a login chose.
 
 ## 0.4.0 (2026-12-27)
 

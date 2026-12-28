@@ -85,11 +85,12 @@ func TestPocketPressParts(t *testing.T) {
 const pressProbe = `export const get = (ctx) => ctx.res.json({ result: require(__hooks + '/pocketpress/demo').demoMode() })
 export function post(ctx) {
   const { module, call, args } = ctx.req.body()
-  const m = require(__hooks + '/pocketpress/' + module)
+  const m = module === 'kv' ? null : require(__hooks + '/pocketpress/' + module)
   const app = ctx.app
   const result = module === 'render' ? m.renderBody(args[0], { app, demo: !!args[1] })
     : module === 'preview' ? m[call](app, ...args)
     : module === 'demo' && call === 'reset' ? (m.reset(app), 'reset')
+    : module === 'kv' ? $kv[call](...args) ?? null
     : m[call](...args)
   ctx.res.json({ result })
 }
@@ -2151,7 +2152,18 @@ func demoRoles(p *press) {
 	p.ok("super", "PATCH", staff+"/"+ids["arthur@example.com"], map[string]any{"roles": []string{role["admin"], role["author"]}, "name": "Mole"})
 	p.want("the editor's account goes", p.do("super", "DELETE", staff+"/"+ids["edie@example.com"], nil), 204)
 	p.want("without a role", p.do("ada@example.com", "PATCH", pressSite, map[string]any{"tagline": "x"}), 404)
+	kv := func(call string, args ...any) any {
+		return p.ok("super", "POST", "/press-probe", map[string]any{"module": "kv", "call": call, "args": args}).json()["result"]
+	}
+	choices := "_superdash/prefs/" + p.ok("super", "GET", "/api/collections/staff", nil).str("id") + "/"
+	kv("set", choices+ids["ada@example.com"], map[string]any{"dashboard": "superdash"})
+	if n := len(kv("list", choices).([]any)); n == 0 {
+		p.Error("the admin's choice of dashboard wasn't kept")
+	}
 	p.reset()
+	if left := kv("list", choices).([]any); len(left) != 0 {
+		p.Errorf("after a reset the logins still have a choice of dashboard: %v", left)
+	}
 	if got := look(); !maps.Equal(got, want) {
 		p.Errorf("after a reset: %v, want %v", got, want)
 	}
@@ -2253,6 +2265,26 @@ func demoLimits(p *press) {
 	})
 	if got[200] > 200-56 || got[200] == 0 || got[429] == 0 {
 		p.Errorf("uploads after the first 56: %v, want at most 144 to succeed", got)
+	}
+
+	// a smaller copy of a picture is never made
+	stockFile := p.ok("editor", "GET", media+"/stockmedia00001", nil).str("file")
+	for _, size := range []string{"320x240", "100x100"} {
+		p.want("a picture with ?thumb="+size, p.do("guest", "GET", "/api/files/media/stockmedia00001/"+stockFile+"?thumb="+size, nil), 200)
+	}
+	for _, name := range files() {
+		if strings.Contains(name, "thumbs_") {
+			p.Errorf("the demo made a smaller copy: %s", name)
+		}
+	}
+
+	// MCP clients: only on the visitor's computer, or a known one
+	for address, code := range map[string]int{
+		"http://127.0.0.1:5555/cb": 201, "http://localhost/cb": 201, "https://claude.ai/api/mcp/auth_callback": 201,
+		"https://example.com/cb": 400, "https://claude.ai.example.com/cb": 400, "https://claude.ai@example.com/cb": 400, "http://127.0.0.1.example.com/cb": 400,
+	} {
+		a := p.do("guest", "POST", "/api/_c/oauth/v1/register", map[string]any{"client_name": "Test", "redirect_uris": []string{address}, "token_endpoint_auth_method": "none"})
+		p.want("a client at "+address, a, code)
 	}
 
 	// a picture's own folder, and one no record has

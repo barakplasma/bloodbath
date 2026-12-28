@@ -11,6 +11,9 @@ if (demoMode()) {
   // First of all, so a demo that just started or slept past the hour is reset before it answers.
   routerUse(new Middleware((e) => {
     resetIfDue(e.app)
+    // Pictures as they were uploaded: a demo makes no smaller copies of what visitors send.
+    const url = e.request!.url!
+    if (url.path.startsWith('/api/files/')) url.rawQuery = ''
     e.response.header().set('X-Robots-Tag', 'noindex')
     return e.next()
   }, -2000, 'pocketpressDemo'))

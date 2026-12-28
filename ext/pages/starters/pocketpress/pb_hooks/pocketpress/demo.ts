@@ -152,9 +152,16 @@ export function saveToken(e: core.RecordEvent) {
   })
 }
 
+/** Where an MCP client that registers itself may be: on the visitor's own computer, or one that people use. */
+const clientAddress = /^(http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?|https:\/\/(claude\.ai|claude\.com|chatgpt\.com|vscode\.dev|www\.cursor\.com)|(cursor|vscode):\/)\/[^\\\s]*$/
+
 /** Saves an MCP client that registers itself. */
 export function saveClient(e: core.RecordEvent) {
   if (!e.record!.getBool('dynamic')) return e.next()
+  const addresses: string[] = JSON.parse(e.record!.getString('redirect_uris'))
+  if (!addresses.every((address) => clientAddress.test(address))) {
+    throw new BadRequestError("The demo doesn't connect clients at this address.")
+  }
   return within(e, (tx) => {
     if (tx.countRecords(clients, $dbx.hashExp({ dynamic: true })) >= mostClients) tooMany()
   })
@@ -272,6 +279,7 @@ function putBack(tx: core.App) {
   for (const login of logins) putLogin(tx, login)
   clearCodes(tx)
   clearTokens(tx)
+  for (const { name } of $kv.list(`_superdash/prefs/${staff(tx)}/`)) $kv.delete(name) // which dashboard a login opens
   $kv.set(filesKey, 'due')
   $kv.delete(savedKey)
   used.clear()
