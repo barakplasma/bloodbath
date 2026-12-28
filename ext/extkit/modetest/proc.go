@@ -201,15 +201,23 @@ func WriteFile(t testing.TB, path, content string) {
 	}
 }
 
-// FreeAddr is a free 127.0.0.1 port.
+// given are the addresses FreeAddr gave: the system can offer a port again before anyone listens on it.
+var given sync.Map
+
+// FreeAddr is a free 127.0.0.1 port, another one each time.
 func FreeAddr(t testing.TB) string {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	for {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		addr := ln.Addr().String()
+		ln.Close()
+		if _, again := given.LoadOrStore(addr, true); !again {
+			return addr
+		}
 	}
-	defer ln.Close()
-	return ln.Addr().String()
 }
 
 // Tail is the last lines of s.
