@@ -1673,6 +1673,11 @@ type App interface {
 	// SetContext(app.Context()) on the filesystem they return, including one a handler supplies.
 	OnFilesystemCreate() *hook.Hook[*FilesystemCreateEvent]
 
+	// PocketOne: OnRequestAuthField hook is triggered when an API rule or filter reads a field of the signed-in account
+	// (@request.auth.*) other than the ones it always has, such as its id, collection and email. A handler may answer with values of its
+	// own (see [RequestAuthFieldEvent]); otherwise the account's record is read.
+	OnRequestAuthField() *hook.Hook[*RequestAuthFieldEvent]
+
 	// OnRealtimeConnectRequest hook is triggered when establishing the SSE client connection.
 	//
 	// Any execution after e.Next() of a hook handler happens after the client disconnects.
@@ -3325,6 +3330,14 @@ func (app *BaseApp) OnRecordViewRequest(tags ...string) *hook.TaggedHook[*Record
 ```go
 func (app *BaseApp) OnRecordsListRequest(tags ...string) *hook.TaggedHook[*RecordsListRequestEvent]
 ```
+
+### BaseApp.OnRequestAuthField
+
+```go
+func (app *BaseApp) OnRequestAuthField() *hook.Hook[*RequestAuthFieldEvent]
+```
+
+PocketOne: see [App.OnRequestAuthField](/docs/reference/go/pocketbase/core#app).
 
 ### BaseApp.OnServe
 

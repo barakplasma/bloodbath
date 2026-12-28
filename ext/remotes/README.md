@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.2
+version: 0.2.0
 title: "Remotes"
 group: binary
 summary: "Named remotes and saved logins for the pocketone command."
@@ -14,14 +14,13 @@ Named remotes for the `pocketone` command: the apps a project deploys to, each s
 like `prod`, log in, and commands such as `pocketone deploy prod` know where to go and who you are.
 
 ```bash
-pocketone remote add prod https://myapp.example.com
-pocketone login prod
+pocketone link https://myapp.example.com --name prod   # signs in too
 pocketone deploy prod          # Deploy
 ```
 
 ## Install
 
-Remotes is built into `pocketone` and **on**: the `remote`, `login`, `logout` and `link` commands are there while it is, and
+Remotes is built into `pocketone` and **on**: the `link`, `unlink`, `login`, `logout` and `whoami` commands are there while it is, and
 every app provides [remote/v1](../contracts/README.md): whoami at `GET /api/_c/remote/v1` (so other machines can sign
 in to it), status, restart and logs. There's nothing to install: it's in the [standard set](../standard/README.md).
 
@@ -39,7 +38,7 @@ The module is `pocketone.dev/ext/remotes`. Add [Tokens](../api-tokens/README.md)
 
 ## Configure
 
-There is no `pocketone.yaml` section, flag or settings screen. Remotes keeps two files and reads a few environment
+There is no `pocketone.yaml` section, flag or settings screen. Remotes keeps three files and reads a few environment
 variables.
 
 ### The project's remotes
@@ -50,18 +49,22 @@ variables.
 {"default": "prod", "remotes": {"prod": {"url": "https://myapp.example.com"}}}
 ```
 
+`.pocketbase/remotes.local.json` has the same form and is for this machine only. Its remotes are merged over the ones in
+`remotes.json`, and win when both have a name. `pocketone serve` keeps the app in this folder there as `__local__`, with
+the address it's running at, and adds the file to `.pocketbase/.gitignore`. The entry goes when the server stops.
+
 Commands find it by walking up from the current folder. It isn't a `pb_*` name, since `pb_*` folders are deployed.
 
 ### Saved logins
 
-Logins are saved per user, keyed by URL, in `~/.config/pocketone/credentials.json` (mode 0600). Set
+Logins are saved per user, keyed by URL (by data folder for `__local__`, since its port can change), in `~/.config/pocketone/credentials.json` (mode 0600). Set
 `P1_CONFIG_DIR` to use another folder; with `XDG_CONFIG_HOME` set, it's `$XDG_CONFIG_HOME/pocketone/`.
 
 ### Environment variables
 
 | Variable | What it does |
 |---|---|
-| `P1_TOKEN` | A token that overrides the saved login, for CI or for one command (`P1_TOKEN=... pocketone deploy staging`). |
+| `P1_TOKEN` | A token that overrides the saved login of a linked app (never sent to `__local__`), for CI or for one command (`P1_TOKEN=... pocketone deploy staging`). |
 | `P1_CONFIG_DIR` | Where saved logins are kept. |
 
 A token in the environment wins over a saved login. Every PocketOne variable starts with `P1_`, in every build (the
@@ -70,26 +73,44 @@ under another name keeps its logins apart (`~/.config/pockethost`).
 
 ## Use
 
+### The app in this folder
+
+```bash
+pocketone settings list
+pocketone whoami                 # who you are, your token's scopes, and what the app offers
+pocketone settings list --remote=prod
+```
+
+Without `--remote`, a command runs on the app in the current folder, a remote named `__local__`. If `pocketone serve` is
+running there, the command uses that server. If not, it starts the app, runs, and stops it again. Meanwhile the app runs
+no scheduled jobs and sends no queued bulk mail. `restart`, `logs` and starting or sending bulk mail need a server that
+is already running.
+
+`__local__` needs a login like any other remote, so the app's hooks see which superuser made a change. When you create the
+first superuser while `serve` runs in a terminal, your browser opens once more to sign the commands in. Otherwise the
+first command that needs a login asks for it, or run `pocketone login`. Without a terminal, sign in with
+`pocketone login --token-stdin`.
+
 ### Manage remotes
 
 ```bash
-pocketone remote add prod https://myapp.example.com --default
-pocketone remote list            # names, URLs and who you're logged in as; * marks the default
-pocketone remote default prod
-pocketone remote rm staging      # the saved login stays; see logout
-pocketone remote whoami prod     # who you are there, your token's scopes, and what the app offers
+pocketone link https://myapp.example.com --name prod
+pocketone link                   # names, URLs and who you're logged in as; * marks the default
+pocketone link --default prod
+pocketone unlink staging         # the saved login stays; see logout
 ```
 
-A URL without a scheme gets `https://`. The first remote you add becomes the default. A command that names no remote
-uses the default, else the only remote, else the one called `default`. Any command also takes a URL in place of a
-name: `pocketone deploy https://other.example.com`.
+A URL without a scheme gets `https://`. The first remote you link becomes the default. `--remote` with no name,
+and `deploy`, `dev` and `pull`, use the default, else the only remote, else the one called `default`. Write a name with an
+equals sign: `--remote=prod`, or `-r=prod`. A URL works in place of a name.
 
 Before it sends anything, a command prints the app it's about to talk to, on stderr:
-`→ prod  https://myapp.example.com (admin@example.com)`.
+`→ prod  https://myapp.example.com (admin@example.com)`, or `→ __local__  http://127.0.0.1:8090 (admin@example.com)`.
 
 ### Log in
 
 ```bash
+pocketone login          # the app in this folder
 pocketone login prod
 ```
 
@@ -128,6 +149,7 @@ stops: pass `--yes` to change it, or `--name` to add the app beside the other on
 ### Log out
 
 ```bash
+pocketone logout         # the app in this folder
 pocketone logout prod
 ```
 
@@ -180,10 +202,10 @@ only that instance).
   base URL, bearer token, an HTTP client with short connect timeouts, and `JSON`, `NewRequest`, `Do` and `Whoami`.
   It also holds the linked project (`LoadProject`), saved logins (`LoadCredentials`) and the sign-ins
   (`LoginWithToken`, `OAuthLogin`, `PasswordLogin`). Deploy's commands build on it.
-- **Commands.** Remotes provides the `remote`, `login`, `logout` and `link` commands
-  (`remotes.Commands()`). The rest of `remote` is generated while Remotes is on: every operation of every contract the
-  binary links is a `remote ...` command ([cli.commands/v1](../contracts/cli/commands/v1/README.md)), such as `remote status`,
-  `remote restart`, `remote litestream restore --at -2h`.
+- **Commands.** Remotes provides the `link`, `unlink`, `login`, `logout` and `whoami` commands (`remotes.Commands()`).
+  While Remotes is on, every operation of every contract the binary links is a command too
+  ([cli.commands/v1](../contracts/cli/commands/v1/README.md)), such as `status`, `settings list` and `vacuum status`.
+- **The link.** `pocketone.dev/ext/extkit/locallink` finds the server running on a data folder (`locallink.Find`).
 - **Login.** `remotes.BrowserLogin` is the sign-in `login` tries first (`remoteclient.OAuthLogin`; tests replace it).
 
 ## Example
@@ -195,9 +217,9 @@ only that instance).
 // project and sign in.
 //
 //	go run ./example serve --http=127.0.0.1:8090                # the "remote"
-//	go run ./example remote add local http://127.0.0.1:8090    # in a project folder
-//	go run ./example login local                               # opens your browser: admin@example.com / password
-//	go run ./example remote whoami
+//	go run ./example link http://127.0.0.1:8090 --name first   # in a project folder; opens your browser:
+//	                                                            # admin@example.com / password
+//	go run ./example whoami --remote=first
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main
@@ -220,13 +242,13 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
-	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
+	// /api/_c/remote/v1, status, restart, logs) and the link/unlink/login/logout/whoami commands; api-tokens adds API tokens
 	// and oauth-server the OAuth server login signs in through
 	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
-	clicmdv1.Mount(app, app.RootCmd) // the remote, login, logout and link commands; the standard set does this for pocketone
+	clicmdv1.Mount(app, app.RootCmd) // the link, unlink, login, logout and whoami commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

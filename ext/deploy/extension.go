@@ -61,6 +61,6 @@ func (p *Extension) Contracts() extkit.Contracts {
 		Implements: extkit.IDs("deploy/v1", "instance.fs/v1", "cli.commands/v1"),
 		Defaults:   extkit.IDs("deploy/v1", "instance.fs/v1"), // a host provides them for its instances instead
 		Requires:   extkit.IDs("remote/v1", "instance.fs/v1"), // restart and logs; the instance's folder
-		WorksWith:  extkit.IDs("api-tokens/v1"),
+		WorksWith:  extkit.IDs("api-tokens/v1", "scopes/v1"),
 	}
 }

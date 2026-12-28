@@ -148,12 +148,12 @@ and restart from the contract.
 
 Containers run stock images, and a PocketBase image has no PocketOne extensions, so the host answers
 [remote/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/remote/v1/remote.go) for them at `/api/_c/remote/v1/` on each instance's hostname: the
-`pocketone remote` commands work the same as against a Pocker instance or a single app. It answers after the host's
+The `pocketone` commands with `--remote` work the same as against a Pocker instance or a single app. It answers after the host's
 gates (firewall, rate limits) and blocked check, so a blocked instance's remote/v1 gets the blocked answer and the
 container stays stopped.
 
 - `GET /api/_c/remote/v1` (whoami) is public and lists `remote/v1`.
-- `status`, `restart` and `logs` need a superuser token of that instance (`pocketone remote login` with a superuser
+- `status`, `restart` and `logs` need a superuser token of that instance (`pocketone login` with a superuser
   email and password). The host asks the instance itself to check it.
 - A host with its own accounts sets `docker.Provider.RemoteAuth` to decide who may call them instead (PocketHost: the
   instance owner's tokens). `remote/v1` is provided on the host's scope, so whoami also lists the other contracts the
@@ -184,10 +184,10 @@ What it adds to the `pocketone` binary ([CLI reference](/docs/reference/cli)):
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [whoami](/docs/contracts/remote/v1#whoami) | `pocketone remote whoami` | `GET /api/_c/remote/v1` | `remote_whoami` |
-| [status](/docs/contracts/remote/v1#status) | `pocketone remote status` | `GET /api/_c/remote/v1/status` | `remote_status` |
-| [restart](/docs/contracts/remote/v1#restart) | `pocketone remote restart` | `POST /api/_c/remote/v1/restart` | `remote_restart` |
-| [logs](/docs/contracts/remote/v1#logs) | `pocketone remote logs --n <n>` | `GET /api/_c/remote/v1/logs` | `remote_logs` |
+| [whoami](/docs/contracts/remote/v1#whoami) | `pocketone whoami` | `GET /api/_c/remote/v1` | `remote_whoami` |
+| [status](/docs/contracts/remote/v1#status) | `pocketone status` | `GET /api/_c/remote/v1/status` | `remote_status` |
+| [restart](/docs/contracts/remote/v1#restart) | `pocketone restart` | `POST /api/_c/remote/v1/restart` | `remote_restart` |
+| [logs](/docs/contracts/remote/v1#logs) | `pocketone logs --n <n>` | `GET /api/_c/remote/v1/logs` | `remote_logs` |
 
 ## Integrations
 

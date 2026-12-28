@@ -1,14 +1,15 @@
-// Package clicmdv1 is the cli.commands/v1 contract: the `pocketone` command tree. Each command path ("remote restore
-// to") has at most one provider. It's the only way an extension adds commands, so an extension that's off has none:
+// Package clicmdv1 is the cli.commands/v1 contract: the `pocketone` command tree. Each command path ("litestream
+// restore") has at most one provider. It's the only way an extension adds commands, so an extension that's off has none:
 //
-//	clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "remote rehash", Short: "...", Run: ...})
+//	clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "rehash", Short: "...", Run: ...})
 //	clicmdv1.Provide(app, &cobra.Command{Use: "token", ...}) // a cobra command with its subcommands
 //
-// Whoever provides the `remote` command (ext/remotes) also gets a command under it for every operation of every wire
-// contract linked into the binary ([Generated]); an extension replaces one by providing the same path.
+// With the `link` command (ext/remotes) there is also a command for every operation of every wire contract linked into
+// the binary ([Generated]); an extension replaces one by providing the same path. They run on the app in this folder,
+// the remote __local__, or on the one --remote names ([Ctx.Remote]).
 //
 // [Mount] builds the tree once the app's contracts are sealed. Two extensions providing one path are a startup error
-// until pocketone.yaml picks one (`providers: {cli.commands/v1: {"remote rehash": rehasher}}`).
+// until pocketone.yaml picks one (`providers: {cli.commands/v1: {rehash: rehasher}}`).
 package clicmdv1
 
 import (
@@ -17,23 +18,26 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"pocketone.dev/ext/contracts/remote/v1/remoteclient"
 	"pocketone.dev/ext/extkit"
 )
 
-// Command is one `pocketone` command. One under `remote` also takes --remote, unless its Flags define it.
+// Command is one `pocketone` command.
 type Command struct {
-	Path    string // the words after the binary's name: "remote litestream restore"
+	Path    string // the words after the binary's name: "litestream restore"
 	Use     string // its arguments as help shows them ("<name> <url>"); "" for none
 	Aliases []string
 	Short   string
@@ -44,8 +48,17 @@ type Command struct {
 	Flags   func(fs *pflag.FlagSet)
 	Run     func(c *Ctx, args []string) error // nil: a group, which only holds the commands under it
 
-	source   string // who answers it (CommandRef.Source); "" to tell from Run
-	noRemote bool   // a cobra command: it has the flags it needs
+	// Remote commands call an app through [Ctx.Remote]: they take --remote, and don't open this folder's app unless they
+	// need it. Serving ones also need that app to keep running.
+	Remote, Serving bool
+
+	// Destructive commands delete data or do something that can't be taken back: [Ctx.Remote] asks before one runs on a
+	// linked app, unless --yes is given.
+	Destructive bool
+
+	raw    bool   // takes its arguments unparsed
+	client bool   // a cobra command marked with [Client]
+	source string // who answers it (CommandRef.Source); "" to tell from Run
 }
 
 // Contract is cli.commands/v1, keyed by command path.
@@ -68,7 +81,7 @@ func provide(app core.App, parent string, c *cobra.Command) {
 			fs.AddFlagSet(c.PersistentFlags())
 			fs.AddFlagSet(c.InheritedFlags())
 		},
-		source: commandSource(c), noRemote: true}
+		Destructive: c.Annotations[annDestructive] != "", source: commandSource(c), client: IsClient(c), raw: c.DisableFlagParsing}
 	if c.RunE != nil {
 		cmd.Run = func(x *Ctx, args []string) error { return c.RunE(x.Cmd, args) }
 	} else if c.Run != nil {
@@ -85,33 +98,17 @@ type Ctx struct {
 	context.Context
 	Cmd *cobra.Command
 	Out io.Writer
+
+	app         core.App
+	serving     bool
+	destructive bool
+	stop        func() // stops the server this command started
 }
 
 // Flags are the command's flags.
 func (c *Ctx) Flags() *pflag.FlagSet { return c.Cmd.Flags() }
 
-// Remote opens the remote the command talks to: --remote (a name or URL), else the project's default remote, with
-// its saved login (or the CI token). With no login it still returns the client, unauthenticated, so public
-// operations work and the rest fail with the remote's own "sign in first". It prints which app that is on stderr
-// ([remoteclient.Client.PrintTarget]), so call it once.
-func (c *Ctx) Remote() (*remoteclient.Client, error) {
-	name := ""
-	if f := c.Cmd.Flags().Lookup("remote"); f != nil {
-		name = f.Value.String()
-	}
-	dir, err := os.Getwd()
-	if err != nil {
-		return nil, err
-	}
-	rc, err := remoteclient.Open(dir, name)
-	if err != nil && (rc == nil || !errors.Is(err, remoteclient.ErrNotLoggedIn)) {
-		return nil, err
-	}
-	rc.PrintTarget()
-	return rc, nil
-}
-
-// Caller calls contract id on the command's remote.
+// Caller calls contract id on the command's app ([Ctx.Remote]).
 func (c *Ctx) Caller(id extkit.ContractID) (*extkit.Caller, error) {
 	rc, err := c.Remote()
 	if err != nil {
@@ -122,9 +119,9 @@ func (c *Ctx) Caller(id extkit.ContractID) (*extkit.Caller, error) {
 
 // --- generated commands ----------------------------------------------------------------------------------------
 
-// PathOf is the command path of a contract operation: `remote`, the contract id's words (without a leading "remote"),
-// then the operation, with the last id word dropped from its front: litestream/v1's restore is "remote litestream restore",
-// remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
+// PathOf is the command path of a contract operation: the contract id's words (without a leading "remote"), then the
+// operation, with the last id word dropped from its front: litestream/v1's restore is "litestream restore", remote/v1's
+// status is "status", mail.suppression/v1's check is "mail suppression check".
 func PathOf(id extkit.ContractID, op string) string {
 	name, _, _ := strings.Cut(string(id), "/")
 	words := strings.Split(name, ".")
@@ -140,7 +137,7 @@ func PathOf(id extkit.ContractID, op string) string {
 			op = ""
 		}
 	}
-	parts := append([]string{"remote"}, words...)
+	parts := append([]string(nil), words...)
 	if op != "" {
 		parts = append(parts, strings.ReplaceAll(op, "_", "-"))
 	}
@@ -150,12 +147,12 @@ func PathOf(id extkit.ContractID, op string) string {
 // Generated is a command for every operation people call of every wire contract linked into the binary: flags from
 // its input's fields (and --json for the whole input), the answer printed as JSON. Public operations that take or
 // return a raw body (an unsubscribe page, a mail provider's webhook) are for browsers and services, not people, and
-// get none.
+// get none, like the ones marked `nocommand`.
 func Generated() []Command {
 	var out []Command
 	for _, wi := range extkit.Wires() {
 		for _, op := range wi.Ops {
-			if op.Public && (op.RawIn || op.Out == extkit.OutRaw) {
+			if op.Public && (op.RawIn || op.Out == extkit.OutRaw) || op.NoCommand {
 				continue
 			}
 			out = append(out, generated(wi.ID, op))
@@ -169,9 +166,10 @@ func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 	return Command{
 		source: "contract:" + string(id),
 		Path:   PathOf(id, op.Name),
-		Short:  firstSentence(op.Desc) + " (" + string(id) + ")",
-		Long:   op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " on the remote (" + scopeNote(op) + ").",
-		Args:   cobra.NoArgs,
+		Remote: true, Serving: op.Serving, Destructive: op.Destructive,
+		Short: firstSentence(op.Desc) + " (" + string(id) + ")",
+		Long:  op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " (" + scopeNote(op) + ").",
+		Args:  cobra.NoArgs,
 		Flags: func(fs *pflag.FlagSet) {
 			for _, f := range fields {
 				f.define(fs)
@@ -183,26 +181,29 @@ func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 				fs.String("file", "-", "the body to send (- for stdin)")
 				fs.String("content-type", "application/octet-stream", "the body's content type")
 			}
+			if op.Out == extkit.OutRaw {
+				fs.StringP("output", "o", "", "the file to write (- for stdout); without it, the download's own name in this folder")
+			}
 		},
 		Run: func(c *Ctx, _ []string) error {
+			var in any
+			if op.In != nil {
+				v, err := buildInput(c.Flags(), op.In, fields)
+				if err != nil {
+					return err
+				}
+				in = v
+			}
 			caller, err := c.Caller(id)
 			if err != nil {
 				return err
 			}
-			return explain(id, callOp(c, caller, op, fields))
+			return explain(id, callOp(c, caller, op, in))
 		},
 	}
 }
 
-func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, fields []field) error {
-	var in any
-	if op.In != nil {
-		v, err := buildInput(c.Flags(), op.In, fields)
-		if err != nil {
-			return err
-		}
-		in = v
-	}
+func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, in any) error {
 	switch {
 	case op.RawIn:
 		path, _ := c.Flags().GetString("file")
@@ -227,8 +228,8 @@ func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, fields []field) err
 			return err
 		}
 		defer ro.Body.Close()
-		_, err = io.Copy(c.Out, ro.Body)
-		return err
+		output, _ := c.Flags().GetString("output")
+		return save(c.Out, ro, output)
 	case op.Out == extkit.OutStream:
 		ctx, stop := signal.NotifyContext(c, os.Interrupt)
 		defer stop()
@@ -267,6 +268,69 @@ func callOp(c *Ctx, caller *extkit.Caller, op extkit.OpInfo, fields []field) err
 	return printJSON(c.Out, out)
 }
 
+// save writes a download to output, or under its own name in the current folder. It never replaces a file by itself: the
+// name is the server's. A file named with --output is replaced once the whole download is here.
+func save(stdout io.Writer, ro extkit.RawOut, output string) error {
+	if output == "-" || output == "" && ro.Name == "" {
+		_, err := io.Copy(stdout, ro.Body)
+		return err
+	}
+	part := output // what's written to
+	flags := os.O_WRONLY | os.O_CREATE | os.O_EXCL
+	mode := fs.FileMode(0o644)
+	if output == "" {
+		if !safeName(ro.Name) {
+			return fmt.Errorf("the download's name is %q; name the file to write with --output", ro.Name)
+		}
+		output, part = ro.Name, ro.Name
+	} else if info, err := os.Stat(output); err == nil && !info.Mode().IsRegular() { // /dev/null, a pipe
+		f, err := os.OpenFile(output, os.O_WRONLY, 0)
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(f, ro.Body)
+		return errors.Join(err, f.Close())
+	} else {
+		if err == nil {
+			if mode = info.Mode().Perm(); mode&0o200 == 0 {
+				return fmt.Errorf("%s is read-only", output)
+			}
+			if output, err = filepath.EvalSymlinks(output); err != nil { // a link stays one
+				return err
+			}
+		}
+		part = fmt.Sprintf("%s.%d.part", output, os.Getpid())
+	}
+	f, err := os.OpenFile(part, flags, mode)
+	if errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("%s is already here; name another file with --output", part)
+	}
+	if err != nil {
+		return err
+	}
+	n, err := io.Copy(f, ro.Body)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil && part != output {
+		err = os.Rename(part, output)
+	}
+	if err != nil {
+		os.Remove(part)
+		return fmt.Errorf("the download stopped: %w", err)
+	}
+	_, err = fmt.Fprintf(stdout, "%s (%d bytes)\n", output, n)
+	return err
+}
+
+// safeName reports whether a server's name for a download may be used here: a plain name, that shows as what it is, and
+// that no program reads as an option or as PocketOne's configuration.
+func safeName(name string) bool {
+	return filepath.IsLocal(name) && !strings.ContainsAny(name, `/\:`) && !strings.HasPrefix(name, ".") && !strings.HasPrefix(name, "-") &&
+		utf8.ValidString(name) && !strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) &&
+		!strings.HasPrefix(strings.ToLower(name), "pocketone.y")
+}
+
 // explain turns a contract error into a message for people.
 func explain(id extkit.ContractID, err error) error {
 	var ce *extkit.Error
@@ -274,7 +338,7 @@ func explain(id extkit.ContractID, err error) error {
 		return err
 	}
 	if ce.Code == "http" && ce.Status == 404 {
-		return fmt.Errorf("this remote doesn't offer %s (`pocketone remote whoami` lists what it does)", id)
+		return fmt.Errorf("this app doesn't offer %s (`%s whoami` lists what it does)", id, extkit.Command)
 	}
 	return fmt.Errorf("%s (%s)", ce.Message, ce.Code)
 }
@@ -405,7 +469,7 @@ func buildInput(fs *pflag.FlagSet, t reflect.Type, fields []field) (any, error) 
 			m[f.json], _ = fs.GetStringSlice(f.flag)
 		case kindTime:
 			s, _ := fs.GetString(f.flag)
-			at, err := parseTime(s)
+			at, err := ParseTime(s)
 			if err != nil {
 				return nil, fmt.Errorf("--%s: %w", f.flag, err)
 			}
@@ -443,7 +507,7 @@ func readArg(s string) ([]byte, error) {
 	return []byte(s), nil
 }
 
-func parseTime(s string) (time.Time, error) {
+func ParseTime(s string) (time.Time, error) {
 	if d, err := time.ParseDuration(s); err == nil {
 		return time.Now().Add(d), nil
 	}
@@ -464,7 +528,7 @@ func parseTime(s string) (time.Time, error) {
 // --- the tree --------------------------------------------------------------------------------------------------
 
 // Mount adds app's commands to root: every provided cli.commands/v1 command (replacing a command already at its
-// path), then, when something provides the `remote` command, the generated ones nothing provides. Call it once app's
+// path), then, when something provides the `link` command, the generated ones nothing provides. Call it once app's
 // contracts are sealed (after extkit.Setup; the standard set's Register does it).
 func Mount(app core.App, root *cobra.Command) {
 	provided := map[string]Command{}
@@ -479,24 +543,24 @@ func Mount(app core.App, root *cobra.Command) {
 	// a group made for a contract's commands names the contract
 	groups := map[string]string{}
 	for _, wi := range extkit.Wires() {
-		if p := PathOf(wi.ID, ""); p != "remote" {
-			groups[p] = "Calls " + string(wi.ID) + " on a remote"
+		if p := PathOf(wi.ID, ""); p != "" {
+			groups[p] = "Calls " + string(wi.ID)
 		}
 	}
 	for _, p := range paths {
-		attach(root, provided[p], true, groups)
+		attach(app, root, provided[p], true, groups)
 	}
-	if _, ok := provided["remote"]; ok {
+	if _, ok := provided["link"]; ok {
 		for _, g := range Generated() {
 			if _, ok := provided[g.Path]; !ok {
-				attach(root, g, false, groups)
+				attach(app, root, g, false, groups)
 			}
 		}
 	}
 	root.AddCommand(referenceCommand(app, root))
 }
 
-func attach(root *cobra.Command, c Command, replace bool, groups map[string]string) {
+func attach(app core.App, root *cobra.Command, c Command, replace bool, groups map[string]string) {
 	words := strings.Fields(c.Path)
 	if len(words) == 0 {
 		return
@@ -528,7 +592,7 @@ func attach(root *cobra.Command, c Command, replace bool, groups map[string]stri
 	if c.Use != "" {
 		use += " " + c.Use
 	}
-	cmd := &cobra.Command{Use: use, Aliases: c.Aliases, Short: c.Short, Long: c.Long, Example: c.Example, Hidden: c.Hidden, Args: c.Args, SilenceUsage: true}
+	cmd := &cobra.Command{Use: use, Aliases: c.Aliases, Short: c.Short, Long: c.Long, Example: c.Example, Hidden: c.Hidden, Args: c.Args, SilenceUsage: true, DisableFlagParsing: c.raw}
 	cmd.AddCommand(under...)
 	if c.Flags != nil {
 		c.Flags(cmd.Flags())
@@ -548,10 +612,29 @@ func attach(root *cobra.Command, c Command, replace bool, groups map[string]stri
 		if ctx == nil {
 			ctx = context.Background()
 		}
-		return run(&Ctx{Context: ctx, Cmd: cc, Out: cc.OutOrStdout()}, args)
+		x := &Ctx{Context: ctx, Cmd: cc, Out: cc.OutOrStdout(), app: app, serving: c.Serving, destructive: c.Destructive}
+		if !c.Remote && !c.client {
+			return run(x, args)
+		}
+		return x.run(run, args)
 	}
-	if words[0] == "remote" && !c.noRemote && cmd.Flags().Lookup("remote") == nil {
-		cmd.Flags().StringP("remote", "r", "", "the remote (a name or URL); default: the project's default remote")
+	if c.Remote {
+		RemoteFlag(cmd)
+	}
+	if c.Destructive {
+		yesFlag(cmd)
+	}
+	if c.Remote || c.client {
+		Client(cmd)
+	}
+	if f := cmd.Flags().Lookup("remote"); f != nil && f.NoOptDefVal == defaultRemote {
+		check := cmd.Args
+		cmd.Args = func(cc *cobra.Command, args []string) error {
+			if err := strayRemote(cc, args); err != nil || check == nil {
+				return err
+			}
+			return check(cc, args)
+		}
 	}
 }
 

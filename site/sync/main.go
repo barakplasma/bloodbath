@@ -464,6 +464,9 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	} else {
 		return nil, err
 	}
+	if err := checkPostDates(root, out); err != nil {
+		return nil, err
+	}
 	if err := checkScreenshots(root, out); err != nil {
 		return nil, err
 	}
@@ -754,7 +757,7 @@ func staleUnder(root, dir string, want map[string]string, out *[]string) error {
 		}
 		rel, _ := filepath.Rel(root, full)
 		rel = filepath.ToSlash(rel)
-		if ownedElsewhere(rel) {
+		if ownedElsewhere(rel) || strings.HasSuffix(rel, ".ts") { // sync makes no .ts: one is a redirect from an old URL
 			return nil
 		}
 		if _, ok := want[rel]; !ok {

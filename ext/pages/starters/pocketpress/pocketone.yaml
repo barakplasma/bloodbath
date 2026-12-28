@@ -1,0 +1,4 @@
+# A page, a hook or a job whose own code runs for longer than this is stopped. Queries, files and waiting don't count.
+app:
+  js_limits:
+    task_time: 10s

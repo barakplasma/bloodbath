@@ -234,3 +234,12 @@ func jsVM(t testing.TB, bind func(js.Runtime)) *jsvm.VM {
 	}
 	return vm
 }
+
+// The dashboard loads the preview of the file.
+func TestScreenIsInTheDashboard(t *testing.T) {
+	_, h := newApp(t, "", nil)
+	code, body, _ := get(t, h, http.MethodGet, "/_/extensions.js")
+	if code != http.StatusOK || !strings.Contains(body, "mount:settingsSection:sitemap-xml") {
+		t.Fatalf("%d, without the preview", code)
+	}
+}

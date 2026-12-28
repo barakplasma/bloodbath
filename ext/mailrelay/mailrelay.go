@@ -15,9 +15,11 @@ package mailrelay
 import (
 	"bytes"
 	"context"
+	"embed"
 	"errors"
 	"fmt"
 	"html"
+	"io/fs"
 	"net/mail"
 	fallbackv1 "pocketone.dev/ext/contracts/mail/fallback/v1"
 	"regexp"
@@ -116,7 +118,7 @@ func defaultLocalPart(id string) string {
 
 // Errors returned to PocketBase (and so to whoever triggered the mail) when a message isn't relayed.
 var (
-	ErrDisabled      = errors.New("mailrelay: outgoing mail is off for this instance; configure SMTP in Settings → Mail → Sender and server")
+	ErrDisabled      = errors.New("mailrelay: outgoing mail is off for this instance; configure SMTP in Settings → Mail settings")
 	ErrRateLimited   = errors.New("mailrelay: mail limit reached for this instance, try again later")
 	ErrTooManyRcpts  = errors.New("mailrelay: too many recipients in one message")
 	ErrTooLarge      = errors.New("mailrelay: message too large")
@@ -229,6 +231,15 @@ func (p *Extension) Address(id string) string {
 	return p.cfg.LocalPart(id) + "@" + p.cfg.Domain
 }
 
+//go:embed ui
+var uiFiles embed.FS
+
+// UI is the dashboard's page on Settings → Extensions → Mail Relay (main.js).
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
+}
+
 // Register implements [extkit.Extension]: takes over the app's mail whenever its SMTP is off.
 func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 	if err := p.configure(); err != nil {
@@ -244,6 +255,10 @@ func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 	fallbackv1.Bind(app)
 	provideSuperdash(app)
 	settingsv1.Add(app, relaySection{r})
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
+		return se.Next()
+	})
 	return nil
 }
 

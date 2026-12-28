@@ -37,7 +37,7 @@ doesn't mention it.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **sitemap.xml** under **Search engines**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **sitemap.xml** under **Extensions**.
 That page holds the settings below and the file as it's served. Change what you need and click **Save**.
 
 ## Leave a page out

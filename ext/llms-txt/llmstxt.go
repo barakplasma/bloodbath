@@ -11,10 +11,11 @@ package llmstxt
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"sync"
 
@@ -36,6 +37,9 @@ const (
 	settingsKey = "_llms-txt/settings" // in kv/v1
 	storeKey    = "llms-txt"
 )
+
+//go:embed ui
+var uiFiles embed.FS // the dashboard's preview of the file
 
 // Extension provides llmstxt/v1 and serves /llms.txt.
 type Extension struct{}
@@ -73,7 +77,12 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 			text, err := b.Build(e)
 			return text, err == nil, err
 		}}
+	ui, err := fs.Sub(uiFiles, "ui")
+	if err != nil {
+		return err
+	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
 		file.Bind(se, MiddlewareID)
 		bindScreens(se)
 		return se.Next()
@@ -81,7 +90,7 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Search engines → llms.txt.
+// Settings are what the app's admins set in Settings → Extensions → llms.txt.
 type Settings struct {
 	// Preamble is Markdown placed after the `# <app name>` heading, before the sections. Starting it with its own
 	// `# ` heading replaces the app name.
@@ -217,7 +226,7 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// settingsSection is the preamble form in Settings → Search engines → llms.txt.
+// settingsSection is the preamble form in Settings → Extensions → llms.txt.
 type settingsSection struct{ app core.App }
 
 func (s settingsSection) Info() settingsv1.Info {

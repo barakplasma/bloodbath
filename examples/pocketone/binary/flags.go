@@ -2,15 +2,21 @@ package binary
 
 import (
 	"io"
+	"slices"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 )
 
 // appCommands open this app (its pb_data, pb_hooks and pb_migrations) and take the app flags; serve also takes the
-// serve flags. Every other command (deploy, link, config, upgrade, ...) takes only --config and --env-file, the
-// flags every command reads. A command that isn't in this binary (its extension is off) is skipped.
-var appCommands = []string{"serve", "migrate", "superuser", "litestream", "token", "oauth", "template"}
+// serve flags. The commands that run on the app in this folder or on a linked one (settings, logs, ...) take the app
+// flags too, and show --dir. Every other command (deploy, link, config, upgrade, ...) takes only --config and
+// --env-file, the flags every command reads. A command that isn't in this binary (its extension is off) is skipped.
+var appCommands = []string{"serve", "migrate", "superuser", "token", "oauth", "template"}
+
+// remoteOnly are the commands that never run on the app in this folder.
+var remoteOnly = []string{"deploy", "dev", "pull"}
 
 // coreFlags are PocketBase's own root flags. They stay on the root command, hidden, since core defines and reads them
 // there (and every command still bootstraps the app); a visible copy sharing the same value goes in the app flags.
@@ -58,4 +64,20 @@ func attachFlags(root *cobra.Command, app, serve *pflag.FlagSet) {
 			}
 		}
 	}
+	quiet := pflag.NewFlagSet("app", pflag.ContinueOnError)
+	app.VisitAll(func(f *pflag.Flag) {
+		same := *f // same Value
+		same.Hidden = f.Name != "dir"
+		quiet.AddFlag(&same)
+	})
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		if clicmdv1.IsClient(c) && c.Flags().Lookup("remote") != nil && !slices.Contains(remoteOnly, c.Name()) {
+			c.Flags().AddFlagSet(quiet)
+		}
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(root)
 }

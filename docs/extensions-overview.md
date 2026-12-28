@@ -43,7 +43,7 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | Admin settings | what the app's superusers change while it runs ([how to add them](extensions.md#admin-settings)) | the settings API and MCP tools |
 | Migrations | its own tables, tracked apart from the app's `pb_migrations` | `_<name>_*` collections |
 | `BindJS`, `TypeScript()` | a global for hooks and page code (`$llm`, `$kv`) and its types | the [JavaScript API](/docs/reference/javascript) |
-| Dashboard pages | a [folder of pages](extensions.md#dashboard-pages) through `superdash.pages/v1` | the dashboard's sidebar and tabs |
+| Dashboard pages | a [`ui/main.js`](extensions.md#dashboard-pages) and a folder of pages through `superdash.pages/v1` | PocketBase's dashboard, and Superdash |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
 Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
@@ -78,7 +78,7 @@ A **wire contract** has operations, and every operation is, from one definition:
 | Surface | Where |
 |---|---|
 | An HTTP endpoint | `/api/_c/<contract>/<operation>`: the [Extension APIs](/docs/extensions/apis) reference |
-| A `pocketone` command | `pocketone remote <contract> <operation>`: the [CLI reference](/docs/reference/cli) |
+| A `pocketone` command | `pocketone <contract> <operation>`: the [CLI reference](/docs/reference/cli) |
 | An MCP tool | at `/mcp`: the [MCP tools](/docs/reference/mcp) reference |
 | A hook in Go and JS | `deployv1.OnUpload`, `onDeployUpload`: change the input or refuse the call |
 

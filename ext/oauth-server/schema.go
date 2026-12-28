@@ -56,6 +56,7 @@ func clientsCollection() *core.Collection {
 		&core.BoolField{Id: "oac_public", Name: "public", Help: "Public clients have no secret and must use PKCE."},
 		&core.TextField{Id: "oac_secret_hash", Name: "secret_hash", Hidden: true, Max: 100},
 		&core.BoolField{Id: "oac_dynamic", Name: "dynamic", Help: "Registered through /oauth/register."},
+		&core.BoolField{Id: "oac_unused", Name: "unused", Help: "Registered itself and nobody has approved it yet: the oldest of these are removed when there are too many."},
 		&core.AutodateField{Id: "oac_created", Name: "created", OnCreate: true, System: true},
 	)
 	c.AddIndex("idx_tokens_oauth_clients_client_id", true, "client_id", "")

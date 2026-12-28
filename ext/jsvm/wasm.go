@@ -649,6 +649,9 @@ func (in *wasmInst) fn(i int) JSValue {
 	defer ctx.done(2 * jsValueSize)
 	vals := unsafe.Slice((*JSValue)(ptr(data)), 2)
 	vals[0], vals[1] = C.avm_new_object(vm.a, h), in.cell
+	if C.avm_is_exception(vals[0]) != 0 {
+		return vals[0]
+	}
 	v := lib.XJS_NewCFunctionData(ctx.tls, ctx.p, wasmCallPtr, 0, 0, 2, data)
 	vm.free_(vals[0])
 	if C.avm_is_exception(v) != 0 {
@@ -920,8 +923,12 @@ func (vm *VM) newWasmInst(info *wasmInfo, imports JSValue) (*wasmInst, JSValue, 
 	if err != nil {
 		return nil, C.avm_undefined(), err
 	}
+	o := C.avm_new_object(vm.a, h)
+	if C.avm_is_exception(o) != 0 {
+		return nil, C.avm_undefined(), errors.New("out of memory")
+	}
 	in.cell, in.funcs, in.links = C.avm_new_array(vm.ctx), C.avm_new_array(vm.ctx), C.avm_new_array(vm.ctx)
-	for i, v := range []JSValue{C.avm_new_object(vm.a, h), in.funcs, in.links, C.avm_dup(vm.ctx, imports)} {
+	for i, v := range []JSValue{o, in.funcs, in.links, C.avm_dup(vm.ctx, imports)} {
 		C.avm_array_push(vm.ctx, in.cell, uint32(i), v)
 	}
 	w.insts[in] = struct{}{}

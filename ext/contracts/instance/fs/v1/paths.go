@@ -41,11 +41,20 @@ func IsSafeRelativePath(p string) bool {
 }
 
 // IsGitSegment: .git, .gitignore, ... never belong to the code.
-func IsGitSegment(seg string) bool { return strings.HasPrefix(seg, ".git") }
+func IsGitSegment(seg string) bool { return strings.HasPrefix(strings.ToLower(seg), ".git") }
+
+// sameName compares a client's name with one that's kept closed as the most forgiving disk would: upper and lower case
+// are the same, and so are the name with dots or spaces after it and its streams (Windows).
+func sameName(seg, name string) bool {
+	seg, _, _ = strings.Cut(seg, ":")
+	return strings.EqualFold(strings.TrimRight(seg, ". "), name)
+}
+
+func isClosedName(seg string) bool { return sameName(seg, DataDir) || sameName(seg, CacheFolder) }
 
 // isPBCodeFolder: a top-level pb_* name that holds code (every one but pb_data and pb_cache).
 func isPBCodeFolder(name string) bool {
-	return strings.HasPrefix(name, "pb_") && name != DataDir && name != CacheFolder
+	return strings.HasPrefix(name, "pb_") && !isClosedName(name)
 }
 
 // IsCodeRoot: a top-level name the code lives under (or is).
@@ -77,14 +86,15 @@ func IsCodePath(p string) bool {
 }
 
 // IsReachable reports whether a file API may read or write p: the code, node_modules at the top or inside a code
-// folder, and patches/. Never pb_data, pb_cache or .git*.
+// folder, and patches/. Never pb_data, pb_cache or .git*. It knows names only: [Resolve] also keeps out of a data folder
+// with another name.
 func IsReachable(p string) bool {
 	if !IsSafeRelativePath(p) {
 		return false
 	}
 	segs := strings.Split(p, "/")
 	first := segs[0]
-	if first == DataDir || first == CacheFolder || slices.ContainsFunc(segs, IsGitSegment) {
+	if isClosedName(first) || slices.ContainsFunc(segs, IsGitSegment) {
 		return false
 	}
 	if first == NodeModulesDir || first == PatchesDir || IsCodePath(p) {
@@ -101,16 +111,22 @@ func (e *PathError) Error() string { return e.Path + ": " + e.Reason }
 // ErrUnreachable is the reason for a path outside what [IsReachable] allows.
 var ErrUnreachable = errors.New("outside the files you can reach (pb_hooks, pb_migrations, pb_public and other pb_* folders except pb_data and pb_cache, node_modules, package.json, bun.lock(b), patches/)")
 
+// ErrData is the reason for a path in the instance's data folder.
+var ErrData = errors.New("in the app's data folder")
+
 // Resolve maps a client path (slash-separated, relative to dir; "" is dir itself) to a file path inside dir. It
-// refuses paths [IsReachable] doesn't allow, paths that cross a symbolic link, and anything that would land outside
+// refuses paths [IsReachable] doesn't allow, paths in the data folder (data), paths that cross a symbolic link, and anything that would land outside
 // dir. rel is the cleaned path.
-func Resolve(dir, raw string) (rel, fsPath string, err error) {
+func Resolve(dir string, data DataFolder, raw string) (rel, fsPath string, err error) {
 	p := strings.Trim(raw, "/")
 	if p == "" {
 		return "", dir, nil
 	}
 	if !IsReachable(p) {
 		return "", "", &PathError{p, ErrUnreachable.Error()}
+	}
+	if data.Holds(dir, p) {
+		return "", "", &PathError{p, ErrData.Error()}
 	}
 	fsPath = filepath.Join(dir, filepath.FromSlash(p))
 	cur := dir

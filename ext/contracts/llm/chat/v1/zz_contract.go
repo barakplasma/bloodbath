@@ -139,12 +139,13 @@ var W = extkit.NewWire(Contract, "llm_chat", func(inner Chats, g *extkit.Guard[C
 		},
 	},
 	extkit.Op[Chats]{
-		Name:   "forget",
-		Desc:   "Deletes a chat, its messages and the model's state for it.",
-		Method: "POST",
-		Path:   "forget",
-		In:     reflect.TypeOf(Ref{}),
-		Out:    extkit.OutJSON,
+		Name:        "forget",
+		Desc:        "Deletes a chat, its messages and the model's state for it.",
+		Method:      "POST",
+		Path:        "forget",
+		Destructive: true,
+		In:          reflect.TypeOf(Ref{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Chats, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -154,12 +155,13 @@ var W = extkit.NewWire(Contract, "llm_chat", func(inner Chats, g *extkit.Guard[C
 		},
 	},
 	extkit.Op[Chats]{
-		Name:   "forget_where",
-		Desc:   "Deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.",
-		Method: "POST",
-		Path:   "forget-where",
-		In:     reflect.TypeOf(ListInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "forget_where",
+		Desc:        "Deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.",
+		Method:      "POST",
+		Path:        "forget-where",
+		Destructive: true,
+		In:          reflect.TypeOf(ListInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Chats, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in ListInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

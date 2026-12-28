@@ -47,6 +47,6 @@ func (p *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("oauth/v1", "cli.commands/v1"),
 		Requires:   extkit.IDs("api-tokens/v1", "api-tokens.issue/v1", "kv/v1"), // its access tokens are API tokens; its key is in kv
-		WorksWith:  extkit.IDs("templates/v1"),                                  // its pages are a template set a project can eject
+		WorksWith:  extkit.IDs("templates/v1", "scopes/v1"),                     // its pages are a template set a project can eject; it offers people only the scopes they hold
 	}
 }

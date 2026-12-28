@@ -1,4 +1,4 @@
-// Command example runs one PocketOne app with API tokens: Settings → Access → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
+// Command example runs one PocketOne app with API tokens: Settings → Extensions → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
 // and the `token` command.
 //
 //	go run ./example serve
@@ -17,27 +17,28 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/api-tokens"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/pages"
-	"pocketone.dev/ext/superdash"
+	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/scopes"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
-	tk := apitokens.MustRegister(app, apitokens.Config{
+	apitokens.MustRegister(app, apitokens.Config{
 		Collections: []string{"_superusers", "users"}, // who may own tokens
 	})
-	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
-	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
-	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
-	jsvm.MustRegister(app, jsvm.Config{}) // runs the dashboard's pages
-	// Superdash is the dashboard, with the API tokens page. Setup closes registration, so it comes last.
-	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
-	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+	// a scope of the app's own, which every account in users holds: a token limited to it only works under /api/hello
+	err := scopesv1.DeclareApp(app, "main", scopesv1.Scope{Name: "hello", Label: "Say hello", For: []string{"users"}, Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Setup closes registration, so it comes last.
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), scopes.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	clicmdv1.Mount(app, app.RootCmd) // the token command; the standard set does this for pocketone
@@ -45,7 +46,7 @@ func main() {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/hello", func(e *core.RequestEvent) error {
 			return e.JSON(http.StatusOK, map[string]any{"hello": e.Auth.Email()})
-		}).Bind(apis.RequireAuth(), apitokens.RequireScope("hello"))
+		}).Bind(apis.RequireAuth(), scopes.Require("hello"))
 		return se.Next()
 	})
 

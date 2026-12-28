@@ -7,14 +7,28 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.5.0 (2026-12-27)
+
 ### Upgrading
 
+- `$apiTokens` is gone. Scopes are declared and checked with [`$scopes`](../scopes/README.md), for people as well as tokens:
+  1. `$apiTokens.registerScope({ name: 'notes:write', description: 'Change notes', paths })` is `$scopes.declare({ 'notes:write': { label: 'Change notes', for: ['*'], paths } })`. `for: ['*']` keeps it as it was, where every account could use it. Name collections there instead, or leave it out and give the scope with a role. `title` and `description` are `label` and `description`, and `values: { description: 'a note id' }` is `values: 'a note id'`.
+  2. Declare each name once. Registering a name again used to merge the two, and is an error now.
+  3. `$apiTokens.requireScope('notes:write')` is `$scopes.require('notes:write')`, `$apiTokens.hasScope(e, 'notes:write')` is `$scopes.can(e.auth, 'notes:write')`, and `$apiTokens.scopeValues(e, 'notes')` is `$scopes.values(e.auth, 'notes')`. `$apiTokens.scopes()` is `$scopes.list()`.
+  4. In API rules, `@request.headers.x_token_scope_notes_write = "1"` is `@request.auth.scopes ?= "notes:write"`. The headers are gone, so a rule that still reads one lets nobody in.
+  5. In Go, `RegisterScope` and `MustRegisterScope` are `scopesv1.Declare` in an extension and `scopesv1.DeclareApp` in an app, `RequireScope` is `scopes.Require`, and `HasScope` and `HasScopeFor` are `scopesv1.Can`.
+- A new token can have only scopes that its owner holds. Tokens you already have keep their scopes, and work for the ones the owner holds.
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `token` command.
 
 ### Added
 
-- Settings > Access > API tokens in [Superdash](../superdash/README.md): list every token with its owner, what it can do, expiry and last use, open one to see all its scopes, make one, and revoke one. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC.
+- Settings > Access > API tokens in [Superdash](../superdash/README.md): list every token with its owner, what it can do, expiry and last use, open one to see all its scopes, make one, and revoke one. Times are in UTC.
 - A new token does only what you choose, or everything its owner can do. The choices are grouped by area, such as Billing, Mail and AI. The token is shown once, with a button that copies it.
+- A token limited to a scope works on the records requests whose API rule asks for it (`@request.auth.scopes ?= "posts"`), without listing their paths.
+
+### Changed
+
+- **Settings → Extensions → API tokens** in PocketBase's dashboard says what each token can do in words. Click a token to see all its scopes or revoke it, and choose from the same groups when you make one.
 
 ## 0.4.0 (2026-12-24)
 

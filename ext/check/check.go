@@ -265,15 +265,20 @@ func lineAt(s string, i int) int { return strings.Count(s[:i], "\n") + 1 }
 
 // matches returns a finding per match of re in each file's code (strings blanked), built by mk from the submatches.
 func matches(files []file, re *regexp.Regexp, mk func(f file, m []string) Finding) []Finding {
-	return find(files, re, false, mk)
+	return find(files, re, false, nil, mk)
 }
 
 // literals is matches on the text with strings kept.
 func literals(files []file, re *regexp.Regexp, mk func(f file, m []string) Finding) []Finding {
-	return find(files, re, true, mk)
+	return find(files, re, true, nil, mk)
 }
 
-func find(files []file, re *regexp.Regexp, withStrings bool, mk func(f file, m []string) Finding) []Finding {
+// literalsWhere is literals without the matches keep turns down. keep gets the match's span.
+func literalsWhere(files []file, re *regexp.Regexp, keep func(f file, start, end int) bool, mk func(f file, m []string) Finding) []Finding {
+	return find(files, re, true, keep, mk)
+}
+
+func find(files []file, re *regexp.Regexp, withStrings bool, keep func(f file, start, end int) bool, mk func(f file, m []string) Finding) []Finding {
 	var out []Finding
 	for _, f := range files {
 		src := f.code
@@ -281,6 +286,9 @@ func find(files []file, re *regexp.Regexp, withStrings bool, mk func(f file, m [
 			src = f.text
 		}
 		for _, loc := range re.FindAllStringSubmatchIndex(src, -1) {
+			if keep != nil && !keep(f, loc[0], loc[1]) {
+				continue
+			}
 			m := make([]string, len(loc)/2)
 			for i := range m {
 				if loc[2*i] >= 0 {

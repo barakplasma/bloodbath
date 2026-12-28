@@ -7,7 +7,7 @@ source: "ext/contracts/llm/image/v1/README.md"
 
 # llm.image/v1
 
-A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -86,7 +86,7 @@ Makes pictures from a prompt, and from the reference pictures it's given.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.image/v1/generate` |
-| CLI | `pocketone remote llm image generate --model <value> --prompt <value> --n <n> --size <value> --aspectratio <value> --references <json> --options <json>` |
+| CLI | `pocketone llm image generate --model <value> --prompt <value> --n <n> --size <value> --aspectratio <value> --references <json> --options <json>` |
 | MCP | `llm_image_generate` |
 | Token scope | `llm` |
 
@@ -102,12 +102,12 @@ Makes pictures from a prompt, and from the reference pictures it's given.
 
 ### models
 
-Lists the image models of every provider in Settings → AI → Providers.
+Lists the image models of every provider in AI → Providers.
 
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.image/v1/models` |
-| CLI | `pocketone remote llm image models --provider <value>` |
+| CLI | `pocketone llm image models --provider <value>` |
 | MCP | `llm_image_models` |
 | Token scope | `llm` |
 
@@ -245,7 +245,7 @@ type Image interface {
 	//
 	//op: POST generate
 	Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error)
-	// Models lists the image models of every provider in Settings → AI → Providers.
+	// Models lists the image models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

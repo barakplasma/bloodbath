@@ -20,12 +20,13 @@
 
 # Extensions
 
-- [API Tokens](/docs/reference/javascript/api-tokens)
 - [Bulk Mail](/docs/reference/javascript/bulkmail)
 - [Key-Value Store](/docs/reference/javascript/kv)
 - [LLM](/docs/reference/javascript/llm)
 - [MCP](/docs/reference/javascript/mcp)
 - [Pages](/docs/reference/javascript/pages)
+- [Roles](/docs/reference/javascript/roles)
+- [Scopes](/docs/reference/javascript/scopes)
 - [Superdash](/docs/reference/javascript/superdash)
 - [llms.txt](/docs/reference/javascript/llms-txt)
 - [robots.txt](/docs/reference/javascript/robots-txt)

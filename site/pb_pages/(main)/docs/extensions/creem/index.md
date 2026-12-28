@@ -7,7 +7,7 @@ source: "ext/creem/README.md"
 
 # Creem
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 Creem is a payment processor for [Billing](/docs/extensions/billing). Buyers pay on Creem's hosted checkout page,
 Creem's webhooks keep Billing's items current, and owners manage cards and receipts in Creem's customer portal.
@@ -26,14 +26,14 @@ The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP
 
 ## Configure
 
-Open **Settings > Billing > Creem** in the dashboard.
+Open **Settings → Extensions → Creem** in the dashboard.
 
 | Setting | What it does |
 |---|---|
 | API key | Your Creem API key, from **Developers** in Creem's dashboard. A test-mode key (`creem_test_`, shown with **Test Mode** on) uses Creem's test API, `test-api.creem.io`. |
 | Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
 
-**Test the key** checks the key with one read call.
+**Test** checks the key with one read call.
 
 In Creem, add a webhook (**Developers → Webhooks**) at the address shown on the settings page
 (`<your app>/api/_c/billing/v1/webhook?provider=creem`), with these events:
@@ -83,7 +83,7 @@ links to single objects in its dashboard, so Billing shows none.
 | [Billing](/docs/extensions/billing) | Creem provides [payments/v1](/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the keys are stored there as `_creem/settings`. |
-| [Superdash](/docs/extensions/superdash) | Settings > Billing > Creem has the keys, the webhook address and events to copy, and a test of the API key. |
+| [Superdash](/docs/extensions/superdash) | The same setup is at Settings > Billing > Creem there. |
 
 ## Example
 
@@ -93,7 +93,7 @@ links to single objects in its dashboard, so Billing shows none.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings > Billing > Creem, paste a test-mode API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Creem, paste a test-mode API key
 // (creem_test_...), and add a SKU with its Creem product id on Billing > SKUs. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,

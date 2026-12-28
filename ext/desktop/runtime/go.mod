@@ -20,7 +20,7 @@ replace (
 	pocketone.dev/ext/mcp => ../../../ext/mcp
 )
 
-replace pocketone.dev/ext/access => ../../access
+replace pocketone.dev/ext/scopes => ../../scopes
 
 replace pocketone.dev/ext/pocker => ../../../ext/pocker
 
@@ -162,7 +162,6 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
-	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
@@ -170,6 +169,7 @@ require (
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/files v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000 // indirect
@@ -183,9 +183,11 @@ require (
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3redirect v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000 // indirect
@@ -202,6 +204,8 @@ replace pocketone.dev/ext/uicache => ../../../ext/uicache
 
 replace pocketone.dev/ext/llm-chat => ../../llm-chat
 
+replace pocketone.dev/ext/roles => ../../roles
+
 replace pocketone.dev/ext/kv => ../../kv
 
 replace pocketone.dev/ext/llm-search => ../../llm-search
@@ -211,6 +215,8 @@ replace pocketone.dev/ext/llms-txt => ../../llms-txt
 replace pocketone.dev/ext/api-url => ../../api-url
 
 replace pocketone.dev/ext/robots-txt => ../../robots-txt
+
+replace pocketone.dev/ext/files => ../../files
 
 replace pocketone.dev/ext/sitemap-xml => ../../sitemap-xml
 

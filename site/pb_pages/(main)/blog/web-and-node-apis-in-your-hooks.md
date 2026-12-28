@@ -1,7 +1,7 @@
 ---
 title: Web and Node APIs in your hooks
 description: PocketOne hooks now have fetch, streams, WebCrypto and many of Node's built-in modules, so npm packages like pdfkit, axios and jsonwebtoken run in your app.
-date: 2026-12-27
+date: 2026-12-27T01:03:54-08:00
 author: Ben Allfree
 tags: JSVM, QuickJS, npm
 image: /blog/img/web-and-node-apis-in-your-hooks-social.png

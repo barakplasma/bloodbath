@@ -60,11 +60,11 @@ type Chats interface {
 	List(ctx context.Context, a extkit.Auth, in ListInput) (ChatList, error)
 	// Forget deletes a chat, its messages and the model's state for it.
 	//
-	//op: POST forget
+	//op: POST forget destructive
 	Forget(ctx context.Context, a extkit.Auth, in Ref) (Forgotten, error)
 	// ForgetWhere deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.
 	//
-	//op: POST forget-where
+	//op: POST forget-where destructive
 	ForgetWhere(ctx context.Context, a extkit.Auth, in ListInput) (Forgotten, error)
 }
 

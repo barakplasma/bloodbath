@@ -6,7 +6,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 	"net/http"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/contracts/types/grant/v1"
+	"pocketone.dev/ext/extkit"
+	"strings"
 	"time"
 )
 
@@ -81,8 +84,21 @@ func (t *Tokens) bindAPI(g *router.RouterGroup[*core.RequestEvent]) {
 		if err != nil {
 			return err
 		}
+		scopes := []scopeView{}
+		for _, sc := range scopesv1.List(e.App) {
+			// everyone else sees what theirs can be limited to: the rest is the superuser's to know
+			can := e.HasSuperuserAuth() && !strings.HasSuffix(sc.Name, extkit.AllSuffix)
+			if !e.HasSuperuserAuth() {
+				if can, err = scopesv1.CanLimit(e.App, e.Auth, sc); err != nil {
+					return err
+				}
+			}
+			if can {
+				scopes = append(scopes, viewScope(sc))
+			}
+		}
 		return e.JSON(http.StatusOK, map[string]any{
-			"scopes":      t.Scopes(),
+			"scopes":      scopes,
 			"collections": cols,
 			"canCreate":   t.AllowedCollection(e.Auth.Collection()),
 		})
@@ -131,12 +147,15 @@ func (t *Tokens) bindAPI(g *router.RouterGroup[*core.RequestEvent]) {
 			return e.ForbiddenError("Records of "+owner.Collection().Name+" can't own API tokens.", nil)
 		}
 		// a scoped token can only mint tokens within its own scopes
-		if i := FromRequest(e); i != nil && len(i.Scopes) > 0 {
+		if limit, limited := limitOf(e); limited {
+			if len(limit) == 0 {
+				return e.ForbiddenError("This request's scopes don't allow creating a token.", nil)
+			}
 			if len(body.Scopes) == 0 {
-				body.Scopes = i.Scopes
+				body.Scopes = limit
 			}
 			for _, s := range body.Scopes {
-				if !granttypesv1.CoversScope(i.Scopes, s) {
+				if !granttypesv1.CoversScope(limit, s) {
 					return e.ForbiddenError("A scoped token can't create a token with more scopes.", nil)
 				}
 			}
@@ -214,4 +233,26 @@ func (t *Tokens) findOwner(collection, id string) (*core.Record, error) {
 		return rec, nil
 	}
 	return t.app.FindAuthRecordByEmail(col, id) // an email works too
+}
+
+// scopeView is a scope as the API lists it.
+type scopeView struct {
+	Name        string   `json:"name"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Group       string   `json:"group,omitempty"`
+	Paths       []string `json:"paths,omitempty"`
+	Methods     []string `json:"methods,omitempty"`
+	// Collections are the only ones whose accounts' tokens can have it.
+	Collections []string         `json:"collections,omitempty"`
+	Values      *scopesv1.Values `json:"values,omitempty"`
+}
+
+func viewScope(s scopesv1.Scope) scopeView {
+	v := scopeView{Name: s.Name, Title: s.Label, Description: s.Description, Group: s.Group, Paths: s.Paths, Methods: s.Methods,
+		Collections: s.Collections, Values: s.Values}
+	if v.Description == "" {
+		v.Description = s.Label
+	}
+	return v
 }

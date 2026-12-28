@@ -17,6 +17,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/cobra"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
 	"pocketone.dev/ext/deploy/internal/glob"
@@ -25,7 +26,14 @@ import (
 
 // Commands returns the client commands: clone, deploy, dev, pull, logs, restart.
 func Commands() []*cobra.Command {
-	return []*cobra.Command{cloneCommand(), deployCommand(), devCommand(), pullCommand(), logsCommand(), restartCommand()}
+	cmds := []*cobra.Command{cloneCommand(), deployCommand(), devCommand(), pullCommand(), logsCommand(), restartCommand()}
+	for _, c := range cmds {
+		clicmdv1.Client(c)
+		if c.Name() != "clone" {
+			clicmdv1.RemoteFlag(c)
+		}
+	}
+	return cmds
 }
 
 type setFlags struct {
@@ -65,12 +73,27 @@ func projectRoot() string {
 	return remoteclient.FindProjectRoot(d)
 }
 
-func open(ctx context.Context, remote string) (*Client, error) {
-	rc, err := remoteclient.Open(projectRoot(), remote)
+// open opens the remote a command deploys to or pulls from: the one named by its argument or --remote, else the default.
+func open(ctx context.Context, cmd *cobra.Command, arg string) (*Client, error) {
+	name, given := clicmdv1.RemoteName(cmd.Flags())
+	if cmd.Flags().Changed("remote") && !given {
+		return nil, fmt.Errorf("%s is the app in this folder; name a linked app", remoteclient.LocalName)
+	}
+	if arg != "" {
+		if given && name != arg {
+			return nil, fmt.Errorf("name the app once: %s, or --remote=%s", arg, arg)
+		}
+		name = arg
+	}
+	rc, err := remoteclient.Open(projectRoot(), name)
 	if err != nil {
 		return nil, err
 	}
 	rc.PrintTarget()
+	return connect(ctx, rc)
+}
+
+func connect(ctx context.Context, rc *remoteclient.Client) (*Client, error) {
 	wctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	c, err := NewClient(wctx, rc)
@@ -82,6 +105,17 @@ func open(ctx context.Context, remote string) (*Client, error) {
 		return nil, err // a deploy-only token may lack remote:read; any other failure is a bad login
 	}
 	return c, nil
+}
+
+// openRunning opens the running app in this folder, or the one --remote names.
+func openRunning(ctx context.Context, cmd *cobra.Command) (*Client, error) {
+	x := clicmdv1.From(cmd)
+	x.Serving()
+	rc, err := x.Remote()
+	if err != nil {
+		return nil, err
+	}
+	return connect(ctx, rc)
 }
 
 func printer(w io.Writer) func(string) { return func(s string) { fmt.Fprintln(w, s) } }
@@ -145,7 +179,7 @@ func deployCommand() *cobra.Command {
 			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			c, err := open(ctx, firstArg(args))
+			c, err := open(ctx, cmd, firstArg(args))
 			if err != nil {
 				return err
 			}
@@ -161,15 +195,23 @@ func deployCommand() *cobra.Command {
 	return c
 }
 
+// noName is for commands that used to take the remote as an argument.
+func noName(cmd *cobra.Command, args []string) error {
+	if len(args) > 0 {
+		return fmt.Errorf("to use another app, write %s --remote=%s", cmd.CommandPath(), args[0])
+	}
+	return nil
+}
+
 func restartCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:   "restart [remote]",
-		Short: "Restarts a remote's app so it applies new migrations and packages",
-		Args:  cobra.MaximumNArgs(1), SilenceUsage: true,
+		Use:   "restart",
+		Short: "Restarts the running app in this folder, or a linked one, so it applies new migrations and packages",
+		Args:  noName, SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			c, err := open(ctx, firstArg(args))
+			c, err := openRunning(ctx, cmd)
 			if err != nil {
 				return err
 			}
@@ -209,7 +251,7 @@ func devCommand() *cobra.Command {
 			defer stop()
 			out := cmd.OutOrStdout()
 			log := printer(out)
-			c, err := open(ctx, firstArg(args))
+			c, err := open(ctx, cmd, firstArg(args))
 			if err != nil {
 				return err
 			}
@@ -435,7 +477,7 @@ func pullCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := open(ctx, remote)
+			c, err := open(ctx, cmd, remote)
 			if err != nil {
 				return err
 			}
@@ -476,13 +518,13 @@ func pullArgs(root string, args []string) (remote string, paths []string, err er
 func logsCommand() *cobra.Command {
 	var n int
 	c := &cobra.Command{
-		Use:   "logs [remote]",
-		Short: "Streams a remote's app logs",
-		Args:  cobra.MaximumNArgs(1), SilenceUsage: true,
+		Use:   "logs",
+		Short: "Streams the logs of the running app in this folder, or of a linked one",
+		Args:  noName, SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			c, err := open(ctx, firstArg(args))
+			c, err := openRunning(ctx, cmd)
 			if err != nil {
 				return err
 			}

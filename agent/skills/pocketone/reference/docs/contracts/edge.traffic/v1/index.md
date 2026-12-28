@@ -37,7 +37,6 @@ Replaces an edge's counts with those of its latest window.
 | | |
 |---|---|
 | REST | `POST /api/_c/edge.traffic/v1/report` |
-| CLI | `pocketone remote edge traffic report --edge <value> --since <time> --until <time> --requests <n> --errors <n> --hosts <json> --ips <json> --countries <json>` |
 | MCP | `edge_traffic_report` |
 | Token scope | `edge_traffic` |
 
@@ -59,7 +58,6 @@ Passes one edge's sampled requests on to whoever is watching.
 | | |
 |---|---|
 | REST | `POST /api/_c/edge.traffic/v1/sample` |
-| CLI | `pocketone remote edge traffic sample --edge <value> --since <time> --until <time> --total <n> --served-by <json> --requests <json>` |
 | MCP | `edge_traffic_sample` |
 | Token scope | `edge_traffic` |
 
@@ -79,7 +77,6 @@ Lists the fleet's edges, sorted by name.
 | | |
 |---|---|
 | REST | `GET /api/_c/edge.traffic/v1/edges` |
-| CLI | `pocketone remote edge traffic edges` |
 | MCP | `edge_traffic_edges` |
 | Token scope | `edge_traffic` |
 
@@ -90,7 +87,6 @@ Follows the fleet's traffic: every edge's latest counts first, then counts and s
 | | |
 |---|---|
 | REST | `GET /api/_c/edge.traffic/v1/stream` |
-| CLI | `pocketone remote edge traffic stream` |
 | MCP | `edge_traffic_stream` |
 | Token scope | `edge_traffic` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
@@ -393,23 +389,23 @@ Sample is what entered one edge since its last sample: how many requests, where 
 type Traffic interface {
 	// Report replaces an edge's counts with those of its latest window.
 	//
-	//op: POST report
+	//op: POST report nocommand
 	Report(ctx context.Context, a extkit.Auth, in Counts) (Result, error)
 
 	// Sample passes one edge's sampled requests on to whoever is watching.
 	//
-	//op: POST sample
+	//op: POST sample nocommand
 	Sample(ctx context.Context, a extkit.Auth, in Sample) (Result, error)
 
 	// Edges lists the fleet's edges, sorted by name.
 	//
-	//op: GET edges
+	//op: GET edges nocommand
 	Edges(ctx context.Context, a extkit.Auth) (EdgeList, error)
 
 	// Stream follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them
 	// (its entries are Events). The fleet is watched while at least one stream is open.
 	//
-	//op: GET stream
+	//op: GET stream nocommand
 	Stream(ctx context.Context, a extkit.Auth) (extkit.Stream, error)
 }
 ```

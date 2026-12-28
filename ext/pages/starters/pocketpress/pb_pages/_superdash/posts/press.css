@@ -1,0 +1,31 @@
+/* The page of a post or a page: what's written, and beside it what's set about it. In a narrow window that goes below. */
+form.press[data-unsaved][data-unsaved]{max-width:1160px}
+.press-cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:0 32px;align-items:start}
+.press-cols>div{min-width:0}
+.press-cols>div>.field:first-child,.press-cols>div>input[type=hidden]:first-child+.field{margin-top:0}
+.press-cols>div>.field:first-child>label:first-child,.press-cols>div>input[type=hidden]:first-child+.field>label:first-child{margin-top:0}
+.press [name=title]{font-size:18px;font-weight:600}
+@media (max-width:1000px){
+.press-cols{grid-template-columns:minmax(0,1fr)}
+.press-cols>div+div{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+}
+/* A post that this account can only read */
+.press-text{max-width:72ch}
+.press-text p{margin:0 0 12px;overflow-wrap:anywhere}
+.press-text img{display:block;max-width:100%;height:auto;margin:0 0 16px;border-radius:8px}
+/* The themes, each with a look at its letters and colors: the ones in /assets/, by day */
+.press-theme{display:inline-flex;align-items:center;gap:12px;padding:4px 0}
+.press-theme small{display:block}
+.press-look{flex:none;display:grid;place-content:center;width:84px;height:56px;border:1px solid var(--edge);border-radius:6px;font-size:22px;line-height:1}
+.press-look::before{content:"Aa"}
+.press-look::after{content:"";height:4px;margin-top:5px}
+.press-look.paper{background:#faf6ee;color:#2a231d;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:600}
+.press-look.paper::after{background:#8f2f22}
+.press-look.ink{background:#fff;color:#0a0a0a;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700}
+.press-look.ink::after{background:#0a0a0a}
+.press-look.bright{background:linear-gradient(#ffd43b 10px,#fffdf8 10px);color:#1b2a38;font-family:ui-rounded,Quicksand,Nunito,system-ui,sans-serif;font-weight:800}
+.press-look.bright::after{background:#c42f19;border-radius:2px}
+/* The site's menu, in a table of inputs */
+.press-menu td:first-child input{min-width:150px}
+.press-menu td>*{margin-top:0;margin-bottom:0}
+.press-menu td:last-child>*{flex-wrap:nowrap;justify-content:flex-end}

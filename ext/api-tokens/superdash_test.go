@@ -10,7 +10,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"pocketone.dev/ext/api-tokens"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/superdash/superdashtest"
 )
 
@@ -19,18 +21,23 @@ const newToken = "/_/api-tokens/new"
 // site is an app with some scopes: notes and notes:read share a row, files takes values, staff only superusers may hold.
 func site(t *testing.T, cfg apitokens.Config) (*superdashtest.Site, *apitokens.Tokens, func(*http.Request)) {
 	t.Helper()
-	s := superdashtest.New(t, nil, apitokens.New(cfg))
+	s := superdashtest.New(t, nil, apitokens.New(cfg), scopes.New())
 	if err := apitokens.EnsureSchema(s.App); err != nil { // the test app is already bootstrapped
 		t.Fatal(err)
 	}
 	tk := apitokens.For(s.App)
-	for _, sc := range []apitokens.Scope{
-		{Name: "notes", Title: "Notes <all>", Description: "Change notes", Paths: []string{"/api/notes/"}},
-		{Name: "notes:read", Title: "Notes <all>", Description: "Read notes", Paths: []string{"/api/notes/"}, Methods: []string{"GET"}},
-		{Name: "files", Title: "Files", Description: "Your files", Paths: []string{"/api/files/"}, Values: &apitokens.ScopeValues{Description: "a file id"}},
-		{Name: "staff", Title: "Staff", Description: "The staff area", Paths: []string{"/api/staff/"}, Collections: []string{core.CollectionNameSuperusers}},
+	for _, sc := range []scopesv1.Scope{
+		{Name: "notes", Label: "Notes <all>", Description: "Change notes", Paths: []string{"/api/notes/"}},
+		{Name: "notes:read", Label: "Notes <all>", Description: "Read notes", Paths: []string{"/api/notes/"}, Methods: []string{"GET"}},
+		{Name: "files", Label: "Files", Description: "Your files", Paths: []string{"/api/files/"}, Values: &scopesv1.Values{Description: "a file id"}},
+		{Name: "staff", Label: "Staff", Description: "The staff area", Paths: []string{"/api/staff/"}, Collections: []string{core.CollectionNameSuperusers}},
 	} {
-		tk.MustRegisterScope(sc)
+		if len(sc.Collections) == 0 {
+			sc.For = []string{scopesv1.EveryCollection}
+		}
+		if err := scopesv1.DeclareApp(s.App, sc.Name, sc); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return s, tk, s.SignedIn(devusers.SuperuserEmail)
 }

@@ -27,7 +27,7 @@ The module is `pocketone.dev/ext/stripe`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Stripe**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Stripe**.
 
 | Setting | Where to find it |
 |---|---|
@@ -35,7 +35,7 @@ Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Bill
 | Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
 | Managed Payments | Stripe is merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
 
-Press **Test the key** to check it, then **Save**.
+Press **Test** to check it, then **Save**.
 
 ## Webhooks
 

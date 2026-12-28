@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // Result is a whole MCP tool result (content, structuredContent, isError), as [Call.Run] returns it. A Response func
@@ -30,6 +32,10 @@ func (c *Call) As(auth *core.Record) (*Call, error) {
 	if c.Grant != nil {
 		g.ClientID = c.Grant.ClientID
 		g.Scopes = c.Grant.Scopes
+		if len(g.Scopes) > 0 {
+			g.Auth = auth.Clone()
+			extkit.LimitAuth(g.Auth, g.Scopes)
+		}
 	}
 	cc := *c
 	cc.Grant = g

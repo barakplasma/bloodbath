@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.11: install anywhere, clone any app"
 description: PocketOne v0.0.1-alpha.11 adds new installation tools and pocketone clone.
-date: 2026-11-21
+date: 2026-11-21T03:06:57-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-11-social.png

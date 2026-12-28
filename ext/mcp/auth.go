@@ -6,6 +6,7 @@ import (
 	"net/http"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"slices"
 	"strings"
 
@@ -94,13 +95,15 @@ func (s *Server) ProtectedResourceMetadata(e *core.RequestEvent) map[string]any 
 	}
 }
 
-// offeredScopes are the app's ext/api-tokens scopes a connection can be limited to (infrastructure scopes, which no
-// tool reaches, aren't offered).
+// offeredScopes are the app's scopes a connection can be limited to (infrastructure scopes, which no tool reaches, aren't
+// offered). Clients ask for all of these, and what a client asks for starts ticked on the consent page, so the scopes that
+// only API rules check aren't here: an app that has some would limit every agent to them unless someone noticed. They're on
+// the consent page to tick.
 func (s *Server) offeredScopes() []string {
 	out := []string{}
-	if tk, ok := apitokensv1.Contract.Of(s.app); ok {
-		for _, sc := range tk.Scopes() {
-			if !sc.Infrastructure() {
+	if _, ok := apitokensv1.Contract.Of(s.app); ok {
+		for _, sc := range scopesv1.List(s.app) {
+			if !sc.Infrastructure() && sc.OnPaths() {
 				out = append(out, sc.Name)
 			}
 		}

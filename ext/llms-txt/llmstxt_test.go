@@ -232,3 +232,13 @@ func jsVM(t testing.TB, bind func(js.Runtime)) *jsvm.VM {
 	}
 	return vm
 }
+
+// The dashboard loads the preview of the file.
+func TestScreenIsInTheDashboard(t *testing.T) {
+	_, h := newApp(t, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/_/extensions.js", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "mount:settingsSection:llms-txt") {
+		t.Fatalf("%d, without the preview", rec.Code)
+	}
+}

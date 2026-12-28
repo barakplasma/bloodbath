@@ -14,7 +14,7 @@ When a client sends you to your app's sign-in page:
 1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
    other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
 2. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and
-   tick the scopes it may use.
+   tick the scopes it may use, from the ones you hold, such as those your [roles](https://pocketone.dev/docs/superdash/roles) give you.
 3. Click **Allow**.
 
 On a machine with no browser (over SSH, say), the client shows a code instead. Open

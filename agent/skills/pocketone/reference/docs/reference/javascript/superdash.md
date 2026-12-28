@@ -12,7 +12,8 @@ What a folder's `+superdash.ts` exports: its place in the sidebar, and who may o
 | Member | Type | |
 |---|---|---|
 | `menu?` | `MenuItem[] \| ((ctx: pages.Context) => MenuItem[])` | The folder's places in the sidebar. Without any, its pages only have their addresses. |
-| `allow?` | `(ctx: pages.Context) => boolean` | Whether the signed-in account may open the folder's pages and see it in the sidebar. Default: superusers only. |
+| `scopes?` | `{ [name: string]: string \| scopes.Options } \| string[]` | The scopes for this folder: a name, and what it lets someone do in a few words, such as `{ 'blog:create': 'Write new posts' }`. That declares it, as `$scopes.declare` does. For scopes declared elsewhere, a list of names: `['blog:create']`. An account that holds any of them can open the folder's pages and see it in the sidebar. For one thing, check its name: `$scopes.can(ctx.auth, 'blog:create')` in code, and `@request.auth.scopes ?= "blog:create"` in API rules. |
+| `allow?` | `(ctx: pages.Context) => boolean` | Whether the signed-in account may open the folder's pages and see it in the sidebar, instead of `scopes`. With neither, only superusers. |
 | `home?` | `(ctx: pages.Context) => HomeCard \| HomeCard[] \| undefined` | What the folder puts on the dashboard's home page, for the accounts that may open its pages. |
 
 ### superdash.HomeCard

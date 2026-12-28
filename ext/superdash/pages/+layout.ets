@@ -46,14 +46,14 @@ const actions = ctx.error ? '' : slot('actions')
 </ul>
 <% } -%>
 </nav>
-<details class="menu account"><summary><%- ui.icon('circle-user') %><span><strong><%= d.account %></strong><small><%= d.superuser ? 'Superuser' : d.accountType %></small></span><%- ui.icon('chevrons-up-down') %></summary><div>
+<details class="menu account"><summary title="<%= d.account.email %>"><%- ui.icon('circle-user') %><span><strong><%= d.account.name %></strong><small><%= d.account.type %></small></span><%- ui.icon('chevrons-up-down') %></summary><div>
 <form method="post" action="/_/color-scheme" class="scheme" aria-label="Color scheme">
 <% for (const [value, label, icon] of [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['', 'Auto', 'monitor']]) { -%>
 <button name="scheme" value="<%= value %>" aria-pressed="<%= value === d.scheme %>" title="<%= value ? label : 'Auto: follow the computer' %>"><%- ui.icon(icon) %><span class="unseen"><%= label %></span></button>
 <% } -%>
 </form>
-<% if (d.superuser && d.stock) { -%>
-<form method="post" action="/_/switch"><%- ui.button({ label: 'Go back to the old superadmin', icon: 'undo-2', name: 'to', value: 'stock' }) %></form>
+<% if (d.stock) { -%>
+<form method="post" action="/_/switch"><%- ui.button({ label: d.superuser ? 'Go back to the old superadmin' : 'Go to the classic dashboard', icon: 'undo-2', name: 'to', value: 'stock' }) %></form>
 <% } -%>
 <form method="post" action="/_/logout"><%- ui.button({ label: 'Sign out', icon: 'log-out' }) %></form>
 </div></details>

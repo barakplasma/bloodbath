@@ -8,10 +8,12 @@ package bulkmail
 
 import (
 	"crypto/rand"
+	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	validation "ganigeorgiev.com/pocketbase/ozzo-validation/v4"
+	"io/fs"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
+	"pocketone.dev/ext/extkit"
 )
 
 // NoBulkMail as [Config.Daily] means the app may not send bulk mail (the screens say so instead of offering Send).
@@ -44,7 +47,7 @@ type Config struct {
 	Daily int
 
 	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
-	// (Settings → Mail → Bulk mail) overrides it.
+	// (Mail → Settings) overrides it.
 	Footer string
 
 	// Mailer, when set, supplies the mail client instead of app.NewMailClient(), for example a platform relay.
@@ -54,10 +57,10 @@ type Config struct {
 	Now func() time.Time
 }
 
-// Settings are stored per app (in its key-value store, kv/v1, so they ride along in backups) and edited in Settings →
-// Bulk mail.
+// Settings are stored per app (in its key-value store, kv/v1, so they ride along in backups) and edited on Mail →
+// Settings.
 type Settings struct {
-	// The default sender is the app's (Settings → Mail → Sender and server); a campaign's from_name / from_address override it.
+	// The default sender is the app's (Settings → Mail settings); a campaign's from_name / from_address override it.
 	PostalAddress string `json:"postalAddress"`
 	// Footer, when set, is the footer template campaigns use instead of Config.Footer or [DefaultFooter].
 	Footer string `json:"footer"`
@@ -126,6 +129,9 @@ type SuppressEvent struct {
 	Suppression *core.Record
 }
 
+//go:embed ui
+var uiFiles embed.FS
+
 // MustRegister is [Register] that panics on error.
 func MustRegister(app core.App, cfg Config) *BulkMail {
 	bm, err := Register(app, cfg)
@@ -175,11 +181,18 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 	bm.provide(app) // bulkmail/v1, mail.suppression/v1, mail.feedback/v1, its settings/v1 section
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		ui, err := fs.Sub(uiFiles, "ui")
+		if err != nil {
+			return err
+		}
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "bulkmail", FS: ui})
 		bm.bindScreens(se)
 		if _, err := bm.Settings(); err != nil { // makes the signing secret now, not in a transaction that first needs it
 			return err
 		}
-		bm.StartSender()
+		if !extkit.OneCommand(app) { // queued mail waits for the next `serve`
+			bm.StartSender()
+		}
 		return se.Next()
 	})
 

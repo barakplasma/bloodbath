@@ -6,11 +6,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Added
-
-- **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md). They replace the Billing page in PocketBase's dashboard and do all it did.
-- Overview lists the steps to set up billing, then what needs attention. A SKU and its prices are added in one form, **Grant a SKU** takes an email, and Events has a search and an **Errors** view.
-
 ### Changed
 
 - What billing decides (what counts, what a purchase makes of an item, which changes are allowed) is now written in [Blood](https://github.com/anomalyco/blood), and its money rules are proved for any number of changes, webhooks and daily compares, however they overlap.
@@ -25,6 +20,18 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - A pay-first buyer's `OnGuestPurchase` (the claim email) runs also when an `OnItemChanged` handler fails.
 - A refund of a negative amount is refused. Before, it refunded everything.
 - A `proration` other than `now`, `next_period` or `none` is refused. Before, the processor could charge the difference at once.
+
+## 0.2.1 (2026-12-27)
+
+### Added
+
+- **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md).
+- Overview lists the steps to set up billing, then what needs attention. A SKU and its prices are added in one form, **Grant a SKU** takes an email, and Events has a search and an **Errors** view.
+- A [role](../roles/README.md) can let people manage anyone's subscriptions, refund payments, or give and take away purchases.
+
+### Changed
+
+- **Billing** in PocketBase's dashboard has the same steps, forms and search. A customer's page is at `#/billing/customers/…` instead of `#/billing/owners/…`.
 
 ## 0.2.0 (2026-12-24)
 
@@ -60,7 +67,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   collection manage their own items (checkout, portal, cancel, plan, entitlements); acting on someone else's needs
   `billing@all`. Refunds need `billing:refunds`; grant, revoke, sync, reconcile, check and processors need
   `billing:admin`. Superusers hold all of it. Give a role refunds with a row such as
-  `users where role = 'billing_admin' => billing:refunds` ([Access](../access/README.md)).
+  `users where role = 'billing_admin' => billing:refunds` ([Access](../scopes/README.md)).
 
 
 - Products are **SKUs** (Billing → SKUs). Each processor keeps its own prices for them, where a SKU can have several:

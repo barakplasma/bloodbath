@@ -75,7 +75,7 @@ Every contract is a Go interface, looked up in the same process (`fallbackv1.Con
 `//op:` line is also an **operation**: an HTTP endpoint under `/api/_c/<id>/` with its own method and path
 (`//op: POST restart`; a `{name}` segment in a GET or DELETE path, `//op: GET /{id}`, fills the input field of that
 name) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
-MCP server, a `pocketone remote` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
+MCP server, a `pocketone` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
 client method. Inputs and results are JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams
 (`extkit.Stream`, sent as server-sent events: a GET or a POST, pushed as they happen with `Run` or polled with `Poll`).
 Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods without `//op:` stay in-process: Go types
@@ -128,13 +128,21 @@ lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names
 ## Access and scopes
 
 A contract speaks only **scopes** and **owners**. It never names a role, a collection or "superuser": who holds a
-scope is the app's policy ([access/v1](https://pocketone.dev/docs/contracts/access/v1), provided by [Access](https://pocketone.dev/docs/extensions/access)). Every
+scope is the app's policy ([scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1), provided by [Scopes](https://pocketone.dev/docs/extensions/scopes)). Every
 operation's `//op:` line is one of:
 
 ```
 //op: METHOD [path] [perm=<group>] [read] [owner=<field> | owned=<field>]
 //op: METHOD [path] public proof=signature|link|none [identity]
 ```
+
+Either form also takes:
+
+- `serving`: the operation needs an app that keeps running, such as `restart`, so its command doesn't start one just for
+  itself.
+- `destructive`: it deletes data, replaces the database, or does something that can't be taken back, such as a refund or
+  mailing a whole list. Its command asks before it runs on a linked app, and its MCP tool has the `destructiveHint`.
+- `nocommand`: it's for programs, such as a fleet's hosts, and gets no CLI command.
 
 - **Its scope** is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
   `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
@@ -169,7 +177,7 @@ narrowed to the scopes the token was given.
 Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
 MCP names the tools (`<namespace>_<op>`) and lists a caller only the ones its grants allow. Neither is declared in
 the contract. An extension that wants its users to hold a scope out of the box ships a default row
-(`accessv1.AddDefault`); a superuser may switch it off.
+(`scopesv1.AddDefault`); a superuser may switch it off.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.

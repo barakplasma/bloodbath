@@ -100,6 +100,7 @@ declare namespace contracts.llm.chat.v1 {
   interface Searchtypesv1Viewer {
     collection: string;
     id: string;
+    scopes: Array<string>;
   }
 }
 

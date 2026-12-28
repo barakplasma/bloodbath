@@ -12,12 +12,15 @@ import (
 type Local struct {
 	// Folder returns the instance folder ("" while there is none yet). Required.
 	Folder func() string
+	// Data returns the instance's data folder. Default: <instance folder>/pb_data.
+	Data func() string
 	// Cache returns an extension's cache folder. Default: <instance folder>/pb_cache/<name>.
 	Cache func(name string) string
 	// IsRunning reports whether the instance runs. Default: always.
 	IsRunning func() bool
-	// Stopped calls fn with the instance stopped; the instance runs again after (now or on its next request).
-	// Default: fn as it is (an app can't stop itself).
+	// Stopped calls fn with the instance stopped, and keeps requests from starting it meanwhile; the instance runs again
+	// after (now or on its next request). Restart also calls it when the instance isn't running. Default: fn as it is
+	// (an app can't stop itself).
 	Stopped func(ctx context.Context, fn func(context.Context) error) error
 	// Start has the instance run again after Stopped, when that doesn't (a single app: its restart). Optional.
 	Start func(ctx context.Context) error
@@ -37,6 +40,17 @@ func (l *Local) Dir(context.Context) (string, error) {
 		return "", ErrNoFolder
 	}
 	return d, nil
+}
+
+func (l *Local) DataDir(ctx context.Context) (string, error) {
+	if l.Data != nil {
+		return l.Data(), nil
+	}
+	dir, err := l.Dir(ctx)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, DataDir), nil
 }
 
 func (l *Local) CacheDir(ctx context.Context, name string) (string, error) {
@@ -74,15 +88,13 @@ func (l *Local) Restart(ctx context.Context, apply func(context.Context) error) 
 	}
 	l.stop.Lock()
 	defer l.stop.Unlock()
-	if running, _ := l.Running(ctx); !running {
-		return nil, apply(ctx)
-	}
+	running, _ := l.Running(ctx)
 	if l.Stopped != nil {
 		err = l.Stopped(ctx, apply)
 	} else {
 		err = apply(ctx)
 	}
-	if l.Start != nil {
+	if running && l.Start != nil {
 		startErr = l.Start(ctx)
 	}
 	return startErr, err

@@ -1,0 +1,8 @@
+/* A choice with a line about it: the box stays beside its name. */
+.group .check:has(small){align-items:flex-start}
+.group .check:has(small) input{margin-top:3px}
+.group .check+.check:has(small){margin-top:10px}
+.group .check small{display:inline-block;margin-top:1px}
+.about{margin-top:14px}
+.people td .badge{margin:2px 0}
+@media (max-width:760px){.roles td:first-child:not(.num,.end,.tick){min-width:105px}}

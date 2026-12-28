@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.4
+version: 0.1.0
 title: "Vacuum"
 group: binary
 summary: "Compact your app's SQLite databases on a schedule, so space freed by deleted records goes back to the disk."
@@ -24,7 +24,7 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's superusers turn it on and set how often in the dashboard, under **Database > Size** (a settings/v1
+The app's superusers turn it on and set how often in the dashboard, under **Settings > Extensions > Vacuum** (a settings/v1
 section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
 they do:
 
@@ -43,21 +43,21 @@ Once on, every `every` while the app serves, Vacuum checks `data.db` and `auxili
 enough free space (PocketBase's own online `VACUUM`; writes wait while it runs). `VACUUM` needs free disk space about the
 size of the database it compacts.
 
-**Database > Size** shows each database's size and the free space in it, the last run with what it gave back and
+**Settings > Extensions > Vacuum** shows each database's size and the free space in it, the last run with what it gave back and
 skipped, and the next run. **Compact now** runs it at once, with or without a schedule, and skips a database with too
 little free space like a scheduled run does.
 
 The status is [vacuum/v1](../contracts/vacuum/v1/README.md), also on the command line:
 
 ```sh
-pocketone remote vacuum status
+pocketone vacuum status
 ```
 
 ## Integrations
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](../superdash/README.md) | The dashboard with the **Database > Size** page. |
+| [Superdash](../superdash/README.md) | The same page is at Database > Size there. |
 | [Settings](../settings/README.md) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. The dashboard page needs it. |
 | [Multisite](../multisite/README.md) | A host may compact its instances itself: when it provides [vacuum/v1](../contracts/vacuum/v1/README.md) for them, Vacuum steps aside in each instance: the page shows the host's schedule and last run, with nothing to change. |
 | [Litestream](../litestream/README.md) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |

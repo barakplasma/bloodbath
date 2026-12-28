@@ -31,8 +31,8 @@ prices for your SKUs, in a collection of its own, in its own words:
 | Creem | `_creem_skus` | `sku`, `product_id` (`prod_...`), `sells` |
 
 To add a price in the dashboard, make it at the processor and copy its id. The form for a new SKU asks for the id at each
-processor you've connected. For a SKU you have, open it on **Billing > SKUs** and press **Add a price**. The menu on
-**Billing > SKUs** opens the collections themselves (**All Stripe prices**).
+processor you've connected. For a SKU you have, open it on **Billing > SKUs** and press **Add a price**. **All prices**
+on **Billing > SKUs** opens the collections themselves.
 
 `sells` marks the price new checkouts of the SKU use, one per SKU. A price with `sells` off still sells its SKU for
 the subscriptions already on it: their renewals and changes map back to the SKU. So to change what a SKU costs,
@@ -49,5 +49,5 @@ goes up by 15. Entitlements from different SKUs add up: `pro` plus an `extra-sea
 
 ## One SKU, several processors
 
-Each processor you install can have a price for a SKU. The one chosen on **Settings > Billing >
-Checkout** takes new checkouts; the others' prices matter only when you switch. See [Payment processors](/docs/billing/processors).
+Each processor you install can have a price for a SKU. The one chosen on **Billing →
+Settings** takes new checkouts; the others' prices matter only when you switch. See [Payment processors](/docs/billing/processors).

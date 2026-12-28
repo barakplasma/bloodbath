@@ -2,8 +2,8 @@
 # api-tokens/v1
 
 An app's API tokens, as other extensions use them. Tokens are scoped: a token limited to scopes works only on the
-requests those scopes reach. Extensions register their own scopes, read the token a request came with, and limit
-requests they make on someone's behalf, all through this package.
+requests those scopes reach. Extensions read the token a request came with and limit requests they make on someone's
+behalf through this package. The scopes themselves are declared with [scopes/v1](https://pocketone.dev/docs/contracts/scopes/v1).
 
 A wire contract, routed ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/v1/tokens.go)), served at `/api/_c/api-tokens/v1`.
 
@@ -20,15 +20,11 @@ A wire contract, routed ([tokens.go](https://github.com/pocketonehq/pocketone/bl
 In Go:
 
 ```go
-if tk, ok := tokensv1.Contract.Of(app); ok {
-	tk.RegisterScope(tokensv1.Scope{Name: "notes:write", Description: "Change notes",
-		Paths: []string{"/api/collections/notes/records"}, Methods: []string{"POST", "PATCH", "DELETE"}})
-}
 g := tokensv1.FromRequest(e)                       // the request's token, or nil (a JWT, or none)
 ctx = tokensv1.WithScopes(ctx, []string{"notes:read"}) // requests made with ctx count as limited to these scopes
 ```
 
-A scope registered with `Values` can be held for some values only: `name=value` in the token's scopes
+A scope declared with `Values` can be held for some values only: `name=value` in the token's scopes
 (`instances=abc123`), the bare name meaning every value. Paths don't see values, so the route checks them:
 
 ```go
@@ -37,12 +33,12 @@ if g != nil && !g.HasScopeFor("instances", id) { return e.ForbiddenError("Not th
 vals, all := g.ScopeValues("instances")           // all: every value
 ```
 
-`HoldsScope`, `CoversScope`, `ValuesOf` and `IntersectScopes` do the same on a plain scope list.
+`HoldsScope`, `CoversScope`, `ValuesOf` and `IntersectScopes` in [types/grant](https://pocketone.dev/docs/types/grant/v1) do the same on a plain scope list.
 
 ## Provide
 
-Implement `tokensv1.Issuer` (`Verify`, `RegisterScope`, `Scopes`, `Reaches`), authenticate requests that carry a
-token (setting `tokensv1.RequestKey` to the `*Grant`), honour `WithScopes` limits, and serve the token API (the
+Implement `tokensv1.Issuer` (`Verify`, `Reaches`), authenticate requests that carry a
+token (setting `tokensv1.RequestKey` to the `*granttypesv1.Grant`), honour `WithScopes` limits, and serve the token API (the
 provider binds its own routes, `extkit.RouteBinder`).
 
 ## Commands and APIs
@@ -160,72 +156,12 @@ WithScopes limits in-process requests made with ctx to these scopes, the way a t
 type Issuer interface {
 	// Verify resolves a token secret to who it acts as and what it may do.
 	Verify(ctx context.Context, secret string) (granttypesv1.Grant, error)
-	// RegisterScope adds a scope a token can be limited to (an extension's own, e.g. deploy's).
-	RegisterScope(s Scope) error
-	// Scopes lists the registered scopes.
-	Scopes() []Scope
 	// Reaches reports whether a token limited to scopes may call method on path.
 	Reaches(scopes []string, method, path string) bool
 }
 ```
 
 Issuer is an app's API tokens. Its provider also serves the token API (extkit.RouteBinder) and authenticates requests that carry a token (setting [RequestKey](#go-requestkey)).
-
-<a id="go-scope"></a>
-
-#### Scope
-
-```go
-type Scope struct {
-	// Name, e.g. "deploy" or "notes:write": lower-case letters, digits, ":" and "_", starting with a letter or digit.
-	Name string `json:"name"`
-	// Title is the scope's name for people ("Notes"), shown in the API tokens screen. Empty: the name is shown.
-	Title string `json:"title,omitempty"`
-	// Description is shown on the consent page and in the token screens.
-	Description string `json:"description"`
-	// Paths are URL path prefixes where a token with this scope authenticates as its owner.
-	Paths []string `json:"paths,omitempty"`
-	// Methods, when not empty, limits Paths to these HTTP methods (GET also covers HEAD). Empty: every method.
-	Methods []string `json:"methods,omitempty"`
-	// Match is an optional guard: a token with this scope also authenticates on any request it returns true for.
-	// It runs before the owner is loaded, so it may look only at the request, not at e.Auth.
-	Match func(e *core.RequestEvent) bool `json:"-"`
-	// Collections, when not empty, limits which auth collections may hold a token with this scope.
-	Collections []string `json:"collections,omitempty"`
-	// Values, when set, lets a token hold the scope for some values only ("instances=abc123"), e.g. record ids. The
-	// bare name still means every value. Paths and Match don't see values: whoever serves the scope's requests
-	// checks them ([granttypesv1.Grant.HasScopeFor], [granttypesv1.Grant.ScopeValues]).
-	Values *ScopeValues `json:"values,omitempty"`
-}
-```
-
-Scope is a named slice of an owner's rights that a token can be limited to. A token whose scopes are set authenticates only on requests its scopes match (Paths + Methods, or Match).
-
-<a id="go-scopeinfrastructure"></a>
-
-#### Scope.Infrastructure
-
-```go
-func (s Scope) Infrastructure() bool
-```
-
-Infrastructure reports whether the scope only reaches PocketOne's own routes (contract APIs under /api/\_c/): a client that needs one asks for it; consent pages and MCP don't offer it otherwise.
-
-<a id="go-scopevalues"></a>
-
-#### ScopeValues
-
-```go
-type ScopeValues struct {
-	// Description says what a value is (e.g. "an instance id"); token screens show it.
-	Description string `json:"description"`
-	// Check, if set, vets a value when a token is created for owner (e.g. that owner owns that record); an error
-	// refuses the token.
-	Check func(owner *core.Record, value string) error `json:"-"`
-}
-```
-
-ScopeValues describes what a scope's values are.
 
 ## License
 

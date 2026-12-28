@@ -123,12 +123,12 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
-	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/files v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-chat v0.0.0-00010101000000-000000000000 // indirect
@@ -138,8 +138,10 @@ require (
 	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000 // indirect
@@ -156,7 +158,7 @@ replace (
 	pocketone.dev/ext/s3redirect => ../../ext/s3redirect
 )
 
-replace pocketone.dev/ext/access => ../../ext/access
+replace pocketone.dev/ext/scopes => ../../ext/scopes
 
 replace pocketone.dev/ext/pocker => ../../ext/pocker
 
@@ -232,6 +234,8 @@ replace pocketone.dev/ext/uicache => ../../ext/uicache
 
 replace pocketone.dev/ext/llm-chat => ../../ext/llm-chat
 
+replace pocketone.dev/ext/roles => ../../ext/roles
+
 replace pocketone.dev/ext/kv => ../../ext/kv
 
 replace pocketone.dev/ext/llm-search => ../../ext/llm-search
@@ -241,6 +245,8 @@ replace pocketone.dev/ext/llms-txt => ../../ext/llms-txt
 replace pocketone.dev/ext/api-url => ../../ext/api-url
 
 replace pocketone.dev/ext/robots-txt => ../../ext/robots-txt
+
+replace pocketone.dev/ext/files => ../../ext/files
 
 replace pocketone.dev/ext/sitemap-xml => ../../ext/sitemap-xml
 

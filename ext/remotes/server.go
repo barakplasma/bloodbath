@@ -26,10 +26,11 @@ func MustRegister(app core.App, cfg Config) {
 }
 
 // Register provides remote/v1 on app (whoami at /api/_c/remote/v1, status, restart, logs) and the
-// remote, login, logout and link commands (cli.commands/v1).
+// link, unlink, login, logout and whoami commands (cli.commands/v1).
 func Register(app core.App, cfg Config) error {
 	// remote/v1 (whoami at /api/_c/remote/v1, status, restart, logs); the contracts' seal mounts its routes
 	remotev1.Contract.ProvideDefault(app, &remote{app: app, restart: cfg.Restart})
 	clicmdv1.Provide(app, Commands()...)
+	loginAfterFirstSuperuser(app)
 	return nil
 }

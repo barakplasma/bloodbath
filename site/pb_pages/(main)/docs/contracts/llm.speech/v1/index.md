@@ -7,7 +7,7 @@ source: "ext/contracts/llm/speech/v1/README.md"
 
 # llm.speech/v1
 
-A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -71,7 +71,7 @@ Reads the text aloud and returns the audio.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.speech/v1/speak` |
-| CLI | `pocketone remote llm speech speak --model <value> --text <value> --voice <value> --format <value> --speed <n> --instructions <value> --reference <json> --options <json>` |
+| CLI | `pocketone llm speech speak --model <value> --text <value> --voice <value> --format <value> --speed <n> --instructions <value> --reference <json> --options <json>` |
 | MCP | `llm_speech_speak` |
 | Token scope | `llm` |
 
@@ -93,7 +93,7 @@ Lists a model's voices, when the provider says.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.speech/v1/voices` |
-| CLI | `pocketone remote llm speech voices --model <value>` |
+| CLI | `pocketone llm speech voices --model <value>` |
 | MCP | `llm_speech_voices` |
 | Token scope | `llm` |
 
@@ -103,12 +103,12 @@ Lists a model's voices, when the provider says.
 
 ### models
 
-Lists the speech models of every provider in Settings → AI → Providers.
+Lists the speech models of every provider in AI → Providers.
 
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.speech/v1/models` |
-| CLI | `pocketone remote llm speech models --provider <value>` |
+| CLI | `pocketone llm speech models --provider <value>` |
 | MCP | `llm_speech_models` |
 | Token scope | `llm` |
 
@@ -299,7 +299,7 @@ type Speech interface {
 	//
 	//op: POST voices read
 	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
-	// Models lists the speech models of every provider in Settings → AI → Providers.
+	// Models lists the speech models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

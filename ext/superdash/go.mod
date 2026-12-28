@@ -22,6 +22,8 @@ require (
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 )
 
@@ -53,6 +55,7 @@ require (
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.80.1 // indirect
@@ -65,7 +68,7 @@ require (
 
 replace pocketone.dev/ext/jsvm => ../jsvm
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/pocker => ../pocker
 
@@ -129,6 +132,8 @@ replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
 
+replace pocketone.dev/ext/roles => ../roles
+
 replace pocketone.dev/ext/kv => ../kv
 
 replace pocketone.dev/ext/llm-search => ../llm-search
@@ -138,6 +143,8 @@ replace pocketone.dev/ext/llms-txt => ../llms-txt
 replace pocketone.dev/ext/api-url => ../api-url
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/files => ../files
 
 replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 

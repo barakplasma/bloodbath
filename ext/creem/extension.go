@@ -3,12 +3,14 @@
 //
 //	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
 //
-// Its settings (API key, webhook secret) are on Settings > Billing > Creem.
+// Its settings (API key, webhook secret) are on Settings → Extensions → Creem.
 package creem
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"strings"
@@ -66,6 +68,15 @@ func (*Extension) Contracts() extkit.Contracts {
 	}
 }
 
+//go:embed ui
+var uiFiles embed.FS
+
+// UI is the dashboard's steps for connecting Creem, on Settings → Extensions → Creem (main.js).
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
+}
+
 // Register implements extkit.Extension.
 func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	c := &Creem{base: strings.TrimRight(e.cfg.APIBase, "/"), http: e.cfg.HTTPClient}
@@ -74,6 +85,10 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	}
 	c.settings = func() (Settings, error) { return load(app) }
 	c.SKUTable = paymentsv1.SKUTable{App: app, Spec: skuSpec}
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
+		return se.Next()
+	})
 	paymentsv1.Contract.Provide(app, c)
 	provideSuperdash(app)
 	settingsv1.Add(app, section{app: app, c: c})
@@ -83,7 +98,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store.
 const settingsName = "_creem/settings"
 
-// Settings are Creem's settings, edited on Settings > Billing > Creem.
+// Settings are Creem's settings, edited on Settings → Extensions → Creem.
 type Settings struct {
 	// APIKey is the API key (creem_..., or creem_test_... for test mode).
 	APIKey string `json:"apiKey"`
@@ -113,7 +128,7 @@ func (section) Info() settingsv1.Info {
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Creem",
-		Description: "Creem's hosted checkout, with Creem as merchant of record. In Creem, add the webhook URL below as a webhook (Developers → Webhooks) and paste its secret here. The webhook needs these events: " + strings.Join(Events, ", ") + ".",
+		Description: "Creem's hosted checkout, with Creem as merchant of record. The steps under this form say where to find its keys.",
 		Testable:    true,
 		Fields: []settingsv1.Field{
 			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret,
@@ -131,6 +146,7 @@ func view(s Settings) (json.RawMessage, error) {
 	return json.Marshal(map[string]any{
 		"apiKey": "", "apiKeySet": s.APIKey != "",
 		"webhookSecret": "", "webhookSecretSet": s.WebhookSecret != "",
+		"events": Events, // the webhook's, for the steps under the form (ui/main.js)
 	})
 }
 

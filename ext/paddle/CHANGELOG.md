@@ -6,9 +6,15 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.4 (2026-12-27)
+
 ### Added
 
-- **Settings > Billing > Paddle** in [Superdash](../superdash/README.md): the keys and the webhook as numbered steps, with its address and events to copy, and **Test the key**. It replaces what the extension showed in PocketBase's dashboard.
+- **Settings > Billing > Paddle** in [Superdash](../superdash/README.md): the keys and the webhook as numbered steps, with its address and events to copy, and **Test the key**.
+
+### Changed
+
+- **Settings → Extensions → Paddle** in PocketBase's dashboard has the same steps.
 
 ## 0.0.3 (2026-12-24)
 

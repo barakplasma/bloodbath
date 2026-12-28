@@ -8,7 +8,6 @@
 
 # By name
 
-- [access/v1](/docs/contracts/access/v1)
 - [api-tokens.issue/v1](/docs/contracts/api-tokens.issue/v1)
 - [api-tokens.verify/v1](/docs/contracts/api-tokens.verify/v1)
 - [api-tokens/v1](/docs/contracts/api-tokens/v1)
@@ -20,6 +19,7 @@
 - [cli.commands/v1](/docs/contracts/cli.commands/v1)
 - [deploy/v1](/docs/contracts/deploy/v1)
 - [edge.traffic/v1](/docs/contracts/edge.traffic/v1)
+- [files/v1](/docs/contracts/files/v1)
 - [gate/v1](/docs/contracts/gate/v1)
 - [http.wrap/v1](/docs/contracts/http.wrap/v1)
 - [instance.fs/v1](/docs/contracts/instance.fs/v1)
@@ -53,7 +53,9 @@
 - [payments/v1](/docs/contracts/payments/v1)
 - [remote/v1](/docs/contracts/remote/v1)
 - [robotstxt/v1](/docs/contracts/robotstxt/v1)
+- [roles/v1](/docs/contracts/roles/v1)
 - [runtime/v1](/docs/contracts/runtime/v1)
+- [scopes/v1](/docs/contracts/scopes/v1)
 - [settings/v1](/docs/contracts/settings/v1)
 - [sitemapxml/v1](/docs/contracts/sitemapxml/v1)
 - [superdash.pages/v1](/docs/contracts/superdash.pages/v1)

@@ -22,7 +22,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/api-tokens"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	oauthserver "pocketone.dev/ext/oauth-server"
+	"pocketone.dev/ext/scopes"
 )
 
 // The whole Claude connector flow against a real HTTP server: 401 → protected resource metadata → authorization
@@ -46,6 +48,7 @@ func newOAuthEnv(t *testing.T) *oauthEnv {
 	// mcp first: the authenticator is picked on serve, so registration order doesn't matter
 	MustRegister(app, Config{})
 	extkit.MustRegister(app, kv.New())
+	extkit.MustRegister(app, scopes.New())
 	tk := apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{})
 	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
@@ -334,7 +337,7 @@ func TestOAuthTokens(t *testing.T) {
 	}
 
 	// a token bound to /mcp but limited to some scope signs in there (its scopes limit the tool calls)
-	o.tk.RegisterScope(apitokens.Scope{Name: "notes:read", Description: "x", Paths: []string{"/api/collections/notes/records"}})
+	declare(t, o.app, scopesv1.Scope{Name: "notes:read", Description: "x", Paths: []string{"/api/collections/notes/records"}})
 	scoped, _, err := o.tk.Create(su, apitokens.CreateOptions{Name: "scoped", Audience: o.url + "/mcp", Scopes: []string{"notes:read"}})
 	if err != nil {
 		t.Fatal(err)
@@ -395,7 +398,7 @@ func TestScopedConnection(t *testing.T) {
 	notes := core.NewBaseCollection("notes")
 	notes.Fields.Add(&core.TextField{Name: "title"})
 	notes.ListRule = types.Pointer(`@request.auth.id != ""`)
-	notes.CreateRule = types.Pointer(`@request.auth.id != "" && ` + apitokens.ScopeRuleField("notes:write") + ` = "1"`)
+	notes.CreateRule = types.Pointer(`@request.auth.id != "" && ` + `@request.auth.scopes ?= "notes:write"`)
 	if err := o.app.Save(notes); err != nil {
 		t.Fatal(err)
 	}
@@ -405,9 +408,9 @@ func TestScopedConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	recs := "/api/collections/notes/records"
-	o.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{recs}, Methods: []string{"GET"}})
-	o.tk.MustRegisterScope(apitokens.Scope{Name: "notes:write", Description: "Add notes", Paths: []string{recs}, Methods: []string{"POST"}})
-	o.tk.MustRegisterScope(apitokens.Scope{Name: "deploy", Description: "Deploy", Paths: []string{"/api/_c/deploy/v1/"}})
+	declare(t, o.app, scopesv1.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{recs}, Methods: []string{"GET"}})
+	declare(t, o.app, scopesv1.Scope{Name: "notes:write", Description: "Add notes", Paths: []string{recs}, Methods: []string{"POST"}})
+	declare(t, o.app, scopesv1.Scope{Name: "deploy", Description: "Deploy", Paths: []string{"/api/_c/deploy/v1/"}})
 	s := For(o.app)
 	s.MustAddEndpoint(Endpoint{Name: "notes_list", Description: "List notes.", Method: "GET", Path: recs})
 	s.MustAddEndpoint(Endpoint{Name: "notes_add", Description: "Add a note.", Method: "POST", Path: recs,
@@ -468,5 +471,19 @@ func TestScopedConnection(t *testing.T) {
 	_, list = o.mcp(full, "tools/list", nil)
 	if !strings.Contains(strings.Join(toolsOf(list), ","), "notes_add") {
 		t.Fatal("full connection misses notes_add")
+	}
+}
+
+// declare is the app declaring scopes, which every account holds unless it says who.
+func declare(t testing.TB, app core.App, list ...scopesv1.Scope) {
+	t.Helper()
+	for _, s := range list {
+		s.Label = s.Name
+		if s.For == nil && s.Collections == nil {
+			s.For = []string{scopesv1.EveryCollection}
+		}
+		if err := scopesv1.DeclareApp(app, s.Name, s); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

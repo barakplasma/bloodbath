@@ -1,13 +1,16 @@
 // Package llm gives every PocketOne app cloud models to call, one contract per kind: llm.text/v1, llm.image/v1,
 // llm.speech/v1, llm.transcribe/v1, llm.music/v1, llm.video/v1 and llm.embed/v1, and $llm in pb_hooks.
 //
-// The app's admins add providers in Settings → AI → Providers (Vultr, Cloudflare Workers AI, OpenRouter, or any
+// The app's admins add providers in AI → Providers (Vultr, Cloudflare Workers AI, OpenRouter, or any
 // OpenAI-compatible API, each with its own key). Every call names its model as "provider/model"; this extension
 // routes it to that provider's driver (providers/).
 package llm
 
 import (
-	accessv1 "pocketone.dev/ext/contracts/access/v1"
+	"embed"
+	"io/fs"
+
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -30,13 +33,13 @@ import (
 // Name is the extension's key.
 const Name = "llm"
 
-// Config is the `llm` section of pocketone.yaml. Providers and keys are set in Settings → AI → Providers, not here.
+// Config is the `llm` section of pocketone.yaml. Providers and keys are set in AI → Providers, not here.
 type Config struct {
 	Enabled *bool `yaml:"enabled" json:"enabled,omitempty" doc:"false turns the extension off on this app ($llm and the llm.* contracts are gone)."`
 }
 
 // Section is the `llm` section.
-var Section = extkit.NewSection(Name, Config{}, "Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → AI → Providers.")
+var Section = extkit.NewSection(Name, Config{}, "Cloud models for $llm (the llm.* contracts); providers and keys are set in AI → Providers.")
 
 // Extension provides the llm.* contracts and the dashboard's AI pages.
 type Extension struct{}
@@ -65,11 +68,15 @@ func (*Extension) Contracts() extkit.Contracts {
 func (*Extension) Register(app core.App, _ extkit.Config) error {
 	r := &router{app: app}
 	provideSuperdash(app)
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
+		return se.Next()
+	})
 	settingsv1.Add(app, settingsSection{r: r})
 	// every signed-in account may see its own usage (llm.ledger/v1 remaining and spent); a superuser may switch it off
-	accessv1.AddDefault(app, Name, accessv1.Default{Name: "usage", Who: accessv1.EveryCollection, Grant: []string{"llm:usage"},
+	scopesv1.AddDefault(app, Name, scopesv1.Default{Name: "usage", Who: scopesv1.EveryCollection, Grant: []string{"llm:usage"},
 		Description: "Every signed-in account can see its own LLM usage and what's left of its limits."})
-	// the limits in Settings → AI → Limits: the built-in limits middleware, after custom handlers
+	// the limits in AI → Limits: the built-in limits middleware, after custom handlers
 	llmc.OnCall(app).Bind(&hook.Handler[*llmc.CallEvent]{Id: llmc.LimitsHandlerID, Priority: llmc.LimitsPriority, Func: r.limitsHandler})
 	// the ledger keeps 13 months
 	extkit.Cron(app, Name, "ledger_prune", "41 3 * * *", func() {
@@ -87,4 +94,13 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	videov1.Contract.Provide(app, videoService{jobService{r, llmcalltypesv1.KindVideo}})
 	ledgerv1.Contract.Provide(app, ledgerService{r})
 	return nil
+}
+
+//go:embed ui
+var uiFiles embed.FS
+
+// UI is the dashboard's AI pages: Usage, Providers, Models and Limits (main.js).
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
 }

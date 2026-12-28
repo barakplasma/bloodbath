@@ -1,7 +1,7 @@
 ---
 title: Deploying to PocketHost just got simpler
 description: phio is now the pockethost CLI, version 4.2 ships your node_modules for you, and every starter kit runs live on PocketHost.
-date: 2026-11-08
+date: 2026-11-08T05:30:24-08:00
 author: Ben Allfree
 tags: deploying, PocketHost, starters
 image: /blog/img/deploying-to-pockethost-with-cli-4-2-social.png

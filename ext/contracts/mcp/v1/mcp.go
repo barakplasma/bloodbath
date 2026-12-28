@@ -158,7 +158,7 @@ func Tools(app core.App) []Tool {
 	byName := map[string]Tool{}
 	for _, t := range extkit.ProvidedTools(app) {
 		name := extkit.ToolName(t.Contract, t.Op)
-		byName[name] = Tool{Name: name, Description: t.Description, InputSchema: t.InputSchema, ReadOnly: t.ReadOnly,
+		byName[name] = Tool{Name: name, Description: t.Description, InputSchema: t.InputSchema, ReadOnly: t.ReadOnly, Destructive: t.Destructive,
 			Scope: t.Scope, Contract: t.Contract, Public: t.Public, Call: t.Call}
 	}
 	r := registryOf(app)

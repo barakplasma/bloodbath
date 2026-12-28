@@ -7,7 +7,7 @@ source: "ext/contracts/llm/video/v1/README.md"
 
 # llm.video/v1
 
-A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -65,7 +65,7 @@ Starts making a video. With Wait it returns once the job is done (or failed); ot
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.video/v1/create` |
-| CLI | `pocketone remote llm video create --model <value> --prompt <value> --image <json> --seconds <n> --size <value> --aspectratio <value> --wait <value> --options <json>` |
+| CLI | `pocketone llm video create --model <value> --prompt <value> --image <json> --seconds <n> --size <value> --aspectratio <value> --wait <value> --options <json>` |
 | MCP | `llm_video_create` |
 | Token scope | `llm` |
 
@@ -87,7 +87,7 @@ Says how a job is going.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.video/v1/get` |
-| CLI | `pocketone remote llm video get --id <value>` |
+| CLI | `pocketone llm video get --id <value>` |
 | MCP | `llm_video_get` |
 | Token scope | `llm` |
 
@@ -102,7 +102,7 @@ Fetches one of a done job's files.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.video/v1/content` |
-| CLI | `pocketone remote llm video content --id <value> --index <n>` |
+| CLI | `pocketone llm video content --id <value> --index <n>` |
 | MCP | `llm_video_content` |
 | Token scope | `llm` |
 
@@ -113,12 +113,12 @@ Fetches one of a done job's files.
 
 ### models
 
-Lists the video models of every provider in Settings → AI → Providers.
+Lists the video models of every provider in AI → Providers.
 
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.video/v1/models` |
-| CLI | `pocketone remote llm video models --provider <value>` |
+| CLI | `pocketone llm video models --provider <value>` |
 | MCP | `llm_video_models` |
 | Token scope | `llm` |
 
@@ -301,7 +301,7 @@ type Video interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the video models of every provider in Settings → AI → Providers.
+	// Models lists the video models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

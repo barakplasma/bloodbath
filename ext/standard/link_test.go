@@ -115,12 +115,12 @@ func TestLinkSignsInThroughOAuth(t *testing.T) {
 	if err := cl.JSON(ctx, http.MethodGet, "/api/_c/remote/v1/status", nil, &status); err != nil || status["running"] != true {
 		t.Fatalf("remote/v1 status: %v %v", status, err)
 	}
-	if out, err := run(t, app1, "remote", "whoami"); err != nil || !strings.Contains(out, "admin@example.com in _superusers, via token (saved login (oauth))") {
-		t.Fatalf("remote whoami: %v\n%s", err, out)
+	if out, err := run(t, app1, "whoami", "--remote"); err != nil || !strings.Contains(out, "admin@example.com in _superusers, via token (saved login (oauth))") {
+		t.Fatalf("whoami: %v\n%s", err, out)
 	}
 
 	// logout revokes the grant on app2
-	if out, err := run(t, app1, "logout"); err != nil || !strings.Contains(out, "Logged out") {
+	if out, err := run(t, app1, "logout", "--remote"); err != nil || !strings.Contains(out, "Logged out") {
 		t.Fatalf("logout: %v\n%s", err, out)
 	}
 	probe := *cl

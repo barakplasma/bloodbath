@@ -6,12 +6,15 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.4 (2026-12-27)
+
 ### Added
 
 - `desktop: {enabled: false}` in `pocketone.yaml` turns it off, with its commands.
 
 ### Changed
 
+- `pocketone desktop build` works in a folder inside the app too.
 - The `desktop` commands no longer list a `--remote` flag, which did nothing.
 
 ## 0.0.3 (2026-12-20)

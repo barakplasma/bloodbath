@@ -1653,7 +1653,7 @@ func TestHooksBindsCount(t *testing.T) {
 	vm := goja.New()
 	hooksBinds(app, vm, nil)
 
-	testBindsCount(vm, "this", 84, t) // PocketOne: +1 for onFilesystemCreate (upstream: 83)
+	testBindsCount(vm, "this", 85, t) // PocketOne: +2 for onFilesystemCreate and onRequestAuthField (upstream: 83)
 }
 
 func TestHooksBinds(t *testing.T) {

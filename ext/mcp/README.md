@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.3
+version: 0.1.0
 title: "MCP"
 group: binary
 summary: "An MCP endpoint at /mcp so agents can manage your app and call its tools."
@@ -89,7 +89,7 @@ A connection limited to scopes is held to them exactly like an API token with th
 
 - Each tool call is checked against the scopes' paths and methods (or `Match` guards). A request they don't cover is
   refused with `403`, and the tool returns that as an error.
-- Collection rules see only those scopes in `@request.headers.x_token_scope_<name>`.
+- API rules see only those scopes in `@request.auth.scopes`, and `$scopes.can` only those too.
 - `tools/list` hides tools none of the scopes reaches, and the instructions name the scopes.
 - [Skills](#skills) need no scope: the connection gets every skill its account gets.
 
@@ -268,7 +268,7 @@ In `pocketone` it always is.
 |---|---|
 | [OAuth Server](../oauth-server/README.md) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](../api-tokens/README.md) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings > Access > API tokens. |
-| Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
+| [Scopes](../scopes/README.md) | On a full-access connection a tool call holds every scope its account holds. On a connection limited to scopes it holds only those of them, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](../llms-txt/README.md) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](../robots-txt/README.md) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |
 | [Pages](../pages/README.md) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |

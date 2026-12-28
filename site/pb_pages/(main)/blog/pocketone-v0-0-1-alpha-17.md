@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.17: faster hooks and MFA sign-in"
 description: PocketOne v0.0.1-alpha.17 speeds up JavaScript hooks and WASM modules, signs in superusers with multi-factor authentication from the CLI, gives every extension its own settings page, and renames point-in-time restore to Litestream.
-date: 2026-12-24
+date: 2026-12-24T01:32:28-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-17-social.png

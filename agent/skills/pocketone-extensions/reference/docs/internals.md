@@ -56,7 +56,7 @@ provider's own contract can return more fields and convert its results to the sh
 ### Generated APIs
 
 Contracts are **internal** (only code in the app calls them) or **wire** (clients can too;
-[the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). A wire contract's Go interface generates its HTTP endpoint under `/api/_c/<id>/`, its `pocketone remote` command, its
+[the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). A wire contract's Go interface generates its HTTP endpoint under `/api/_c/<id>/`, its `pocketone` command, its
 MCP tool, its Go and JavaScript hooks, a typed Go client and its reference page. Every one of those paths checks the
 same token scopes and runs the same hooks.
 

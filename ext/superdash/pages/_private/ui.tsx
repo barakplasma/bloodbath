@@ -52,6 +52,10 @@ export function icon(name: string, label?: string) {
     : <svg class="icon" aria-hidden="true"><use href={'#i-' + name} /></svg>
 }
 
+/** An icon as an SVG document of its own, for where a page's sprite isn't. */
+export const drawing = (name: string): string =>
+  /^\s*<svg[\s>]/.test(name) ? name : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${inside(name)}</svg>`
+
 /** Icons a page's script draws later: <svg class="icon"><use href="#i-pin"></svg>. Nothing is shown here. */
 export const icons = (...names: string[]) => <template data-icons>{names.map((n) => icon(n))}</template>
 
@@ -65,6 +69,10 @@ export function sprite(page: string) {
 
 // ---- buttons ----
 
+/** The address here of an extension's settings page in PocketBase's dashboard, #/settings/extensions/<name>, which is how a
+ * contract's setupUrl names it (../setup/). Any other address stays as it is. */
+const here = (href: string) => href.replace(/^#\/settings\/extensions\/([a-z0-9-]+)$/, '/_/setup/$1')
+
 type Button = Attrs & { label?: Content; icon?: string; primary?: boolean; danger?: boolean; small?: boolean; href?: string }
 
 /** A button, or with href a link that looks like one. Without a label it's an icon alone, and title names it. */
@@ -73,11 +81,11 @@ export function button({ label, icon: i, primary, danger, small, href, ...attrs 
   const cls = ['button', primary && 'primary', danger && 'danger', small && 'small', bare && 'icon-only'].filter(Boolean).join(' ')
   if (bare) attrs = { 'aria-label': attrs.title, ...attrs }
   const content = <>{i ? icon(i) : ''}{label}</>
-  return href === undefined ? <button class={cls} {...attrs}>{content}</button> : <a class={cls} href={href} {...attrs}>{content}</a>
+  return href === undefined ? <button class={cls} {...attrs}>{content}</button> : <a class={cls} href={here(href)} {...attrs}>{content}</a>
 }
 
 /** A link. Text in a template needs none of this: it's for a link among a function's content, such as a table's cell. */
-export const link = (label: Content, href: string, attrs: Attrs = {}) => <a {...attrs} href={href}>{label}</a>
+export const link = (label: Content, href: string, attrs: Attrs = {}) => <a {...attrs} href={here(href)}>{label}</a>
 
 /** A small form among a function's content, such as a select and its button in a heading. */
 export const form = (attrs: Attrs, ...content: Content[]) => <form {...attrs}>{content}</form>
@@ -252,7 +260,8 @@ type Table = Attrs & {
   rows: Row[]
   /** What to say when there are no rows. Without it, the empty table is drawn. */
   empty?: Content
-  /** Boxes to tick rows with: the name they're sent under (a row's id is the value), and what the box for all says. */
+  /** Boxes to tick rows with: the name they're sent under (a row's id is the value), and what the box for all says. A
+   * row without an id has no box. */
   select?: { name: string; all: string }
   /** Attributes of the rows' <tbody>. */
   body?: Attrs
@@ -276,7 +285,7 @@ export function table({ columns, rows, empty: none, select: sel, body, ...attrs 
       {rows.map((r) => {
         const row = Array.isArray(r) ? { cells: r } : r
         return <tr {...row.attrs}>
-          {sel ? <td class="tick"><input type="checkbox" name={sel.name} value={row.id} aria-label={'Select ' + row.id} /></td> : ''}
+          {sel ? <td class="tick">{row.id === undefined ? '' : <input type="checkbox" name={sel.name} value={row.id} aria-label={'Select ' + row.id} />}</td> : ''}
           {row.cells.map((cell, i) => <td class={cols[i] && cls(cols[i])}>{cell}</td>)}
         </tr>
       })}

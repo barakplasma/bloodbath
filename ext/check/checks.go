@@ -189,12 +189,19 @@ func sandboxAPI(files []file) []Finding {
 var absPathRe = regexp.MustCompile(`["'` + "`" + `](/(?:pb_data|pb_hooks|pb_public|pb_migrations|pb|tmp|home|root|etc|var|usr|mnt|app|srv|opt|data)(?:/[^"'` + "`" + `\s]*)?)["'` + "`" + `]`)
 
 func sandboxPath(files []file) []Finding {
-	return literals(files, absPathRe, func(_ file, m []string) Finding {
+	return literalsWhere(files, absPathRe, startsPath, func(_ file, m []string) Finding {
 		return Finding{ID: IDSandboxPath, Severity: Check,
 			What: "The absolute path " + m[1] + " may be outside the app's folder. On a shared host the app reads " +
 				"and writes only inside its own folder.",
 			Fix: "Build paths from __hooks or $app.dataDir() instead of a fixed path."}
 	})
+}
+
+// startsPath reports whether the string at start begins a path, rather than being added to one: in
+// __hooks + "/data/x.json" it's the end of a path inside the app's folder.
+func startsPath(f file, start, _ int) bool {
+	before := strings.TrimRight(f.code[:start], " \t\r\n")
+	return !strings.HasSuffix(before, "+") && !strings.HasSuffix(before, "+=")
 }
 
 // --- egress-private: requests the egress policy refuses ---
@@ -246,12 +253,55 @@ func egressPrivate(files []file) []Finding {
 var authHeaderRe = regexp.MustCompile(`(?i)["'` + "`" + `]authorization["'` + "`" + `]|headers\s*\.\s*authorization\b`)
 
 func authHeader(files []file) []Finding {
-	return literals(files, authHeaderRe, func(_ file, _ []string) Finding {
+	return literalsWhere(files, authHeaderRe, readsHeader, func(_ file, _ []string) Finding {
 		return Finding{ID: IDAuthHeader042, Severity: Check,
 			What: "This reads the Authorization header. Since PocketBase 0.42 a request with an unknown or expired " +
 				"token gets 401 instead of being treated as a guest.",
 			Fix: "Check that the app's clients send a valid token or none, and sign them in again when a token expires."}
 	})
+}
+
+// setterRe is a call that writes the header it's about to name: header.set("Authorization", ...).
+var setterRe = regexp.MustCompile(`\.\s*(?:set|add|del|append|delete)\s*\(\s*$`)
+
+// readsHeader reports whether the header name in the span may be a read. It isn't where the code only writes the
+// header: a key of an object (the headers of the app's own $http.send), a setter's argument, or the left of an "=".
+func readsHeader(f file, start, end int) bool {
+	before := strings.TrimRight(f.code[:start], " \t\r\n")
+	after := strings.TrimLeft(f.code[end:], " \t\r\n")
+	if q := f.code[start]; q == '"' || q == '\'' || q == '`' {
+		if strings.HasPrefix(after, ":") && (strings.HasSuffix(before, "{") || strings.HasSuffix(before, ",")) {
+			return f.destructured(end)
+		}
+		if setterRe.MatchString(f.code[:start]) {
+			return false
+		}
+		if strings.HasPrefix(after, "]") {
+			after = strings.TrimLeft(after[1:], " \t\r\n")
+		} else {
+			return true
+		}
+	}
+	return !assigns(after)
+}
+
+// destructured reports whether the {...} around offset i is taken apart (const { "authorization": h } = headers),
+// which reads its keys.
+func (f file) destructured(i int) bool {
+	for i < len(f.code) {
+		i = f.exprEnd(i, false)
+		if i < len(f.code) && (f.code[i] == ',' || f.code[i] == ';') {
+			i++
+			continue
+		}
+		break
+	}
+	return i < len(f.code) && assigns(strings.TrimLeft(f.code[i+1:], " \t\r\n"))
+}
+
+// assigns reports whether s starts with "=", not "==" or "=>".
+func assigns(s string) bool {
+	return strings.HasPrefix(s, "=") && !strings.HasPrefix(s, "==") && !strings.HasPrefix(s, "=>")
 }
 
 // humanMB is n bytes in MB with one decimal.

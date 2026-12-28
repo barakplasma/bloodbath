@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	apitokens "pocketone.dev/ext/api-tokens"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"strings"
 	"testing"
 )
@@ -25,7 +25,7 @@ func TestClaudeConnectorFlow(t *testing.T) {
 	docURL = doc.URL + "/api/_c/oauth/v1/claude-code-client-metadata"
 
 	e := newEnv(t, Config{CIMDHosts: []string{"127.0.0.1"}, HTTPClient: doc.Client()})
-	e.tk.RegisterScope(apitokens.Scope{Name: "mcp:read", Description: "Read-only MCP tools", Paths: []string{"/mcp"}})
+	declare(t, e.app, scopesv1.Scope{Name: "mcp:read", Description: "Read-only MCP tools", Paths: []string{"/mcp"}})
 
 	// metadata
 	res, _ := (&http.Client{Transport: &http.Transport{}}).Get(e.url + MetadataPath)

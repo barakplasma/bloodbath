@@ -28,7 +28,7 @@ Every PocketOne app can be checked on and restarted from afar. Who does the work
 Asking looks the same whoever answers:
 
 ```bash
-pocketone remote restart                                               # the command line
+pocketone restart --remote                                             # the command line
 curl -X POST https://app.example.com/api/_c/remote/v1/restart \
   -H "Authorization: $TOKEN"                                           # HTTP
 ```
@@ -79,10 +79,10 @@ The [catalogue](../ext/contracts/README.md) says which kind each contract is.
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
 - **Written once, reachable everywhere.** A wire contract's interface is the source for everything around it. Each
-  operation is at once an HTTP endpoint, a `pocketone remote` command, an MCP tool, a hook in Go and in `pb_hooks`,
+  operation is at once an HTTP endpoint, a `pocketone` command, an MCP tool, a hook in Go and in `pb_hooks`,
   and a typed client call. Every one of those paths passes the same checks: superusers only unless the operation is
   public, the token's scopes, and the action hooks.
-- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the wire contracts
+- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone whoami` lists the wire contracts
   an app offers; the [catalogue](../ext/contracts/README.md) lists every contract with the extensions that provide it, require it and
   work with it.
 
@@ -93,7 +93,7 @@ Write the interface, mark its operations, run `go generate`, and a wire contract
 | Surface | `remote/v1` |
 |---|---|
 | HTTP API | `GET /api/_c/remote/v1/status`, `POST /api/_c/remote/v1/restart` |
-| Command line | `pocketone remote status`, `pocketone remote restart` |
+| Command line | `pocketone status`, `pocketone restart` |
 | MCP tools | `remote_status`, `remote_restart` |
 | Hooks | `remotev1.OnRestart(app, ...)` in Go, `onRemoteRestart(...)` in `pb_hooks` |
 | Client | `remotev1.NewClient(url, token, nil).Restart(...)` |
@@ -123,7 +123,7 @@ standard: deploy/v1 ← deploy (default)
 - **Your own JS.** An app's `pb_hooks` can provide contracts too, in `onContracts((e) => e.provide(...))`.
 - **The host.** On a multisite host, some contracts are answered by the host for its instances. An instance running a
   stock PocketBase image in Docker has no PocketOne extensions inside it, but the host still answers `remote/v1` for
-  it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
+  it, so `pocketone logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
 ## Versions

@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.0 (2026-12-27)
+
 ### Upgrading
 
 - `$mcp.addEndpoint` with an empty `roles` (in JS also `null` or `undefined`) now throws; it used to mean everyone. Remove `roles` from a tool everyone should see. In Go, `AddEndpoint` returns the error.
@@ -21,6 +23,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
+- The scopes a tool call holds are in `@request.auth.scopes` and `$scopes.can` instead of request headers ([API tokens' upgrade steps](../api-tokens/CHANGELOG.md)).
 - A request with an unsupported `MCP-Protocol-Version` gets error code `-32022` with the supported versions, instead of `-32600`, and one with that header twice is refused.
 
 ## 0.0.3 (2026-12-20)

@@ -7,16 +7,15 @@
 //	DELETE /api/_c/api-tokens/v1/{id}        revoke one (`pocketone logout` revokes its own)
 //	POST   /api/_c/api-tokens/v1/revoke-all  revoke all of yours
 //
-// Extensions that accept API tokens (deploy, mcp, remotes) work with it through this package alone: they register
-// their scopes with the [Issuer], read the token a request came with ([FromRequest]) and limit in-process requests
-// ([WithScopes]). The OAuth server requires it.
+// Extensions that accept API tokens (deploy, mcp, remotes) work with it through this package alone: they read the
+// token a request came with ([FromRequest]) and limit in-process requests ([WithScopes]). What a token can be limited to
+// is the app's scopes (scopes/v1). The OAuth server requires it.
 package apitokensv1
 
 import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/extkit"
@@ -29,10 +28,6 @@ import (
 type Issuer interface {
 	// Verify resolves a token secret to who it acts as and what it may do.
 	Verify(ctx context.Context, secret string) (granttypesv1.Grant, error)
-	// RegisterScope adds a scope a token can be limited to (an extension's own, e.g. deploy's).
-	RegisterScope(s Scope) error
-	// Scopes lists the registered scopes.
-	Scopes() []Scope
 	// Reaches reports whether a token limited to scopes may call method on path.
 	Reaches(scopes []string, method, path string) bool
 }
@@ -42,53 +37,6 @@ var (
 	ErrInvalid = errors.New("invalid API token") // unknown, malformed or revoked
 	ErrExpired = errors.New("expired API token")
 )
-
-// Scope is a named slice of an owner's rights that a token can be limited to. A token whose scopes are set
-// authenticates only on requests its scopes match (Paths + Methods, or Match).
-type Scope struct {
-	// Name, e.g. "deploy" or "notes:write": lower-case letters, digits, ":" and "_", starting with a letter or digit.
-	Name string `json:"name"`
-	// Title is the scope's name for people ("Notes"), shown in the API tokens screen. Empty: the name is shown.
-	Title string `json:"title,omitempty"`
-	// Description is shown on the consent page and in the token screens.
-	Description string `json:"description"`
-	// Paths are URL path prefixes where a token with this scope authenticates as its owner.
-	Paths []string `json:"paths,omitempty"`
-	// Methods, when not empty, limits Paths to these HTTP methods (GET also covers HEAD). Empty: every method.
-	Methods []string `json:"methods,omitempty"`
-	// Match is an optional guard: a token with this scope also authenticates on any request it returns true for.
-	// It runs before the owner is loaded, so it may look only at the request, not at e.Auth.
-	Match func(e *core.RequestEvent) bool `json:"-"`
-	// Collections, when not empty, limits which auth collections may hold a token with this scope.
-	Collections []string `json:"collections,omitempty"`
-	// Values, when set, lets a token hold the scope for some values only ("instances=abc123"), e.g. record ids. The
-	// bare name still means every value. Paths and Match don't see values: whoever serves the scope's requests
-	// checks them ([granttypesv1.Grant.HasScopeFor], [granttypesv1.Grant.ScopeValues]).
-	Values *ScopeValues `json:"values,omitempty"`
-}
-
-// ScopeValues describes what a scope's values are.
-type ScopeValues struct {
-	// Description says what a value is (e.g. "an instance id"); token screens show it.
-	Description string `json:"description"`
-	// Check, if set, vets a value when a token is created for owner (e.g. that owner owns that record); an error
-	// refuses the token.
-	Check func(owner *core.Record, value string) error `json:"-"`
-}
-
-// Infrastructure reports whether the scope only reaches PocketOne's own routes (contract APIs under /api/_c/): a
-// client that needs one asks for it; consent pages and MCP don't offer it otherwise.
-func (s Scope) Infrastructure() bool {
-	if s.Match != nil || len(s.Paths) == 0 {
-		return false
-	}
-	for _, p := range s.Paths {
-		if !strings.HasPrefix(p, "/api/_c/") {
-			return false
-		}
-	}
-	return true
-}
 
 // OfflineAccess is the OAuth scope asking for a refresh token; it limits nothing.
 const OfflineAccess = "offline_access"

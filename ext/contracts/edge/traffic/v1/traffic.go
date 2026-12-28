@@ -31,23 +31,23 @@ import (
 type Traffic interface {
 	// Report replaces an edge's counts with those of its latest window.
 	//
-	//op: POST report
+	//op: POST report nocommand
 	Report(ctx context.Context, a extkit.Auth, in Counts) (Result, error)
 
 	// Sample passes one edge's sampled requests on to whoever is watching.
 	//
-	//op: POST sample
+	//op: POST sample nocommand
 	Sample(ctx context.Context, a extkit.Auth, in Sample) (Result, error)
 
 	// Edges lists the fleet's edges, sorted by name.
 	//
-	//op: GET edges
+	//op: GET edges nocommand
 	Edges(ctx context.Context, a extkit.Auth) (EdgeList, error)
 
 	// Stream follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them
 	// (its entries are Events). The fleet is watched while at least one stream is open.
 	//
-	//op: GET stream
+	//op: GET stream nocommand
 	Stream(ctx context.Context, a extkit.Auth) (extkit.Stream, error)
 }
 

@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strings"
 
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"pocketone.dev/ext/deploy/internal/glob"
 )
 
@@ -98,7 +99,7 @@ func isSkippedName(name string) bool {
 
 // walkPackage lists every file of a package folder (relative, POSIX), following symlinks, skipping nested
 // node_modules and .git*.
-func walkPackage(realDir string) []string {
+func walkPackage(realDir string, linked bool) []string {
 	var out []string
 	seen := map[string]bool{}
 	var walk func(dir, rel string)
@@ -131,6 +132,9 @@ func walkPackage(realDir string) []string {
 				childRel = rel + "/" + name
 			}
 			if st.IsDir() {
+				if linked && fsv1.LooksLikeData(abs) {
+					continue // a linked package can be an app with a data folder of its own
+				}
 				walk(abs, childRel)
 			} else if st.Mode().IsRegular() {
 				out = append(out, childRel)
@@ -146,7 +150,7 @@ var readmeRE = regexp.MustCompile(`(?i)^(readme|license|licence)(\.|$)`)
 // linkedPackageFiles: what a linked (workspace) package would publish: package.json, README/LICENSE and its
 // "files" entries. Without "files", the whole folder.
 func linkedPackageFiles(realDir string, pkg packageJSON) []string {
-	all := walkPackage(realDir)
+	all := walkPackage(realDir, true)
 	if len(pkg.Files) == 0 {
 		return all
 	}
@@ -272,7 +276,7 @@ func Collect(projectDir string) (*Result, error) {
 		if isLinkedSource(p.Source) {
 			rels = linkedPackageFiles(p.Source, readPackageJSON(p.Source))
 		} else {
-			rels = walkPackage(p.Source)
+			rels = walkPackage(p.Source, false)
 		}
 		for _, rel := range rels {
 			res.Files = append(res.Files, File{Path: p.Path + "/" + rel, Source: filepath.Join(p.Source, filepath.FromSlash(rel))})

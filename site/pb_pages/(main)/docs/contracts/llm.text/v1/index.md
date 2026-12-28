@@ -7,7 +7,7 @@ source: "ext/contracts/llm/text/v1/README.md"
 
 # llm.text/v1
 
-A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
+A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -70,7 +70,7 @@ Answers a prompt or a conversation.
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.text/v1/complete` |
-| CLI | `pocketone remote llm text complete --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` |
+| CLI | `pocketone llm text complete --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` |
 | MCP | `llm_text_complete` |
 | Token scope | `llm` |
 
@@ -95,7 +95,7 @@ Answers like Complete, sending the answer as it's written: a chunk with text (or
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.text/v1/stream` |
-| CLI | `pocketone remote llm text stream --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` |
+| CLI | `pocketone llm text stream --model <value> --system <value> --prompt <value> --messages <json> --schema <json> --maxtokens <n> --temperature <json> --stop <a,b> --reasoning <value> --options <json> --enrich <json>` |
 | MCP | `llm_text_stream` |
 | Token scope | `llm` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
@@ -121,7 +121,7 @@ Says about how many tokens a text or a conversation is, for budgeting what to se
 | | |
 |---|---|
 | REST | `POST /api/_c/llm.text/v1/count` |
-| CLI | `pocketone remote llm text count --model <value> --text <value> --system <value> --messages <json>` |
+| CLI | `pocketone llm text count --model <value> --text <value> --system <value> --messages <json>` |
 | MCP | `llm_text_count` |
 | Token scope | `llm` |
 
@@ -134,12 +134,12 @@ Says about how many tokens a text or a conversation is, for budgeting what to se
 
 ### models
 
-Lists the text models of every provider in Settings → AI → Providers.
+Lists the text models of every provider in AI → Providers.
 
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.text/v1/models` |
-| CLI | `pocketone remote llm text models --provider <value>` |
+| CLI | `pocketone llm text models --provider <value>` |
 | MCP | `llm_text_models` |
 | Token scope | `llm` |
 
@@ -385,7 +385,7 @@ type Text interface {
 	//
 	//op: POST count read
 	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
-	// Models lists the text models of every provider in Settings → AI → Providers.
+	// Models lists the text models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

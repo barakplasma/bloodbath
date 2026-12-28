@@ -15,5 +15,6 @@
 - [htmx](/docs/starters/htmx)
 - [Minimal](/docs/starters/minimal)
 - [MVP.css](/docs/starters/mvp)
+- [PocketPress](/docs/starters/pocketpress)
 - [TSX](/docs/starters/tsx)
 

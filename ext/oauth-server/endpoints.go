@@ -1,11 +1,13 @@
 package oauthserver
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"html/template"
 	"net/http"
 	"net/url"
 	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
@@ -19,6 +21,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 )
 
 const (
@@ -100,7 +103,10 @@ func (s *Server) Issuer(e *core.RequestEvent) string {
 func (s *Server) metadata(e *core.RequestEvent) error {
 	iss := s.Issuer(e)
 	scopes := []string{OfflineAccess}
-	for _, sc := range s.tokens().Scopes() {
+	for _, sc := range scopesv1.List(s.app) {
+		if !sc.OnPaths() || strings.HasSuffix(sc.Name, extkit.AllSuffix) {
+			continue // what only API rules check isn't public; the consent page shows the person theirs
+		}
 		scopes = append(scopes, sc.Name)
 	}
 	m := map[string]any{
@@ -141,8 +147,12 @@ type authRequest struct {
 	device  *core.Record // set on the device verification page
 }
 
-// validResource: an absolute http(s) URL on this server's host, without a fragment (RFC 8707).
+// validResource: an absolute http(s) URL on this server's host, without a fragment (RFC 8707), at most maxResourceLen
+// long.
 func (s *Server) validResource(e *core.RequestEvent, r string) bool {
+	if len(r) > maxResourceLen {
+		return false
+	}
 	u, err := url.Parse(r)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Fragment != "" {
 		return false
@@ -159,7 +169,7 @@ func param(e *core.RequestEvent, name string) string {
 }
 
 // parseAuthorize validates the request. A problem with the client or redirect URI is shown as a page (redirect=false);
-// anything else can be sent back to the client.
+// anything else goes to the client (clientError).
 func (s *Server) parseAuthorize(e *core.RequestEvent) (*authRequest, string, bool) {
 	return s.parseAuthorizeWith(e, func(name string) string { return param(e, name) })
 }
@@ -209,7 +219,11 @@ func (ar *authRequest) hidden() map[string]string {
 	}
 }
 
-func (ar *authRequest) errorRedirect(e *core.RequestEvent, code string) error {
+// clientError answers the client with an error ("code" or "code: description"). A client a superuser set up, the CLI or
+// one with a trusted metadata document gets the standard redirect (RFC 6749 4.1.2.1). One that registered itself chose
+// its own address, so the person gets a page that names it, with a link that carries the error (RFC 9700 4.11.2: only
+// redirect on its own to an address the server trusts).
+func (s *Server) clientError(e *core.RequestEvent, ar *authRequest, code string) error {
 	desc := ""
 	if c, d, ok := strings.Cut(code, ": "); ok {
 		code, desc = c, d
@@ -224,7 +238,30 @@ func (ar *authRequest) errorRedirect(e *core.RequestEvent, code string) error {
 		q.Set("state", ar.state)
 	}
 	u.RawQuery = q.Encode()
-	return e.Redirect(http.StatusFound, u.String())
+	if !ar.client.Dynamic {
+		return e.Redirect(http.StatusFound, u.String())
+	}
+	d := PageData{Page: PageError, ClientName: ar.client.Name, ClientHost: clientHost(u), ReturnURL: template.URL(u.String()),
+		Error: "The app you came from sent a request this server can't accept (" + cmp.Or(desc, code) + ")."}
+	status := http.StatusBadRequest
+	if code == "access_denied" {
+		d.Page, d.Error, status = PageDone, "You denied access. You can close this page.", http.StatusOK
+	}
+	return s.render(e, status, d)
+}
+
+// clientHost names a redirect address on the pages: its host, "an app on this computer" for a loopback address, or the
+// scheme and host of an app's own scheme, whose host alone could pass for a website.
+func clientHost(u *url.URL) string {
+	switch {
+	case isLoopback(u.Hostname()):
+		return "an app on this computer"
+	case u.Scheme == "https":
+		return u.Host
+	case u.Host == "":
+		return u.Scheme + ":"
+	}
+	return u.Scheme + "://" + u.Host
 }
 
 func (s *Server) authorize(e *core.RequestEvent) error {
@@ -236,7 +273,7 @@ func (s *Server) authorize(e *core.RequestEvent) error {
 		return s.render(e, http.StatusBadRequest, PageData{Page: PageError, Error: problem})
 	}
 	if problem != "" {
-		return ar.errorRedirect(e, problem)
+		return s.clientError(e, ar, problem)
 	}
 	return s.flow(e, ar, authorizePath)
 }
@@ -246,7 +283,7 @@ func (s *Server) flow(e *core.RequestEvent, ar *authRequest, action string) erro
 	base := s.basePage(e, ar, action)
 	if _, err := s.resolveScopes(ar.scope, nil); err != nil {
 		if ar.device == nil {
-			return ar.errorRedirect(e, "invalid_scope: "+err.Error())
+			return s.clientError(e, ar, "invalid_scope: "+err.Error())
 		}
 		base.Page, base.Error = PageDone, err.Error()
 		return s.render(e, http.StatusBadRequest, base)
@@ -305,10 +342,7 @@ func (s *Server) basePage(e *core.RequestEvent, ar *authRequest, action string) 
 	d := PageData{Action: action, Hidden: ar.hidden(), CSRF: s.csrf(e), ClientName: ar.client.Name, Account: ar.account}
 	if ar.device == nil {
 		if u, err := url.Parse(ar.redirectURI); err == nil {
-			d.ClientHost = u.Host
-			if isLoopback(u.Hostname()) {
-				d.ClientHost = "an app on this computer"
-			}
+			d.ClientHost = clientHost(u)
 		}
 	}
 	return d
@@ -369,13 +403,13 @@ func (s *Server) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, 
 		d.Notice = s.wrongAccountNotice(ar, user)
 		return s.signInPage(e, d, nil, "", "")
 	}
-	scopes, err := s.resolveScopes(ar.scope, user.Collection())
+	scopes, err := s.resolveScopes(ar.scope, user)
 	if err != nil {
 		if ar.device != nil {
 			d.Page, d.Error = PageDone, err.Error()
 			return s.render(e, http.StatusForbidden, d)
 		}
-		return ar.errorRedirect(e, "invalid_scope: "+err.Error())
+		return s.clientError(e, ar, "invalid_scope: "+err.Error())
 	}
 	if !s.issuer().CanOwn(user.Collection()) {
 		d.Page, d.Error = PageError, s.noTokensMessage(user.Collection())
@@ -383,6 +417,13 @@ func (s *Server) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, 
 	}
 	d.Page, d.Email, d.Scopes, d.FullAccess = PageConsent, accountName(user), scopes, len(scopes) == 0
 	d.ScopeChoices = s.scopeChoices(e.Request.Context(), scopes, user)
+	if s.lacks(ar.scope, user, scopes) {
+		if len(d.ScopeChoices) == 0 {
+			d.Notice = "You're signed in as " + accountName(user) + ", which can't do what " + ar.client.Name + " asks for. Sign in as someone who can."
+			return s.signInPage(e, d, nil, "", "")
+		}
+		d.FullAccess = false
+	}
 	if d.Error != "" && e.Request.PostFormValue("access") == "limited" {
 		// keep what the user ticked when the form comes back with an error
 		d.FullAccess = false
@@ -398,15 +439,24 @@ func (s *Server) decide(e *core.RequestEvent, ar *authRequest, d PageData, user 
 	if allow && !ar.accepts(user) {
 		return s.consentPage(e, ar, d, user) // back to the sign-in form for the account the client needs
 	}
-	requested, err := s.resolveScopes(ar.scope, user.Collection())
+	requested, err := s.resolveScopes(ar.scope, user)
 	if err != nil {
 		return s.consentPage(e, ar, d, user)
 	}
 	scopes := requested
 	if allow {
-		if scopes, err = chosenScopes(e, requested, s.scopeChoices(e.Request.Context(), requested, user)); err != nil {
+		choices := s.scopeChoices(e.Request.Context(), requested, user)
+		if (e.Request.PostFormValue("access") == "" || len(choices) == 0) && s.lacks(ar.scope, user, requested) {
+			err = errors.New("Choose what the app may do.")
+		} else {
+			scopes, err = chosenScopes(e, requested, choices)
+		}
+		if err != nil {
 			d.Error = err.Error()
 			return s.consentPage(e, ar, d, user)
+		}
+		if err := s.markUsed(ar.client); err != nil {
+			return err
 		}
 	}
 	if ar.device != nil {
@@ -437,7 +487,7 @@ func (s *Server) decide(e *core.RequestEvent, ar *authRequest, d PageData, user 
 		return s.render(e, http.StatusOK, d)
 	}
 	if !allow {
-		return ar.errorRedirect(e, "access_denied")
+		return s.clientError(e, ar, "access_denied")
 	}
 	code := security.RandomString(40)
 	col, err := s.app.FindCachedCollectionByNameOrId(CodesCollectionId)
@@ -489,7 +539,11 @@ func (s *Server) deviceAuthorization(e *core.RequestEvent) error {
 		return oauthError(e, http.StatusUnauthorized, "invalid_client", err.Error())
 	}
 	scope := e.Request.PostFormValue("scope")
-	if _, err := s.resolveScopes(scope, nil); err != nil {
+	if len(scope) > maxScopeLen {
+		return oauthError(e, http.StatusBadRequest, "invalid_scope", "scope is too long")
+	}
+	scopes, err := s.resolveScopes(scope, nil)
+	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_scope", err.Error())
 	}
 	resource := e.Request.PostFormValue("resource")
@@ -515,13 +569,15 @@ func (s *Server) deviceAuthorization(e *core.RequestEvent) error {
 	rec.Set("hash", oauthHashSecret(deviceCode))
 	rec.Set("user_code", userCode)
 	rec.Set("client_id", c.Id)
-	rec.Set("scopes", strings.Fields(scope))
+	rec.Set("scopes", scopeNames(scopes))
 	rec.Set("resource", resource)
 	rec.Set("account", account)
 	rec.Set("status", StatusPending)
 	rec.Set("expires", s.cfg.Now().Add(deviceTTL).UTC())
-	if err := s.app.Save(rec); err != nil {
+	if status, desc, err := s.saveDevice(clientIP(e), rec); err != nil {
 		return err
+	} else if status != 0 {
+		return tooManyRequests(e, status, desc)
 	}
 	verify := s.Issuer(e) + deviceVerifyPath
 	e.Response.Header().Set("Cache-Control", "no-store")
@@ -868,9 +924,27 @@ func (s *Server) register(e *core.RequestEvent) error {
 	if !public && body.AuthMethod != "client_secret_post" && body.AuthMethod != "client_secret_basic" {
 		return oauthError(e, http.StatusBadRequest, "invalid_client_metadata", "unsupported token_endpoint_auth_method")
 	}
+	total := 0
+	for _, u := range body.RedirectURIs {
+		total += len(u)
+	}
+	if total > maxRedirectURIsLen {
+		return oauthError(e, http.StatusBadRequest, "invalid_redirect_uri", "the redirect URIs are too long")
+	}
+	// one at a time, so parallel requests can't pass a limit together
+	s.registerMu.Lock()
+	defer s.registerMu.Unlock()
+	ip := clientIP(e)
+	if s.registrations.blocked(ip) {
+		return tooManyRequests(e, http.StatusTooManyRequests, "too many clients registered; wait a few minutes and try again")
+	}
 	c, secret, err := s.AddClient(body.ClientName, body.RedirectURIs, public, true)
 	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_redirect_uri", err.Error())
+	}
+	s.registrations.add(ip)
+	if err := s.dropUnusedClients(s.maxUnused); err != nil {
+		return err
 	}
 	method := "none"
 	if !public {

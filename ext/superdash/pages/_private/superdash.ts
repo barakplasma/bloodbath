@@ -4,7 +4,7 @@ import { icon as drawIcon } from './ui'
 
 type Tab = { label: string; href: string; current?: 'page' | 'true' }
 type Group = { label: string; tabs: Tab[] }
-type Item = { label: string; icon: any; tabs: Tab[]; groups?: Group[]; settings?: string; current?: 'page' | 'true' }
+type Item = { label: string; icon: any; drawn: string; tabs: Tab[]; groups?: Group[]; settings?: string; current?: 'page' | 'true' }
 type Named = superdash.Options & { name: string }
 
 // The sidebar's sections, which aren't links, and the usual items in each. What's done often is an item of its own; what's
@@ -13,7 +13,7 @@ const settings = 'Settings'
 const sections = [
   { label: 'Data', items: ['Collections', 'Database'] },
   { label: 'Features', items: ['Mail', 'AI', 'Billing'] }, // and the items folders name themselves
-  { label: 'System', items: ['Logs', 'Backups', 'Scheduled jobs'] },
+  { label: 'System', items: ['Logs', 'Files', 'Backups', 'Scheduled jobs'] },
   { label: '', items: [settings] }, // at the bottom, without a name
 ]
 
@@ -38,10 +38,57 @@ export function optionsOf(ctx: pages.Context, name: string): Named {
   return { name, ...(file ? require('../' + file) : {}) }
 }
 
+const namesOf = ({ scopes = {} }: superdash.Options): string[] => (Array.isArray(scopes) ? scopes : Object.keys(scopes))
+
 /** Whether the signed-in account may open the folder's pages. */
 export function allowed(options: Named, ctx: pages.Context): boolean {
-  return options.allow ? options.allow(ctx) === true : isSuperuser(ctx)
+  if (options.allow) return options.allow(ctx) === true
+  return isSuperuser(ctx) || ctx.req.event.get('superdash').can(namesOf(options))
 }
+
+const names = (ctx: pages.Context): string[] => [...ctx.req.event.get('superdash').folders].map((f: string) => f.split('/')[0])
+
+/** The folders the signed-in account may open, with their options. One whose +superdash.ts fails is left out, so the rest works. */
+export function folders(ctx: pages.Context): Named[] {
+  return names(ctx).flatMap((name) => {
+    try {
+      const options = optionsOf(ctx, name)
+      return allowed(options, ctx) ? [options] : []
+    } catch (e) {
+      ctx.log.error(`superdash: ${name}/+superdash.ts failed:`, String(e))
+      return []
+    }
+  })
+}
+
+/** What each folder's options say about scopes, and the heading for those it declares: the folder's item in the sidebar. */
+function scopes(ctx: pages.Context): { folder: string; group: string; scopes: NonNullable<superdash.Options['scopes']> }[] {
+  return names(ctx).flatMap((folder) => {
+    try {
+      const { menu, scopes } = optionsOf(ctx, folder)
+      if (!scopes) return []
+      const group = (typeof menu === 'function' ? menu(ctx) : menu)?.[0]?.heading ?? folder[0].toUpperCase() + folder.slice(1)
+      return [{ folder, group, scopes }]
+    } catch (e) {
+      ctx.log.error(`superdash: the scopes of ${folder}/+superdash.ts failed:`, String(e))
+      return []
+    }
+  })
+}
+
+/** The scopes that folders only name, and that nothing declares. */
+export function undeclared(ctx: pages.Context) {
+  const known = $scopes.list().map((s) => s.name)
+  return scopes(ctx).flatMap(({ folder, scopes }) => (Array.isArray(scopes) ? scopes : []).filter((name) => !known.includes(name)).map((name) => ({ folder, name })))
+}
+
+/** Declares the scopes that the folders describe, as $scopes.declare does. Says what's wrong, '' for nothing. */
+export const declare = (ctx: pages.Context): string =>
+  ctx.req.event.get('superdash').declare(JSON.stringify(scopes(ctx).flatMap(({ folder, group, scopes }) =>
+    Array.isArray(scopes) ? [] : Object.entries(scopes).map(([name, about]) => {
+      const { values, ...more } = typeof about === 'string' ? { label: about, values: undefined } : about
+      return { ...more, name, group, values: values && { description: values }, from: `pb_pages/_superdash/${folder}/+superdash.ts` }
+    }))))
 
 /** The address of a folder's page. */
 export function href(folder: string, path = ''): string {
@@ -50,7 +97,8 @@ export function href(folder: string, path = ''): string {
 
 type Part = { order: number; tabs: Tab[]; icon?: string; group?: string; folder: string }
 
-function menu(ctx: pages.Context) {
+/** The sidebar for the signed-in account. PocketBase's dashboard has its links and tabs from here too (../classic.ts). */
+export function menu(ctx: pages.Context) {
   const here = ctx.req.url.pathname.replace(/\/$/, '') // decoded
   const found: Record<string, Part[]> = {}
   let current: { heading: string; tab?: Tab; exact: boolean } | undefined // the place with the longest address this page is under
@@ -60,14 +108,12 @@ function menu(ctx: pages.Context) {
     longest = at.length
     current = { heading, tab, exact: here === at }
   }
-  for (const name of [...ctx.req.event.get('superdash').folders].map((f: string) => f.split('/')[0])) {
-    let options: Named, items: superdash.MenuItem[]
+  for (const options of folders(ctx)) {
+    const { name } = options
+    let items: superdash.MenuItem[]
     try {
-      options = optionsOf(ctx, name)
-      if (!allowed(options, ctx)) continue
       items = (typeof options.menu === 'function' ? options.menu(ctx) : options.menu) ?? []
     } catch (e) {
-      // a broken folder is left out, so the rest of the dashboard works
       ctx.log.error(`superdash: ${name}/+superdash.ts failed:`, String(e))
       continue
     }
@@ -94,17 +140,17 @@ function menu(ctx: pages.Context) {
     const tabs = (list ?? parts).flatMap((p) => p.tabs)
     // the icon of the first folder that names one
     const named = parts.find((p) => p.icon)
-    let icon
+    let drawn = named?.icon ?? icons[label] ?? anyIcon, icon
     try {
-      icon = drawIcon(named?.icon ?? icons[label] ?? anyIcon)
+      icon = drawIcon(drawn)
     } catch (e) {
       // a wrong name is said in the log, and the item keeps its place
       ctx.log.error(`superdash: ${named!.folder}/+superdash.ts, the icon of "${label}":`, String(e))
-      icon = drawIcon(anyIcon)
+      icon = drawIcon((drawn = anyIcon))
     }
     // the group in Settings that sets this item up
     const setup = label === settings ? undefined : found[settings]?.filter((p) => p.group === label).sort((a, b) => a.order - b.order).flatMap((p) => p.tabs)[0]
-    return { label, icon, tabs, groups: list, settings: setup?.href, current: current?.heading !== label ? undefined : current.tab === tabs[0] ? current.tab.current : 'true' }
+    return { label, icon, drawn, tabs, groups: list, settings: setup?.href, current: current?.heading !== label ? undefined : current.tab === tabs[0] ? current.tab.current : 'true' }
   }
   const usual = sections.flatMap((s) => s.items)
   const own = Object.keys(found).filter((h) => !usual.includes(h))
@@ -118,10 +164,10 @@ function menu(ctx: pages.Context) {
 
 /** What the folders put on the home page, lower order first. */
 export function home(ctx: pages.Context): superdash.HomeCard[] {
-  const cards = [...ctx.req.event.get('superdash').folders].map((f: string) => f.split('/')[0]).flatMap((name) => {
+  const cards = folders(ctx).flatMap((options) => {
+    const { name } = options
     try {
-      const options = optionsOf(ctx, name)
-      if (!options.home || !allowed(options, ctx)) return []
+      if (!options.home) return []
       const made = options.home(ctx)
       return (Array.isArray(made) ? made : made ? [made] : []).map((c) => ({ ...c, href: c.path === undefined ? undefined : href(name, c.path.replace(/\?.*/, '')) + (/\?.*/.exec(c.path)?.[0] ?? '') }))
     } catch (e) {
@@ -148,7 +194,7 @@ export function onColor(color: string): string {
 
 /** What the layout draws: the app, the account, the sidebar, and where this page is in it. */
 export function dashboard(ctx: pages.Context) {
-  const { nonce, stock, scheme, version } = ctx.req.event.get('superdash')
+  const { nonce, stock, scheme, version, account } = ctx.req.event.get('superdash')
   const meta = ctx.app.settings().meta
   const sidebar = menu(ctx)
   const item = sidebar.flatMap((s) => s.items).find((i) => i.current)
@@ -161,8 +207,7 @@ export function dashboard(ctx: pages.Context) {
     appName: meta.appName,
     accent: meta.accentColor || '#1055c9',
     onAccent: onColor(meta.accentColor || '#1055c9'),
-    account: ctx.auth!.getString('email') || ctx.auth!.getString('username') || ctx.auth!.id,
-    accountType: isSuperuser(ctx) ? 'superuser' : ctx.auth!.collection().name,
+    account,
     superuser: isSuperuser(ctx),
     sidebar,
     item,

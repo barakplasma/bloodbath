@@ -1,9 +1,9 @@
 ---
 title: "Superdash: the admin dashboard for everyone"
 description: Superdash is a reimagined dashboard for PocketOne that your app's own users can sign in to. Why I built it, how it works inside, and how to add a page to it.
-date: 2026-12-27
+date: 2026-12-27T01:48:14-08:00
 author: Ben Allfree
-tags: Superdash, Pages
+tags: Superdash, Roles, Pages
 image: /blog/img/superdash-social.png
 ---
 
@@ -25,7 +25,7 @@ This is what a packer sees when they sign in to the shop:
 
 They get the pages you opened to them and nothing else. The address of any other page is a 404 for them.
 
-You decide which accounts can sign in. Every auth collection has a **Superdash** switch on its Sign-in tab, and it works as soon as you save it. It uses the ways of signing in that the collection already has, so passwords, one-time passwords, OAuth2 and MFA all work.
+You decide which accounts can sign in. Every auth collection has a [**Superdash** switch](/docs/superdash/your-users) on its Sign-in tab, and it works as soon as you save it. It uses the ways of signing in that the collection already has, so passwords, one-time passwords, OAuth2 and MFA all work.
 
 ## What you see
 
@@ -93,6 +93,50 @@ export default {
 ```
 
 The third is the template with the table, and Superdash has the parts for it. The same `ui.table`, `ui.button` and `ui.badge` that I use are there for your pages, so they match the rest. [Add your own pages](/docs/superdash/your-pages) has the whole example, including the API rule that goes with it.
+
+## Roles
+
+That page is open to everyone on the staff. When people have different jobs, you can use [roles](/docs/superdash/roles), which are new in PocketOne too.
+
+Instead of `allow`, your page lists what people can do there, with a name for your code and a few words for whoever hands out the roles:
+
+```ts
+// pb_pages/_superdash/packing/+superdash.ts
+export default {
+  menu: [
+    {
+      heading: 'Packing',
+      icon: 'package',
+      tabs: [{ label: 'Orders to pack' }],
+    },
+  ],
+  scopes: {
+    'orders:pack': 'Pack orders and mark them sent',
+    'orders:cancel': 'Cancel orders',
+    'orders:refund': 'Refund orders',
+  },
+} satisfies superdash.Options
+```
+
+That's all it takes for them to show up in Superdash. There you make a role, tick what it can do, and give it to people:
+
+![Editing the Packer role in Superdash, with Pack orders ticked, and Cancel orders and Refund orders not](/blog/img/superdash-role.webp)
+
+Anyone with one of those scopes can open the page. For the rest, your code checks the scope and never the role:
+
+```ts
+if (!$scopes.can(ctx.auth, 'orders:refund')) throw ctx.httpError(403)
+```
+
+An API rule can check it too:
+
+```
+@request.auth.scopes ?= "orders:pack"
+```
+
+If you want packers to cancel orders as well, you tick a box and save. They can do it from their next click, and your code stays the same.
+
+API tokens and OAuth use the same scopes. A packer can connect an AI agent and let it pack orders without letting it cancel them.
 
 ## Trying it
 

@@ -25,12 +25,13 @@ var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit
 	return &guardWatcher{inner, g}
 },
 	extkit.Op[Watcher]{
-		Name:   "stream",
-		Desc:   "Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes.",
-		Method: "GET",
-		Path:   "stream",
-		In:     reflect.TypeOf(StreamInput{}),
-		Out:    extkit.OutStream,
+		Name:      "stream",
+		Desc:      "Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes.",
+		Method:    "GET",
+		Path:      "stream",
+		NoCommand: true,
+		In:        reflect.TypeOf(StreamInput{}),
+		Out:       extkit.OutStream,
 		Invoke: func(ctx context.Context, impl Watcher, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in StreamInput
 			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
@@ -40,12 +41,13 @@ var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit
 		},
 	},
 	extkit.Op[Watcher]{
-		Name:   "watch",
-		Desc:   "Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply).",
-		Method: "POST",
-		Path:   "watch",
-		In:     reflect.TypeOf(WatchInput{}),
-		Out:    extkit.OutJSON,
+		Name:      "watch",
+		Desc:      "Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply).",
+		Method:    "POST",
+		Path:      "watch",
+		NoCommand: true,
+		In:        reflect.TypeOf(WatchInput{}),
+		Out:       extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Watcher, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in WatchInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -55,12 +57,13 @@ var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit
 		},
 	},
 	extkit.Op[Watcher]{
-		Name:   "unwatch",
-		Desc:   "Stops changes for a hostname on a stream.",
-		Method: "POST",
-		Path:   "unwatch",
-		In:     reflect.TypeOf(UnwatchInput{}),
-		Out:    extkit.OutJSON,
+		Name:      "unwatch",
+		Desc:      "Stops changes for a hostname on a stream.",
+		Method:    "POST",
+		Path:      "unwatch",
+		NoCommand: true,
+		In:        reflect.TypeOf(UnwatchInput{}),
+		Out:       extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Watcher, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in UnwatchInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

@@ -33,12 +33,12 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](https://pocketone.dev/docs/writing-an-extension#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help), so a dashboard can draw its form. [Superdash](https://pocketone.dev/docs/extensions/superdash) doesn't yet. A field
+`readonly`, help), so the dashboards can draw its form. A field
 with `ShowIf`, the key of a `bool` field, is only for while that one is on; `TestIf` on the `Info` does the same for
 Test. For a saved `secret`, `null` removes it: read the field with `settingsv1.Secret`, and say in `OnRemove` what stops
 working without it. A section without a `Save` method is read-only: the host sets the values.
 
-A page of the extension's own is a [dashboard page](https://pocketone.dev/docs/contracts/superdash.pages/v1).
+More than a form is a [screen of the extension's own](https://pocketone.dev/docs/writing-an-extension#dashboard-pages).
 
 `ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`, for a page to link to.
 
@@ -61,7 +61,7 @@ Names the extensions whose settings this app's admins can change.
 | | |
 |---|---|
 | REST | `GET /api/_c/settings/v1` |
-| CLI | `pocketone remote settings list` |
+| CLI | `pocketone settings list` |
 | MCP | `settings_list` |
 | Token scope | `settings` |
 
@@ -72,7 +72,7 @@ Returns one extension's settings. Secrets come back empty, with a flag saying th
 | | |
 |---|---|
 | REST | `GET /api/_c/settings/v1/get` |
-| CLI | `pocketone remote settings get --extension <value>` |
+| CLI | `pocketone settings get --extension <value>` |
 | MCP | `settings_get` |
 | Token scope | `settings` |
 
@@ -87,7 +87,7 @@ Replaces one extension's settings and applies them. A secret left empty keeps it
 | | |
 |---|---|
 | REST | `POST /api/_c/settings/v1/save` |
-| CLI | `pocketone remote settings save --extension <value> --values <json>` |
+| CLI | `pocketone settings save --extension <value> --values <json>` |
 | MCP | `settings_save` |
 | Token scope | `settings` |
 
@@ -103,7 +103,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | | |
 |---|---|
 | REST | `POST /api/_c/settings/v1/test` |
-| CLI | `pocketone remote settings test --extension <value> --values <json>` |
+| CLI | `pocketone settings test --extension <value> --values <json>` |
 | MCP | `settings_test` |
 | Token scope | `settings` |
 
@@ -119,7 +119,6 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
@@ -130,6 +129,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
@@ -396,8 +396,9 @@ type Info struct {
 	// ViewPath is a path on the app that shows what the settings produce, such as "/robots.txt". The page links to it.
 	ViewPath string `json:"viewPath,omitempty"`
 
-	// Fields describe the section's values as a form, so a page can be drawn from them.
-	// Each field's Key is a top-level key of Values.
+	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
+	// Each field's Key is a top-level key of Values. A section without fields has
+	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -434,7 +435,7 @@ type Notice struct {
 }
 ```
 
-Notice is one line on a settings page of PocketBase or another extension. A dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
 
 <a id="go-noticer"></a>
 

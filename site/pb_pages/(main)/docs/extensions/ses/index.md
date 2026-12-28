@@ -7,7 +7,7 @@ source: "ext/ses/README.md"
 
 # Amazon SES
 
-Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Amazon SES bounces and complaints](/docs/ses). This page is the technical
 > reference.
@@ -28,12 +28,12 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings > Mail > Amazon SES** is a checklist that ends with a test bounce. The SMTP server itself is set on
-**Settings > Mail > Sender and server**; while it's SES's, a line there says whether bounce reporting works and links to
+**Settings → Extensions → Amazon SES** is a checklist that ends with a test bounce. The SMTP server itself is set on
+**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to
 this page. The steps:
 
 1. **Verify your domain in SES and request production access**, in the AWS console.
-2. **Send this app's mail through SES**: set SES's SMTP server on Sender and server.
+2. **Send this app's mail through SES**: set SES's SMTP server on Mail settings.
 3. **Send bounces and complaints to an SNS topic**: create the topic, and in SES set it as the identity's bounce and
    complaint notification topic. Turn on **Include original headers** for those notifications, so events carry the headers
    the app put on each message (Bulk Mail reads its campaign from them).
@@ -86,7 +86,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [status](/docs/contracts/mail.feedback/v1#status) | `pocketone remote mail feedback status` | `GET /api/_c/mail.feedback/v1/status` | `mail_feedback_status` |
+| [status](/docs/contracts/mail.feedback/v1#status) | `pocketone mail feedback status` | `GET /api/_c/mail.feedback/v1/status` | `mail_feedback_status` |
 
 ## Integrations
 
@@ -95,7 +95,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Bulk Mail](/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the settings are stored there. |
-| [Superdash](/docs/extensions/superdash) | Settings > Mail > Amazon SES has the setup checklist, with the SNS endpoint to copy, and the setting. |
+| [Superdash](/docs/extensions/superdash) | The same setup is at Settings > Mail > Amazon SES there. |
 
 ## Example
 
@@ -105,7 +105,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Mail → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //

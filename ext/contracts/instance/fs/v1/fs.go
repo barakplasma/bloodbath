@@ -34,11 +34,18 @@ type Files interface {
 // ErrNoInstance: the provider has no instance with that id.
 var ErrNoInstance = errors.New("instance.fs/v1: no such instance")
 
+// ErrBusy: something else holds the instance stopped (a restart, a restore), and Restart gave up waiting for it.
+var ErrBusy = errors.New("instance.fs/v1: the instance is being updated")
+
 // FS is one instance's code files.
 type FS interface {
 	// Dir is the instance folder on local disk (it holds pb_hooks, pb_public, ... and pb_data, which this contract
 	// never reaches). An error when there's no folder yet (a single app before it bootstraps).
 	Dir(ctx context.Context) (string, error)
+
+	// DataDir is the instance's data folder (pb_data in Dir, unless the app was started with another --dir), for
+	// [DataFolder]: this contract never reaches into it.
+	DataDir(ctx context.Context) (string, error)
 
 	// CacheDir is a folder for files an extension can rebuild about the instance (name: the extension's, e.g.
 	// "deploy"), made if missing, following PocketOne's pb_cache convention: pb_cache/<name> in Dir on a single app; a
@@ -57,7 +64,8 @@ type FS interface {
 
 	// Restart applies a change that mustn't happen under a running app: it stops the instance if it runs, calls apply
 	// (if not nil) while it's stopped, and has it run again, whether apply failed or not. An instance that isn't running
-	// gets apply only and stays as it was. An instance that can't stop itself (a single app) calls apply as it is and
-	// then restarts. err is apply's; startErr says the instance didn't come back.
+	// gets apply only and stays as it was; on a host, no request starts it until apply is done. An instance that can't
+	// stop itself (a single app) calls apply as it is and then restarts. err is apply's; startErr says the instance
+	// didn't come back.
 	Restart(ctx context.Context, apply func(context.Context) error) (startErr, err error)
 }

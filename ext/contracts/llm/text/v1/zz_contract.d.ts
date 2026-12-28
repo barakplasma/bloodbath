@@ -76,6 +76,7 @@ declare namespace contracts.llm.text.v1 {
   interface Searchtypesv1Viewer {
     collection: string;
     id: string;
+    scopes: Array<string>;
   }
 }
 
@@ -108,7 +109,7 @@ declare function onLlmTextStream(handler: (e: contracts.CallEvent<contracts.llm.
  */
 declare function onLlmTextCount(handler: (e: contracts.CallEvent<contracts.llm.text.v1.CountInput>) => void): void;
 /**
- * Models lists the text models of every provider in Settings → AI → Providers.
+ * Models lists the text models of every provider in AI → Providers.
  *
  * Runs on every models call to llm.text/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

@@ -8,8 +8,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model. It replaces **Settings → Extensions → Search** in PocketBase's dashboard, which is gone.
-- **Try it** searches your buckets or chats with a model that answers from them. **Random passages** shows what `$llm.search.sample` returns.
 - An experimental build with `-tags blood` ranks vectors 3 to 8 times as fast, in [Blood](https://github.com/anomalyco/blood). See **Faster ranking with Blood** in the [README](README.md).
 
 ### Changed
@@ -26,6 +24,20 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - A model you set while the first one was being picked automatically is kept.
 - If changing the model fails half way, trying again finishes it.
 - A Markdown document with very many headings of the same name is added in seconds. Before, it kept the server busy for minutes.
+
+## 0.2.1 (2026-12-27)
+
+### Added
+
+- **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model.
+- **Try it** searches your buckets or chats with a model that answers from them. **Random passages** shows what `$llm.search.sample` returns.
+
+### Changed
+
+- In PocketBase's dashboard, **Search** and **Try it** are under **AI** in the header. **Settings → Extensions → Search** links there.
+
+### Fixed
+
 - Changing the embedding model in the dashboard works when there's content to embed again, and a source whose chunks failed to embed says how many failed.
 
 ## 0.2.0 (2026-12-24)

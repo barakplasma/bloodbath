@@ -1,7 +1,7 @@
 ---
 title: "Building Bedtime Story: six model calls and a little CSS"
 description: How sleep.pocketone.dev turns a topic into a narrated, illustrated story with music. A walkthrough of the pipeline, the player, the guards that keep a public copy cheap, and the tuning screen in the dashboard.
-date: 2026-11-22
+date: 2026-11-22T10:06:18-08:00
 author: Ben Allfree
 tags: examples, AI, Pages, llm
 image: /blog/img/bedtime-social.png

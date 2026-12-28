@@ -8,7 +8,7 @@
 //
 // A wire contract at /api/_c/billing/v1. Checkout and pay are public; the webhook is public and checked by its
 // processor's signature. The rest need a billing scope: an owner's own items with "billing", anyone's with
-// "billing@all"; refunds "billing:refunds", the admin operations "billing:admin". The app's policy (access/v1) says
+// "billing@all"; refunds "billing:refunds", the admin operations "billing:admin". The app's policy (scopes/v1) says
 // who holds them.
 package billingv1
 
@@ -68,7 +68,7 @@ type Billing interface {
 
 	// Cancel cancels a subscription now or at the end of its paid period.
 	//
-	//op: POST cancel owned=item
+	//op: POST cancel owned=item destructive
 	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
 
 	// Resume undoes a cancel scheduled for the end of the period.
@@ -93,7 +93,7 @@ type Billing interface {
 
 	// Refund asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.
 	//
-	//op: POST refund perm=refunds
+	//op: POST refund perm=refunds destructive
 	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
 
 	// Grant gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).
@@ -103,7 +103,7 @@ type Billing interface {
 
 	// Revoke ends a manual item.
 	//
-	//op: POST revoke perm=admin
+	//op: POST revoke perm=admin destructive
 	Revoke(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Sync re-reads one item from its processor and writes what it finds.

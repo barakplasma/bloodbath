@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -38,24 +39,46 @@ func (e *ServerChangesError) Error() string {
 	return b.String()
 }
 
+// RemoteDataError stops a deploy to a server that lists a data folder as code: it runs a version that would delete the
+// folder, since the project doesn't have it.
+type RemoteDataError struct {
+	Remote  string
+	Folders []string
+}
+
+func (e *RemoteDataError) Error() string {
+	return fmt.Sprintf("%s runs an older version that would delete its data folder (%s) in this deploy. Nothing was deployed. Upgrade the server first.",
+		e.Remote, strings.Join(e.Folders, ", "))
+}
+
 // serverChanges compares the remote's code set with the base and with what this deploy sends (manifest): a file the
 // remote changed since the base, and that the deploy would leave different from the remote's copy, is one the deploy
-// would overwrite. ok is false when there's no base for this remote, or the remote can't list its files.
+// would overwrite. It fails with a [RemoteDataError] when the deploy would delete the remote's data. ok is false when there's no base for this remote, or the remote can't list its files.
 func serverChanges(ctx context.Context, c *Client, opts CollectOptions, manifest map[string]string) (changes []ServerChange, ok bool, err error) {
 	s, err := NewSyncer(c, SyncOptions{CollectOptions: opts})
 	if err != nil {
 		return nil, false, err
 	}
-	if s.firstRun {
-		return nil, false, nil
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.fetchRemote(ctx); err != nil {
-		if errors.Is(err, ErrNoSyncAPI) {
-			return nil, false, nil
+		if !errors.Is(err, ErrNoSyncAPI) {
+			return nil, false, checkFailed(c, err)
 		}
-		return nil, false, err
+		folders, err := listedDataFolders(ctx, c)
+		if err != nil {
+			return nil, false, checkFailed(c, err)
+		}
+		if len(folders) > 0 {
+			return nil, false, &RemoteDataError{Remote: c.Remote.URL, Folders: folders}
+		}
+		return nil, false, nil
+	}
+	if len(s.remoteData) > 0 {
+		return nil, false, &RemoteDataError{Remote: c.Remote.URL, Folders: s.remoteData}
+	}
+	if s.firstRun {
+		return nil, false, nil
 	}
 	base := s.state.Files
 	seen := map[string]bool{}
@@ -87,6 +110,43 @@ func serverChanges(ctx context.Context, c *Client, opts CollectOptions, manifest
 	}
 	sort.Slice(changes, func(i, j int) bool { return changes[i].Path < changes[j].Path })
 	return changes, true, nil
+}
+
+func checkFailed(c *Client, err error) error {
+	return fmt.Errorf("nothing was deployed: couldn't check the files on %s first: %w", c.Remote.URL, err)
+}
+
+// listedDataFolders finds the data folders at the top of a remote that has no /tree, by listing each pb_* folder. A
+// remote without a file API lists none.
+func listedDataFolders(ctx context.Context, c *Client) ([]string, error) {
+	top, _, err := c.ListFiles(ctx, "", false)
+	if isNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, d := range top {
+		if !d.IsDirectory || !fsv1.IsCodeRoot(d.Path) || !strings.HasPrefix(d.Path, "pb_") {
+			continue
+		}
+		entries, _, err := c.ListFiles(ctx, d.Path, false)
+		if isNotFound(err) {
+			continue // gone since the listing
+		}
+		if err != nil {
+			return nil, err
+		}
+		files := map[string]bool{}
+		for _, f := range entries {
+			files[f.Path] = !f.IsDirectory
+		}
+		if files[d.Path+"/data.db"] && files[d.Path+"/auxiliary.db"] {
+			out = append(out, d.Path)
+		}
+	}
+	return out, nil
 }
 
 // recordBase saves the base after a deploy or pull: for each of paths (nil: every file in the code set), the

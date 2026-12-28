@@ -25,12 +25,13 @@ var W = extkit.NewWire(Contract, "edge_traffic", func(inner Traffic, g *extkit.G
 	return &guardTraffic{inner, g}
 },
 	extkit.Op[Traffic]{
-		Name:   "report",
-		Desc:   "Replaces an edge's counts with those of its latest window.",
-		Method: "POST",
-		Path:   "report",
-		In:     reflect.TypeOf(Counts{}),
-		Out:    extkit.OutJSON,
+		Name:      "report",
+		Desc:      "Replaces an edge's counts with those of its latest window.",
+		Method:    "POST",
+		Path:      "report",
+		NoCommand: true,
+		In:        reflect.TypeOf(Counts{}),
+		Out:       extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Traffic, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Counts
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -40,12 +41,13 @@ var W = extkit.NewWire(Contract, "edge_traffic", func(inner Traffic, g *extkit.G
 		},
 	},
 	extkit.Op[Traffic]{
-		Name:   "sample",
-		Desc:   "Passes one edge's sampled requests on to whoever is watching.",
-		Method: "POST",
-		Path:   "sample",
-		In:     reflect.TypeOf(Sample{}),
-		Out:    extkit.OutJSON,
+		Name:      "sample",
+		Desc:      "Passes one edge's sampled requests on to whoever is watching.",
+		Method:    "POST",
+		Path:      "sample",
+		NoCommand: true,
+		In:        reflect.TypeOf(Sample{}),
+		Out:       extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Traffic, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Sample
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -55,21 +57,23 @@ var W = extkit.NewWire(Contract, "edge_traffic", func(inner Traffic, g *extkit.G
 		},
 	},
 	extkit.Op[Traffic]{
-		Name:   "edges",
-		Desc:   "Lists the fleet's edges, sorted by name.",
-		Method: "GET",
-		Path:   "edges",
-		Out:    extkit.OutJSON,
+		Name:      "edges",
+		Desc:      "Lists the fleet's edges, sorted by name.",
+		Method:    "GET",
+		Path:      "edges",
+		NoCommand: true,
+		Out:       extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Traffic, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Edges(ctx, a)
 		},
 	},
 	extkit.Op[Traffic]{
-		Name:   "stream",
-		Desc:   "Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). The fleet is watched while at least one stream is open.",
-		Method: "GET",
-		Path:   "stream",
-		Out:    extkit.OutStream,
+		Name:      "stream",
+		Desc:      "Follows the fleet's traffic: every edge's latest counts first, then counts and samples as edges send them (its entries are Events). The fleet is watched while at least one stream is open.",
+		Method:    "GET",
+		Path:      "stream",
+		NoCommand: true,
+		Out:       extkit.OutStream,
 		Invoke: func(ctx context.Context, impl Traffic, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Stream(ctx, a)
 		},

@@ -14,8 +14,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"pocketone.dev/ext/access"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
+	"pocketone.dev/ext/scopes"
 	"strings"
 	"time"
 
@@ -29,6 +29,8 @@ import (
 	"pocketone.dev/ext/deploy"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
+	"pocketone.dev/ext/extkit/locallink"
+	"pocketone.dev/ext/files"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/litestream"
@@ -41,6 +43,7 @@ import (
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/remotes"
 	robotstxt "pocketone.dev/ext/robots-txt"
+	"pocketone.dev/ext/roles"
 	s3fallback "pocketone.dev/ext/s3-fallback"
 	"pocketone.dev/ext/s3redirect"
 	"pocketone.dev/ext/ses"
@@ -54,7 +57,7 @@ import (
 // Set is the standard members, then the host's extras, registered on every app in that order (contracts reorder them
 // so providers come first).
 type Set struct {
-	Access      *access.Extension
+	Scopes      *scopes.Extension
 	Settings    *settings.Extension
 	Templates   *templates.Extension
 	Cache       *cache.Extension
@@ -79,6 +82,8 @@ type Set struct {
 	UICache     *uicache.Extension
 	Superdash   *superdash.Extension
 	KV          *kv.Extension
+	Files       *files.Extension
+	Roles       *roles.Extension
 
 	// Providers is the `providers:` section of pocketone.yaml: which extension provides a contract when several do.
 	Providers extkit.Choices
@@ -96,7 +101,7 @@ var _ extkit.AppSet = (*Set)(nil)
 // New returns every standard member with its defaults.
 func New() *Set {
 	return &Set{
-		Access:      access.New(),
+		Scopes:      scopes.New(),
 		Settings:    settings.New(),
 		Templates:   templates.New(templates.Config{}),
 		Cache:       cache.New(cache.Config{}),
@@ -122,6 +127,8 @@ func New() *Set {
 		// an app names its own collections in pocketone.yaml
 		Superdash: superdash.New(superdash.Config{}),
 		KV:        kv.New(),
+		Files:     files.New(),
+		Roles:     roles.New(),
 	}
 }
 
@@ -149,8 +156,8 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
-		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"Superdash", s.Superdash}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
+		{"Scopes", s.Scopes}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
+		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"Superdash", s.Superdash}, {"KV", s.KV}, {"Files", s.Files}, {"Roles", s.Roles}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
 		if isNil(m[i].ext) {
@@ -162,7 +169,7 @@ func (s *Set) members() []member {
 
 func isNil(e extkit.Extension) bool {
 	switch v := e.(type) {
-	case *access.Extension:
+	case *scopes.Extension:
 		return v == nil
 	case *settings.Extension:
 		return v == nil
@@ -211,6 +218,10 @@ func isNil(e extkit.Extension) bool {
 	case *superdash.Extension:
 		return v == nil
 	case *kv.Extension:
+		return v == nil
+	case *files.Extension:
+		return v == nil
+	case *roles.Extension:
 		return v == nil
 	}
 	return e == nil
@@ -341,7 +352,7 @@ func (s *Set) Register(app core.App, jsCfg jsvm.Config) error {
 
 // RegisterWith is Register with another JS engine: loadJS registers it on app between the extensions and the seal.
 // The pocketone binary passes PocketBase's own plugins/jsvm here in its goja compatibility mode; then the set's JS
-// APIs ($mcp, $apiTokens, pages, JS contracts) aren't bound.
+// APIs ($mcp, $scopes, pages, JS contracts) aren't bound.
 func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error {
 	switches := s.Switches
 	if switches == nil {
@@ -362,14 +373,17 @@ func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error 
 	// output (slog's default logger: after bootstrap, app.Logger() writes to the logs database instead)
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {
-			for _, l := range lines {
-				slog.Info(l)
+			if !extkit.OneCommand(e.App) {
+				for _, l := range lines {
+					slog.Info(l)
+				}
 			}
 			return e.Next()
 		},
 	})
-	// the command tree: the commands extensions provide (cli.commands/v1), with every contract operation under `remote`
-	// when remotes is on
+	locallink.Announce(app) // `serve` links itself as the remote __local__, for the commands in this folder
+	// the command tree: the commands extensions provide (cli.commands/v1), and one for every contract operation when
+	// remotes is on
 	if pb, ok := app.(*pocketbase.PocketBase); ok {
 		clicmdv1.Mount(app, pb.RootCmd)
 		if len(plan.On) > 0 {

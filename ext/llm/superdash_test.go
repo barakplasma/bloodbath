@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
+	"pocketone.dev/ext/scopes"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/superdash/superdashtest"
 )
@@ -25,7 +25,7 @@ const dashKey = "hush-hush-key"
 // dash is an app with Superdash and ext/llm, without a provider.
 func dash(t *testing.T) (s *superdashtest.Site, super func(*http.Request)) {
 	t.Helper()
-	s = superdashtest.New(t, nil, kv.New(), access.New(), settings.New(), llm.New())
+	s = superdashtest.New(t, nil, kv.New(), scopes.New(), settings.New(), llm.New())
 	return s, s.SignedIn(devusers.SuperuserEmail)
 }
 
@@ -64,6 +64,10 @@ func TestDashSuperusersOnly(t *testing.T) {
 		"/_/llm/providers/remove/fake", "/_/llm/models", "/_/llm/limits", "/_/llm/limits/new", limit, strings.Replace(limit, "edit", "remove", 1)} {
 		s.Page(at, super, 200, nil, []string{dashKey})
 		s.Page(at, user, 404, nil, nil)
+	}
+	// where a contract's setupUrl, #/settings/extensions/llm, leads
+	if res := s.Do("GET", "/_/setup/llm", nil, super); res.Header.Get("Location") != "/_/llm/providers" {
+		t.Errorf("/_/setup/llm: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
 	for _, at := range []string{"/_/llm/calls/nope", "/_/llm/providers/edit/nope", "/_/llm/providers/test/nope", "/_/llm/providers/remove/nope", "/_/llm/limits/edit/nope",
 		"/_/llm/limits/remove/nope", "/_/llm/limits/new?scope=nope"} {

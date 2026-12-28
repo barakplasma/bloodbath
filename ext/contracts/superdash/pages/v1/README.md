@@ -61,12 +61,12 @@ export default {
 
 | Extension | |
 |---|---|
-| [access](../../../../../ext/access/README.md) | provides |
 | [api-tokens](../../../../../ext/api-tokens/README.md) | provides |
 | [api-url](../../../../../ext/api-url/README.md) | provides |
 | [billing](../../../../../ext/billing/README.md) | provides |
 | [bulkmail](../../../../../ext/bulkmail/README.md) | provides |
 | [creem](../../../../../ext/creem/README.md) | provides |
+| [files](../../../../../ext/files/README.md) | provides |
 | [fleet-map](../../../../../ext/fleet-map/README.md) | provides |
 | [litestream](../../../../../ext/litestream/README.md) | provides |
 | [llm](../../../../../ext/llm/README.md) | provides |
@@ -75,6 +75,8 @@ export default {
 | [mailrelay](../../../../../ext/mailrelay/README.md) | provides |
 | [paddle](../../../../../ext/paddle/README.md) | provides |
 | [robots-txt](../../../../../ext/robots-txt/README.md) | provides |
+| [roles](../../../../../ext/roles/README.md) | provides |
+| [scopes](../../../../../ext/scopes/README.md) | provides |
 | [ses](../../../../../ext/ses/README.md) | provides |
 | [sitemap-xml](../../../../../ext/sitemap-xml/README.md) | provides |
 | [stripe](../../../../../ext/stripe/README.md) | provides |

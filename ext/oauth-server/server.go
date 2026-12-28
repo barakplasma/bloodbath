@@ -9,6 +9,7 @@
 package oauthserver
 
 import (
+	"cmp"
 	"context"
 	"pocketone.dev/ext/contracts/types/grant/v1"
 
@@ -21,6 +22,7 @@ import (
 	"net/url"
 	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
 	"slices"
@@ -120,7 +122,14 @@ type Server struct {
 
 	keyMu sync.Mutex // one request at a time makes the HMAC key
 
-	limiter *limiter
+	limiter *limiter // failed sign-ins
+
+	deviceMu      sync.Mutex // one device start at a time, see saveDevice
+	deviceStarts  *limiter   // device codes started
+	maxDevices    int
+	registerMu    sync.Mutex // one registration at a time, see register
+	registrations *limiter   // clients registered
+	maxUnused     int
 
 	dcr  atomic.Bool
 	cimd sync.Map // client id URL -> cimdEntry
@@ -177,7 +186,9 @@ func Register(app core.App, cfg Config) (*Server, error) {
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{Timeout: 5 * time.Second}
 	}
-	s := &Server{app: app, cfg: cfg, limiter: newLimiter(10, 5*time.Minute)}
+	s := &Server{app: app, cfg: cfg, limiter: newLimiter(10, 5*time.Minute),
+		deviceStarts: newLimiter(maxDevicesPerIP, startWindow), maxDevices: maxDevices,
+		registrations: newLimiter(maxRegistrationsPerIP, startWindow), maxUnused: maxUnusedClients}
 	s.dcr.Store(cfg.DynamicRegistration)
 	app.Store().Set(oauthStoreKey, s)
 	oauthv1.Contract.ProvideDefault(app, s) // its routes under /api/_c/oauth/v1/; whoami lists it
@@ -216,7 +227,7 @@ func Register(app core.App, cfg Config) (*Server, error) {
 		s.bindRoutes(se)
 		return se.Next()
 	})
-	extkit.Cron(app, Name, "cleanup", "*/30 * * * *", func() {
+	extkit.Cron(app, Name, "cleanup", "*/10 * * * *", func() {
 		if err := s.deleteExpired(); err != nil {
 			app.Logger().Warn("oauth-server: cleanup", "error", err)
 		}
@@ -289,11 +300,11 @@ type ScopeInfo struct {
 	Checked bool
 }
 
-// resolveScopes checks a space-separated scope request against the registered scopes. With an owner collection,
-// scopes it may not hold are left out. Empty: full rights.
-func (s *Server) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo, error) {
-	registered := map[string]apitokensv1.Scope{}
-	for _, sc := range s.tokens().Scopes() {
+// resolveScopes checks a space-separated scope request against the app's scopes. With the account that signs in, scopes
+// it may not hold are left out. Empty: full rights.
+func (s *Server) resolveScopes(raw string, account *core.Record) ([]ScopeInfo, error) {
+	registered := map[string]scopesv1.Scope{}
+	for _, sc := range scopesv1.List(s.app) {
 		registered[sc.Name] = sc
 	}
 	var out []ScopeInfo
@@ -310,12 +321,12 @@ func (s *Server) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo,
 		if !ok {
 			return nil, fmt.Errorf("unknown scope %q", name)
 		}
-		if owner != nil && len(sc.Collections) > 0 && !slices.Contains(sc.Collections, owner.Name) {
+		if account != nil && !s.mayHold(account, sc) {
 			// the client can't know which account type signs in: leave out what this one can't hold (RFC 6749
 			// 3.3 lets the server grant less), rather than bounce the client with invalid_scope on every try
 			continue
 		}
-		desc := sc.Description
+		desc := cmp.Or(sc.Description, sc.Label)
 		if strings.Contains(field, granttypesv1.ScopeValueSep) {
 			// the value itself is checked when the token is created (Values.Check needs the account)
 			if sc.Values == nil || !granttypesv1.ValidScopeValue(value) {
@@ -328,18 +339,42 @@ func (s *Server) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo,
 	return out, nil
 }
 
+// lacks reports whether the client asked only for things the account can't do, some of them the app's own. Then nothing is
+// chosen for the person: full access isn't what the client asked for.
+func (s *Server) lacks(raw string, account *core.Record, asked []ScopeInfo) bool {
+	if len(asked) > 0 {
+		return false
+	}
+	var names []string
+	for _, field := range strings.Fields(raw) {
+		name, _ := granttypesv1.SplitScope(field)
+		names = append(names, strings.ToLower(name))
+	}
+	return slices.ContainsFunc(scopesv1.List(s.app), func(sc scopesv1.Scope) bool {
+		otherAccounts := len(sc.Collections) > 0 && !slices.Contains(sc.Collections, account.Collection().Name) // never this one's to be given
+		return !sc.Contract && !otherAccounts && slices.Contains(names, sc.Name) && !s.mayHold(account, sc)
+	})
+}
+
+// mayHold reports whether a token of account's can be limited to sc.
+func (s *Server) mayHold(account *core.Record, sc scopesv1.Scope) bool {
+	can, err := scopesv1.CanLimit(s.app, account, sc)
+	if err != nil {
+		s.app.Logger().Error("oauth: check the account's scopes", "error", err)
+	}
+	return can
+}
+
 // scopeChoices are the scopes the consent page lets the user pick from: the ones the client asked for (ticked), then
-// every other registered scope the account may hold: an app scope its collection may hold, and a contract scope
+// every other scope the account holds: the app's own, and a contract scope
 // ([Scope.Infrastructure]) when the app's policy grants it to the account (extkit.GrantsOf), so a user is never offered
 // what they couldn't use. Superusers hold every contract scope, so they aren't listed for them: a client that needs
 // one asks for it.
 func (s *Server) scopeChoices(ctx context.Context, requested []ScopeInfo, user *core.Record) []ScopeInfo {
-	var owner *core.Collection
 	var held extkit.Grants
 	if user != nil {
-		owner = user.Collection()
 		if !user.IsSuperuser() {
-			held, _ = extkit.GrantsOf(ctx, s.app, extkit.Auth{Kind: "record", ID: user.Id, Collection: owner.Name, RecordID: user.Id})
+			held, _ = extkit.GrantsOf(ctx, s.app, extkit.Auth{Kind: "record", ID: user.Id, Collection: user.Collection().Name, RecordID: user.Id})
 		}
 	}
 	out := make([]ScopeInfo, 0, len(requested))
@@ -349,7 +384,7 @@ func (s *Server) scopeChoices(ctx context.Context, requested []ScopeInfo, user *
 		out = append(out, r)
 		seen[r.Name] = true
 	}
-	for _, sc := range s.tokens().Scopes() {
+	for _, sc := range scopesv1.List(s.app) {
 		if seen[sc.Name] {
 			continue
 		}
@@ -358,10 +393,10 @@ func (s *Server) scopeChoices(ctx context.Context, requested []ScopeInfo, user *
 				continue
 			}
 		}
-		if owner != nil && len(sc.Collections) > 0 && !slices.Contains(sc.Collections, owner.Name) {
+		if user != nil && !s.mayHold(user, sc) {
 			continue
 		}
-		out = append(out, ScopeInfo{Name: sc.Name, Description: sc.Description})
+		out = append(out, ScopeInfo{Name: sc.Name, Description: cmp.Or(sc.Description, sc.Label)})
 	}
 	return out
 }
@@ -387,7 +422,7 @@ func chosenScopes(e *core.RequestEvent, requested, choices []ScopeInfo) ([]Scope
 			}
 		}
 		if len(out) == 0 {
-			return nil, errors.New("Tick at least one permission, or choose Full access.")
+			return nil, errors.New("Tick at least one scope, or choose Full access.")
 		}
 		return out, nil
 	}
@@ -402,7 +437,7 @@ func scopeNames(in []ScopeInfo) []string {
 	return out
 }
 
-// limiter counts failed sign-ins per key (IP) in a window.
+// limiter counts events (failed sign-ins, device starts, registrations) per key (IP) in a window.
 type limiter struct {
 	mu     sync.Mutex
 	max    int
@@ -420,7 +455,7 @@ func (l *limiter) blocked(key string) bool {
 	return len(l.recent(key)) >= l.max
 }
 
-func (l *limiter) fail(key string) {
+func (l *limiter) add(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.hits[key] = append(l.recent(key), time.Now())

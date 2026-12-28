@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -103,7 +105,9 @@ type Syncer struct {
 	remoteSize map[string]int64     // remote files: path -> size (batches bundled downloads)
 	beforePush func()               // tests: runs between the plan and the push (a server edit landing meanwhile)
 	remoteTop  string
-	noBundle   bool // the remote has no /files/bundle (an older server): download file by file
+	dataDirs   map[string]bool // the remote's data folders, when it lists them (an older server)
+	remoteData []string        // the data folders the remote itself lists
+	noBundle   bool            // the remote has no /files/bundle (an older server): download file by file
 }
 
 // NewSyncer loads the sync state and the ignore file.
@@ -186,7 +190,44 @@ func (s *Syncer) synced(p string) bool {
 		include = DefaultIncludes
 	}
 	exclude := append(append(append([]string{}, DefaultExcludes...), s.opts.Exclude...), s.ignore...)
-	return fsv1.IsCodePath(p) && !isNodeModulesPath(p) && glob.Any(include, p) && !glob.Any(exclude, p)
+	return fsv1.IsCodePath(p) && !isNodeModulesPath(p) && glob.Any(include, p) && !glob.Any(exclude, p) && !s.isData(p)
+}
+
+// isData reports whether p is in a data folder, here or on the remote: never uploaded, overwritten or deleted.
+func (s *Syncer) isData(p string) bool { return inDataFolder(s.dir, p) || underAny(s.dataDirs, p) }
+
+// inDataFolder reports whether p (relative to the project dir) is in one of the project's data folders.
+func inDataFolder(dir, p string) bool {
+	for d := path.Dir(p); d != "."; d = path.Dir(d) {
+		if fsv1.LooksLikeData(filepath.Join(dir, filepath.FromSlash(d))) {
+			return true
+		}
+	}
+	return false
+}
+
+// underAny reports whether p is below one of folders.
+func underAny(folders map[string]bool, p string) bool {
+	if len(folders) == 0 {
+		return false
+	}
+	for d := path.Dir(p); d != "."; d = path.Dir(d) {
+		if folders[d] {
+			return true
+		}
+	}
+	return false
+}
+
+// dataFolders finds the data folders in a list of files: the ones with both of PocketBase's databases.
+func dataFolders(has func(p string) bool, files []string) map[string]bool {
+	out := map[string]bool{}
+	for _, p := range files {
+		if d, name := path.Split(p); name == "data.db" && d != "" && has(d+"auxiliary.db") {
+			out[strings.TrimSuffix(d, "/")] = true
+		}
+	}
+	return out
 }
 
 // local lists the project's synced files (never node_modules).
@@ -269,6 +310,18 @@ func (s *Syncer) fetchRemote(ctx context.Context) error {
 	if err := walk(root); err != nil {
 		return err
 	}
+	listed := map[string]bool{}
+	for p, n := range nodes {
+		for _, e := range n.Entries {
+			listed[path.Join(p, e.Name)] = !e.Dir
+		}
+	}
+	isListed := func(p string) bool { return listed[p] }
+	s.remoteData = slices.Sorted(maps.Keys(dataFolders(isListed, slices.Collect(maps.Keys(listed)))))
+	for p := range s.state.Files {
+		listed[p] = true // one that's gone here and there still isn't ours to delete
+	}
+	s.dataDirs = dataFolders(isListed, slices.Collect(maps.Keys(listed)))
 	files, sizes := map[string]string{}, map[string]int64{}
 	for p, n := range nodes {
 		for _, e := range n.Entries {
@@ -388,7 +441,11 @@ func (s *Syncer) syncOnce(ctx context.Context) error {
 	for p, f := range localFiles {
 		local[p] = f.Hash
 	}
-	plan := planSync(local, s.remote, s.state.Files)
+	// a data folder may have appeared since the remote was listed, and an earlier version may have synced one
+	remote := maps.Clone(s.remote)
+	maps.DeleteFunc(remote, func(p, _ string) bool { return s.isData(p) })
+	maps.DeleteFunc(s.state.Files, func(p, _ string) bool { return s.isData(p) })
+	plan := planSync(local, remote, s.state.Files)
 
 	if len(plan.firstDiffs) > 0 {
 		keepLocal, err := s.settleFirstDiffs(plan.firstDiffs)
@@ -531,6 +588,9 @@ func (s *Syncer) pull(ctx context.Context, paths []string, localFiles map[string
 		}
 	}
 	for _, p := range todo {
+		if s.isData(p) {
+			continue
+		}
 		dest := filepath.Join(s.dir, filepath.FromSlash(p))
 		if data, ok := got[s.remote[p]]; ok && s.remote[p] != "" {
 			if err := writeFileAtomic(dest, data); err != nil {

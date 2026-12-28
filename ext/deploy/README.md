@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.2.3
+version: 0.3.0
 title: "Deploy"
 group: binary
 summary: "pocketone deploy, dev, pull and logs, and the deploy API."
@@ -120,7 +120,7 @@ with no record of the remote (a fresh checkout, CI) deploys without the check.
 ### `restart`
 
 ```bash
-pocketone restart prod
+pocketone restart --remote=prod
 ```
 
 Restarts the app so it applies new migrations and packages, and tells you if it fails to start. An app that isn't
@@ -140,7 +140,7 @@ Keeps the project folder and the remote in step, both ways, and streams the remo
 | `pb_hooks`, `pb_migrations`, `pb_pages`, `pb_public` and other `pb_*` folders | both ways |
 | `package.json`, `bun.lock(b)`, `patches/` | both ways |
 | `node_modules` | uploaded only, when `package.json` or the lockfile changes |
-| `pb_data` | never (it's the app's live data) |
+| `pb_data` | never (it's the app's live data), whatever name `--dir` gives it |
 
 - **Your edits** go up half a second after you save.
 - **Changes on the remote**, such as the migrations the dashboard writes when you edit a collection, come down within
@@ -202,8 +202,8 @@ them. A remote too old to list its files' hashes has no record, so there every f
 ### `logs`
 
 ```bash
-pocketone logs prod
-pocketone logs prod -n 20
+pocketone logs --remote=prod
+pocketone logs --remote=prod -n 20
 ```
 
 Replays the last 100 lines (`-n`, `--lines`, 0 to 1000), then follows. Requests show as `GET /url → 200 (1.2 ms)` and

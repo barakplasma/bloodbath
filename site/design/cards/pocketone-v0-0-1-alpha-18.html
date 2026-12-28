@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- The joey putting npm packages and Node modules, drawn as boxes, into its pocket -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const box = (x, y, w, label, fill, turn) => at(x, y, 1, `<rect width="${w}" height="104" rx="12" fill="${fill}"/><rect width="${w}" height="26" rx="12" fill="#fff" fill-opacity="0.28"/>
+    <rect x="${w / 2 - 16}" width="32" height="34" fill="#1b1f2e" fill-opacity="0.22"/>${text(w / 2, 76, 36, '#1b1f2e', 'mono', label)}`, turn)
+  scene(`<rect width="1200" height="630" fill="#1f2148"/><circle cx="850" cy="320" r="430" fill="url(#glow)"/>
+    <rect y="560" width="1200" height="70" fill="#14152a"/>
+    ${box(70, 456, 220, 'node:fs', '#7ee0b5', 0)}${box(306, 456, 200, 'axios', '#f0a93b', 0)}${box(150, 350, 230, 'pdfkit', '#ffd25a', -3)}
+    ${box(210, 150, 200, 'fetch', '#f4f1ea', -9)}
+    <path d="M430 190 C520 120 620 130 700 250" fill="none" stroke="#ffd25a" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 20"/>
+    ${at(570, 34, 1.15, JOEY)}
+    ${at(570, 34, 1.15, POCKET + paw(112) + paw(400))}`)
+</script>
+</body>

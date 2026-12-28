@@ -23,6 +23,18 @@ const (
 // ErrNoSearch: a call asked to enrich its prompt, but nothing provides llm.search/v1 on the app.
 var ErrNoSearch = &extkit.Error{Code: "not_configured", Status: 503, Message: "enrich needs search buckets (llm.search/v1), and none are on this app"}
 
+// ViewerOf is a request's signed-in account (nil for a guest) as a search's viewer, with what the request is limited to.
+func ViewerOf(auth *core.Record) *searchtypesv1.Viewer {
+	if auth == nil {
+		return &searchtypesv1.Viewer{}
+	}
+	v := &searchtypesv1.Viewer{Collection: auth.Collection().Name, ID: auth.Id}
+	if scopes, limited := extkit.AuthLimit(auth); limited {
+		v.Scopes = append([]string{}, scopes...)
+	}
+	return v
+}
+
 // Enrich runs e's search on app (with query when e.Query is empty) and returns the text a model call sends after its
 // prompt, and the passages in it. It's how llm.text/v1 and llm.chat/v1 providers fulfil `enrich`, so every provider
 // adds passages the same way. With no buckets named it returns nothing; with no matches, no text.
@@ -46,9 +58,7 @@ func Enrich(ctx context.Context, app core.App, e *llmcalltypesv1.Enrich, query s
 	}
 	limit = min(limit, EnrichMax)
 	in := SearchInput{Buckets: e.Buckets, Query: query, Limit: limit}
-	if e.Viewer != nil {
-		in.Viewer = &searchtypesv1.Viewer{Collection: e.Viewer.Collection, ID: e.Viewer.ID}
-	}
+	in.Viewer = e.Viewer
 	res, err := s.Search(ctx, extkit.Internal, in)
 	if err != nil {
 		return "", nil, fmt.Errorf("enrich: %w", err)

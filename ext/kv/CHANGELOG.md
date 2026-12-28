@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-27)
+
 ### Upgrading
 
 - **Only code in the app reaches the store.** `/api/_c/kv/v1`, `pocketone remote kv`, the `kv_*` MCP tools, the `onKv...` action hooks and the `kv` and `kv:read` token scopes are gone. If you used them, add a route to `pb_hooks` that calls `$kv` and decides who may ([an example](docs/index.md#from-outside-the-app)). Change an extension's settings on its page in Settings, or through `settings/v1`.

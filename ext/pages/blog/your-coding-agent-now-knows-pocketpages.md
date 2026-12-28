@@ -1,7 +1,7 @@
 ---
 title: Your coding agent now knows PocketPages
 description: Every new project ships with the official PocketPages agent skill, so Claude Code, Cursor, Codex and friends stop writing Node code for a runtime that isn't Node.
-date: 2026-11-08
+date: 2026-11-08T05:30:24-08:00
 author: Ben Allfree
 tags: AI agents, tooling, create-pocketpages
 image: /blog/img/your-coding-agent-now-knows-pocketpages-social.png

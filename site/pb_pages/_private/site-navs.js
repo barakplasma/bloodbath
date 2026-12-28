@@ -49,6 +49,10 @@ module.exports = {
     "path": "/docs/desktop",
     "nav": true
   },
+  "files": {
+    "path": "/docs/files",
+    "nav": false
+  },
   "htmx": {
     "path": "/docs/starters/htmx",
     "nav": false
@@ -105,12 +109,20 @@ module.exports = {
     "path": "/docs/examples",
     "nav": false
   },
+  "pocketpress": {
+    "path": "/docs/starters/pocketpress",
+    "nav": false
+  },
   "remotes": {
     "path": "/docs/remote",
     "nav": false
   },
   "robots-txt": {
     "path": "/docs/robots-txt",
+    "nav": false
+  },
+  "roles": {
+    "path": "/docs/superdash/roles",
     "nav": false
   },
   "ses": {

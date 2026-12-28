@@ -22,7 +22,7 @@ A wire contract ([litestream.go](litestream.go)).
 `409 busy` while another restore runs. Only superusers may call either.
 
 - **Dashboard:** Backups → Point-in-time restore.
-- **CLI:** `pocketone remote litestream status`, `pocketone remote litestream restore --at -2h`.
+- **CLI:** `pocketone litestream status`, `pocketone litestream restore --at -2h`.
 - **Go:** `litestreamv1.Contract.Must(app).Restore(ctx, auth, litestreamv1.RestoreInput{At: t})`, or
   `litestreamv1.NewClient(url, token, http)` from outside.
 - **Hooks:** `litestreamv1.OnRestore(app, fn)` in Go, `onLitestreamRestore` in `pb_hooks`: refuse or log a restore.

@@ -22,7 +22,7 @@ const answer = await $llm.text.completeAsync({
 // answer.text is the answer; answer.passages are the passages it was grounded in
 ```
 
-It uses the provider you added in Settings → AI → Providers ([AI in your app](/docs/ai)), which needs embedding models
+It uses the provider you added in AI → Providers ([AI in your app](/docs/ai)), which needs embedding models
 (Vultr's, for one). The embedding model is picked for you and kept; you never name one.
 
 ## Why not just put everything in the prompt?
@@ -81,11 +81,11 @@ source is a single row you can refresh, replace or remove, however many document
   keeps up as they're saved and deleted.
 
 Adding something with the same name as a source replaces it: files that didn't change cost nothing, and files it no
-longer has are removed. For a new version under another name (`guide-v2.zip`), use **New version** in the old one's row
-menu. A source's status says when it's ready to search. Open a source to see its documents, and a document to see its
+longer has are removed. For a new version under another name (`guide-v2.zip`), click the old one and press
+**New version**. A source's status says when it's ready to search. Click a source to refresh or remove it or open its documents, and a document to see its
 text, its chunks and what embedding it cost.
 
-To test a bucket, press **Try it**. **Search** shows the hybrid search results: exactly what `$llm.search` and `enrich`
+To test a bucket, open **AI → Try it**. **Search** shows the hybrid search results: exactly what `$llm.search` and `enrich`
 get. **Chat** answers questions with the model and buckets you pick, and shows the passages behind each answer
 (follow-ups keep the conversation).
 

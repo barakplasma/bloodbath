@@ -7,7 +7,7 @@ source: "ext/llm-search/README.md"
 
 # LLM Search
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
@@ -59,7 +59,7 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in **Settings → AI → Providers** (Vultr's `qwen3-embedding-4b`,
+Searching needs an AI provider with embedding models in **AI → Providers** (Vultr's `qwen3-embedding-4b`,
 say). There's nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
@@ -68,7 +68,7 @@ say). There's nothing else to set:
   its progress shown there, and search keeps working meanwhile (chunks not yet done are still found by their words).
   Content added before there's a provider waits, and is embedded once there is one.
 - **Each bucket** has a title, a description of what belongs in it, and limits: at most 2,000 documents and 50 MB of
-  text. Change them with **Settings** in the menu beside the bucket's title, which also has
+  text. Change them with the gear beside the bucket's title, which also has
   **Delete bucket**. A document is at most 10 MB, a zip 100 MB.
 
 Turn the extension off on a single app with `llm-search: {enabled: false}` in pocketone.yaml (on a host, an instance's
@@ -76,14 +76,14 @@ Turn the extension off on a single app with `llm-search: {enabled: false}` in po
 
 ## Use
 
-**In the dashboard.** AI → Search in [Superdash](/docs/extensions/superdash) lists the app's buckets, for superusers:
+**In the dashboard.** **AI → Search**, in the header of PocketBase's dashboard, lists the app's buckets, for superusers:
 
-- A bucket's **Sources** tab shows each source with its size, when it was read, and whether it's ready to search, with
-  **Refresh**, **New version** and **Remove** in its menu. It follows along while content is embedded.
+- A bucket's **Sources** tab shows each source with its size and whether it's ready to search. Click one to see when it was
+  read, and to press **Refresh**, **New version** or **Remove**. It follows along while content is embedded.
 - **Documents** lists what the sources became. Open one to see its text, its chunks, what embedding it cost, and why it
   failed if it did.
 - **Add source** takes files, zips and folders, a web page or Git repository, pasted text, or a collection to follow.
-- **Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
+- **AI → Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
   **Chat** answers questions from the buckets you pick, with the passages behind each answer.
 
 **Buckets.** `$llm.search.ensure({ name, title?, description?, owner? })` makes a bucket if it's missing and
@@ -208,27 +208,27 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [status](/docs/contracts/llm.search/v1#status) | `pocketone remote llm search status` | `GET /api/_c/llm.search/v1/status` | `llm_search_status` |
-| [set_model](/docs/contracts/llm.search/v1#set_model) | `pocketone remote llm search set-model --model <value>` | `POST /api/_c/llm.search/v1/set-model` | `llm_search_set_model` |
-| [buckets](/docs/contracts/llm.search/v1#buckets) | `pocketone remote llm search buckets` | `GET /api/_c/llm.search/v1/buckets` | `llm_search_buckets` |
-| [bucket](/docs/contracts/llm.search/v1#bucket) | `pocketone remote llm search bucket --name <value>` | `GET /api/_c/llm.search/v1/bucket` | `llm_search_bucket` |
-| [ensure](/docs/contracts/llm.search/v1#ensure) | `pocketone remote llm search ensure --name <value> --title <value> --description <value> --owner <value>` | `POST /api/_c/llm.search/v1/ensure` | `llm_search_ensure` |
-| [update](/docs/contracts/llm.search/v1#update) | `pocketone remote llm search update --name <value> --title <json> --description <json> --maxdocuments <json> --maxbytes <json>` | `POST /api/_c/llm.search/v1/update` | `llm_search_update` |
-| [delete](/docs/contracts/llm.search/v1#delete) | `pocketone remote llm search delete --name <value>` | `POST /api/_c/llm.search/v1/delete` | `llm_search_delete` |
-| [sources](/docs/contracts/llm.search/v1#sources) | `pocketone remote llm search sources --bucket <value>` | `GET /api/_c/llm.search/v1/sources` | `llm_search_sources` |
-| [add](/docs/contracts/llm.search/v1#add) | `pocketone remote llm search add --bucket <value> --name <value> --text <value> --kind <value> --replace <value>` | `POST /api/_c/llm.search/v1/add` | `llm_search_add` |
-| [upload](/docs/contracts/llm.search/v1#upload) | `pocketone remote llm search upload --file <path>` | `POST /api/_c/llm.search/v1/upload` | – |
-| [put](/docs/contracts/llm.search/v1#put) | `pocketone remote llm search put --bucket <value> --source <value> --path <value> --text <value> --replace <value>` | `POST /api/_c/llm.search/v1/put` | `llm_search_put` |
-| [prune](/docs/contracts/llm.search/v1#prune) | `pocketone remote llm search prune --bucket <value> --source <value> --keep <a,b>` | `POST /api/_c/llm.search/v1/prune` | `llm_search_prune` |
-| [add_url](/docs/contracts/llm.search/v1#add_url) | `pocketone remote llm search add-url --bucket <value> --url <value> --kind <value> --every <value> --commits <n> --exclude <a,b>` | `POST /api/_c/llm.search/v1/add-url` | `llm_search_add_url` |
-| [add_folder](/docs/contracts/llm.search/v1#add_folder) | `pocketone remote llm search add-folder --bucket <value> --path <value> --include <a,b> --exclude <a,b> --url <value>` | `POST /api/_c/llm.search/v1/add-folder` | `llm_search_add_folder` |
-| [detect_url](/docs/contracts/llm.search/v1#detect_url) | `pocketone remote llm search detect-url --url <value>` | `POST /api/_c/llm.search/v1/detect-url` | `llm_search_detect_url` |
-| [follow](/docs/contracts/llm.search/v1#follow) | `pocketone remote llm search follow --bucket <value> --collection <value> --fields <a,b> --filter <value>` | `POST /api/_c/llm.search/v1/follow` | `llm_search_follow` |
-| [refresh](/docs/contracts/llm.search/v1#refresh) | `pocketone remote llm search refresh --bucket <value> --source <value>` | `POST /api/_c/llm.search/v1/refresh` | `llm_search_refresh` |
-| [remove](/docs/contracts/llm.search/v1#remove) | `pocketone remote llm search remove --bucket <value> --sources <a,b>` | `POST /api/_c/llm.search/v1/remove` | `llm_search_remove` |
-| [documents](/docs/contracts/llm.search/v1#documents) | `pocketone remote llm search documents --bucket <value> --source <value> --prefix <value>` | `GET /api/_c/llm.search/v1/documents` | `llm_search_documents` |
-| [search](/docs/contracts/llm.search/v1#search) | `pocketone remote llm search --buckets <a,b> --bucket <value> --query <value> --limit <n> --prefix <value> --viewer <json>` | `POST /api/_c/llm.search/v1/search` | `llm_search` |
-| [sample](/docs/contracts/llm.search/v1#sample) | `pocketone remote llm search sample --buckets <a,b> --bucket <value> --count <n> --prefix <value>` | `POST /api/_c/llm.search/v1/sample` | `llm_search_sample` |
+| [status](/docs/contracts/llm.search/v1#status) | `pocketone llm search status` | `GET /api/_c/llm.search/v1/status` | `llm_search_status` |
+| [set_model](/docs/contracts/llm.search/v1#set_model) | `pocketone llm search set-model --model <value>` | `POST /api/_c/llm.search/v1/set-model` | `llm_search_set_model` |
+| [buckets](/docs/contracts/llm.search/v1#buckets) | `pocketone llm search buckets` | `GET /api/_c/llm.search/v1/buckets` | `llm_search_buckets` |
+| [bucket](/docs/contracts/llm.search/v1#bucket) | `pocketone llm search bucket --name <value>` | `GET /api/_c/llm.search/v1/bucket` | `llm_search_bucket` |
+| [ensure](/docs/contracts/llm.search/v1#ensure) | `pocketone llm search ensure --name <value> --title <value> --description <value> --owner <value>` | `POST /api/_c/llm.search/v1/ensure` | `llm_search_ensure` |
+| [update](/docs/contracts/llm.search/v1#update) | `pocketone llm search update --name <value> --title <json> --description <json> --maxdocuments <json> --maxbytes <json>` | `POST /api/_c/llm.search/v1/update` | `llm_search_update` |
+| [delete](/docs/contracts/llm.search/v1#delete) | `pocketone llm search delete --name <value>` | `POST /api/_c/llm.search/v1/delete` | `llm_search_delete` |
+| [sources](/docs/contracts/llm.search/v1#sources) | `pocketone llm search sources --bucket <value>` | `GET /api/_c/llm.search/v1/sources` | `llm_search_sources` |
+| [add](/docs/contracts/llm.search/v1#add) | `pocketone llm search add --bucket <value> --name <value> --text <value> --kind <value> --replace <value>` | `POST /api/_c/llm.search/v1/add` | `llm_search_add` |
+| [upload](/docs/contracts/llm.search/v1#upload) | `pocketone llm search upload --file <path>` | `POST /api/_c/llm.search/v1/upload` | – |
+| [put](/docs/contracts/llm.search/v1#put) | `pocketone llm search put --bucket <value> --source <value> --path <value> --text <value> --replace <value>` | `POST /api/_c/llm.search/v1/put` | `llm_search_put` |
+| [prune](/docs/contracts/llm.search/v1#prune) | `pocketone llm search prune --bucket <value> --source <value> --keep <a,b>` | `POST /api/_c/llm.search/v1/prune` | `llm_search_prune` |
+| [add_url](/docs/contracts/llm.search/v1#add_url) | `pocketone llm search add-url --bucket <value> --url <value> --kind <value> --every <value> --commits <n> --exclude <a,b>` | `POST /api/_c/llm.search/v1/add-url` | `llm_search_add_url` |
+| [add_folder](/docs/contracts/llm.search/v1#add_folder) | `pocketone llm search add-folder --bucket <value> --path <value> --include <a,b> --exclude <a,b> --url <value>` | `POST /api/_c/llm.search/v1/add-folder` | `llm_search_add_folder` |
+| [detect_url](/docs/contracts/llm.search/v1#detect_url) | `pocketone llm search detect-url --url <value>` | `POST /api/_c/llm.search/v1/detect-url` | `llm_search_detect_url` |
+| [follow](/docs/contracts/llm.search/v1#follow) | `pocketone llm search follow --bucket <value> --collection <value> --fields <a,b> --filter <value>` | `POST /api/_c/llm.search/v1/follow` | `llm_search_follow` |
+| [refresh](/docs/contracts/llm.search/v1#refresh) | `pocketone llm search refresh --bucket <value> --source <value>` | `POST /api/_c/llm.search/v1/refresh` | `llm_search_refresh` |
+| [remove](/docs/contracts/llm.search/v1#remove) | `pocketone llm search remove --bucket <value> --sources <a,b>` | `POST /api/_c/llm.search/v1/remove` | `llm_search_remove` |
+| [documents](/docs/contracts/llm.search/v1#documents) | `pocketone llm search documents --bucket <value> --source <value> --prefix <value>` | `GET /api/_c/llm.search/v1/documents` | `llm_search_documents` |
+| [search](/docs/contracts/llm.search/v1#search) | `pocketone llm search --buckets <a,b> --bucket <value> --query <value> --limit <n> --prefix <value> --viewer <json>` | `POST /api/_c/llm.search/v1/search` | `llm_search` |
+| [sample](/docs/contracts/llm.search/v1#sample) | `pocketone llm search sample --buckets <a,b> --bucket <value> --count <n> --prefix <value>` | `POST /api/_c/llm.search/v1/sample` | `llm_search_sample` |
 
 ## Integrations
 
@@ -239,7 +239,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Key-Value Store](/docs/extensions/kv) | Keeps the app's embedding model. |
 | [Sandbox](/docs/extensions/sandbox) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](/docs/extensions/multisite) | Each instance keeps its own buckets and model in its own database. |
-| [Superdash](/docs/extensions/superdash) | Its page: AI → Search. Without it there's no page; the API and `$llm.search` still work. |
+| [Superdash](/docs/extensions/superdash) | The same pages are at AI → Search there. |
 
 ## Example
 
@@ -251,8 +251,8 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //	POST /api/_c/llm.search/v1/add      {"bucket": "docs", "name": "install.md", "text": "# Install\n..."}
 //	POST /api/_c/llm.search/v1/search   {"buckets": ["docs"], "query": "how do I install it"}
 //
-// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). With
-// Superdash in the build, AI → Search has pages for all of it.
+// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). The
+// dashboard has pages for all of it, in AI → Search.
 package main
 
 import (

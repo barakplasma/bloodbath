@@ -30,7 +30,7 @@ type BulkMail interface {
 
 	// Start queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).
 	//
-	//op: POST start
+	//op: POST start serving destructive
 	Start(ctx context.Context, a extkit.Auth, in StartInput) (Campaign, error)
 
 	// Pause stops sending a campaign; Resume carries on.
@@ -40,12 +40,12 @@ type BulkMail interface {
 
 	// Resume carries on sending a paused campaign.
 	//
-	//op: POST resume
+	//op: POST resume serving
 	Resume(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error)
 
 	// Cancel stops a campaign for good; recipients not yet sent to are dropped.
 	//
-	//op: POST cancel
+	//op: POST cancel destructive
 	Cancel(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error)
 
 	// Preview renders a campaign's message for one recipient (the first in its audience when Email is empty).
@@ -62,7 +62,7 @@ type BulkMail interface {
 	// Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
 	// now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 	//
-	//op: POST send
+	//op: POST send serving
 	Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error)
 }
 

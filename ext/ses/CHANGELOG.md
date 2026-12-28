@@ -6,10 +6,16 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.1 (2026-12-27)
+
 ### Added
 
-- Settings > Mail > Amazon SES in [Superdash](../superdash/README.md): a setup checklist with the SNS endpoint to copy and **Send test bounce**, and the setting for allowed SNS topics. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Settings > Mail > Amazon SES in [Superdash](../superdash/README.md): a setup checklist with the SNS endpoint to copy and **Send test bounce**, and the setting for allowed SNS topics.
 - In Superdash, the checklist says how many steps are done and opens the next one.
+
+### Changed
+
+- **Settings → Extensions → Amazon SES** in PocketBase's dashboard has the same checklist.
 
 ## 0.1.0 (2026-12-24)
 

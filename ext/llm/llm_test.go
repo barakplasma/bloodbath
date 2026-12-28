@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
+	"pocketone.dev/ext/scopes"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
@@ -118,7 +118,7 @@ func setup(t *testing.T) (core.App, *fakeCloud) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), llm.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app, withFakeCloud(t, app)
@@ -194,7 +194,7 @@ func TestText(t *testing.T) {
 func TestModelsSetupURL(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()
-	const want = "/_/llm/providers"
+	const want = "#/settings/extensions/llm"
 	em := embedv1.Contract.Must(app)
 	if ms, err := em.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || ms.SetupURL != want {
 		t.Fatalf("with a provider: %+v %v", ms, err)
@@ -312,7 +312,7 @@ func TestMediaAndErrors(t *testing.T) {
 	}
 }
 
-// Settings → AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
+// AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
 func TestSettingsSection(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()

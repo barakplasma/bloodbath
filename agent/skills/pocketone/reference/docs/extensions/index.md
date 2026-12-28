@@ -44,7 +44,7 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | Admin settings | what the app's superusers change while it runs ([how to add them](https://pocketone.dev/docs/writing-an-extension#admin-settings)) | the settings API and MCP tools |
 | Migrations | its own tables, tracked apart from the app's `pb_migrations` | `_<name>_*` collections |
 | `BindJS`, `TypeScript()` | a global for hooks and page code (`$llm`, `$kv`) and its types | the [JavaScript API](https://pocketone.dev/docs/reference/javascript) |
-| Dashboard pages | a [folder of pages](https://pocketone.dev/docs/writing-an-extension#dashboard-pages) through `superdash.pages/v1` | the dashboard's sidebar and tabs |
+| Dashboard pages | a [`ui/main.js`](https://pocketone.dev/docs/writing-an-extension#dashboard-pages) and a folder of pages through `superdash.pages/v1` | PocketBase's dashboard, and Superdash |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
 Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
@@ -79,7 +79,7 @@ A **wire contract** has operations, and every operation is, from one definition:
 | Surface | Where |
 |---|---|
 | An HTTP endpoint | `/api/_c/<contract>/<operation>`: the [Extension APIs](https://pocketone.dev/docs/extensions/apis) reference |
-| A `pocketone` command | `pocketone remote <contract> <operation>`: the [CLI reference](https://pocketone.dev/docs/reference/cli) |
+| A `pocketone` command | `pocketone <contract> <operation>`: the [CLI reference](https://pocketone.dev/docs/reference/cli) |
 | An MCP tool | at `/mcp`: the [MCP tools](https://pocketone.dev/docs/reference/mcp) reference |
 | A hook in Go and JS | `deployv1.OnUpload`, `onDeployUpload`: change the input or refuse the call |
 
@@ -122,7 +122,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 
 | Extension | What it does |
 |---|---|
-| [Access](https://pocketone.dev/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds permissions in the dashboard. |
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [API URL](https://pocketone.dev/docs/extensions/api-url) | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
@@ -133,6 +132,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Config](https://pocketone.dev/docs/extensions/config) | The pocketone.yaml config file, with secrets in a .env beside it. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | pocketone deploy, dev, pull and logs, and the deploy API. |
 | [Desktop](https://pocketone.dev/docs/extensions/desktop) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
+| [Files](https://pocketone.dev/docs/extensions/files) | Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. It never changes a file. |
 | [JSVM](https://pocketone.dev/docs/extensions/jsvm) | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
 | [Litestream](https://pocketone.dev/docs/extensions/litestream) | Point-in-time restore of your database, to any second of the last 72 hours. On by default. |
@@ -145,8 +145,10 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
+| [Roles](https://pocketone.dev/docs/extensions/roles) | Names for sets of scopes, such as Editor, which a superuser makes and gives to the app's accounts. On by default. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
+| [Scopes](https://pocketone.dev/docs/extensions/scopes) | What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | One API for the settings an app's admins change for its extensions. On by default. |
 | [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) | A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks. |
 | [Templates](https://pocketone.dev/docs/extensions/templates) | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. |
@@ -163,7 +165,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Docker](https://pocketone.dev/docs/extensions/docker) | A host provider that runs each instance in its own container. |
 | [Edge](https://pocketone.dev/docs/extensions/edge) | Forwards each request to the edge that owns the instance. |
 | [Firewall](https://pocketone.dev/docs/extensions/firewall) | Peer allow-lists, trusted proxies and rate limits for a host. |
-| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in Superdash of a fleet's edges and the requests they serve. |
+| [Fleet Map](https://pocketone.dev/docs/extensions/fleet-map) | A live map in the dashboard of a fleet's edges and the requests they serve. |
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](https://pocketone.dev/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |

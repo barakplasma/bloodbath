@@ -2,9 +2,9 @@
 // project and sign in.
 //
 //	go run ./example serve --http=127.0.0.1:8090                # the "remote"
-//	go run ./example remote add local http://127.0.0.1:8090    # in a project folder
-//	go run ./example login local                               # opens your browser: admin@example.com / password
-//	go run ./example remote whoami
+//	go run ./example link http://127.0.0.1:8090 --name first   # in a project folder; opens your browser:
+//	                                                            # admin@example.com / password
+//	go run ./example whoami --remote=first
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main
@@ -27,13 +27,13 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
-	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
+	// /api/_c/remote/v1, status, restart, logs) and the link/unlink/login/logout/whoami commands; api-tokens adds API tokens
 	// and oauth-server the OAuth server login signs in through
 	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
-	clicmdv1.Mount(app, app.RootCmd) // the remote, login, logout and link commands; the standard set does this for pocketone
+	clicmdv1.Mount(app, app.RootCmd) // the link, unlink, login, logout and whoami commands; the standard set does this for pocketone
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

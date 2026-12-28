@@ -27,8 +27,6 @@ func (f fakeIssuer) Verify(_ context.Context, secret string) (granttypesv1.Grant
 	}
 	return granttypesv1.Grant{}, apitokensv1.ErrInvalid
 }
-func (fakeIssuer) RegisterScope(apitokensv1.Scope) error             { return nil }
-func (fakeIssuer) Scopes() []apitokensv1.Scope                       { return nil }
 func (fakeIssuer) Reaches(scopes []string, method, path string) bool { return false }
 
 func TestTokensVerifyWithTheInstance(t *testing.T) {

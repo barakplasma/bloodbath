@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
+	"mime"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -40,6 +42,9 @@ type Auth struct {
 	Collection string
 	RecordID   string
 	Email      string
+
+	// IP is the client's address, for a call over the app's HTTP API ("" otherwise): for a public operation to check.
+	IP string
 
 	host bool // authenticated by a multisite host's own auth (HostHandler), which decides who may call
 }
@@ -92,7 +97,16 @@ type RawOut struct {
 	Body        io.ReadCloser
 	ContentType string
 	Status      int // the HTTP status; 0 means 200
+
+	// Name is the file name of a download. With one, browsers save the answer and never show it, and nothing caches it.
+	Name string
+	// Size is the body's length when it's known (0: it isn't), so a client can show progress and notice a short answer.
+	Size int64
 }
+
+// RawStall is how long a RawOut may go without the client taking any of it before the connection ends. It replaces the
+// server's time limit for a whole answer, which a large download would run into.
+var RawStall = 2 * time.Minute
 
 // Stream is an operation result that keeps sending entries: the route sends them as server-sent events, one
 // `event: <op>` per entry, the initial ones first, then either what Run pushes as it happens (an answer being written)
@@ -155,12 +169,19 @@ type Op[T any] struct {
 	// Owner and Owned make it an owned operation, acting on one owner's data: Owner names the input field holding the
 	// owner's record id ("" in it: the caller), Owned the one holding a thing's id, whose owner the provider reports
 	// ([Owners]). A target other than the caller needs a grant reaching @all.
-	Owner  string
-	Owned  string
-	RawIn  bool         // the input is the request body (RawIn)
-	In     reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
-	Out    OutKind
-	Invoke func(ctx context.Context, impl T, a Auth, req OpRequest) (any, error)
+	Owner string
+	Owned string
+	// Serving operations need an app that keeps running: a command doesn't start one just for them.
+	Serving bool
+	// NoCommand operations are for programs, such as a fleet's hosts: they get no CLI command.
+	NoCommand bool
+	// Destructive operations delete data, replace the database or do something that can't be taken back, such as a refund
+	// or mailing a whole list. A command asks before it runs one on a linked app, and the MCP tool tells its client.
+	Destructive bool
+	RawIn       bool         // the input is the request body (RawIn)
+	In          reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
+	Out         OutKind
+	Invoke      func(ctx context.Context, impl T, a Auth, req OpRequest) (any, error)
 }
 
 func (op *Op[T]) method() string {
@@ -407,7 +428,8 @@ func (w *Wire[T]) info() WireInfo {
 	for i := range w.Ops {
 		op := &w.Ops[i]
 		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Public: op.Public,
-			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out, Fanout: w.C.card == Many}
+			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out, Fanout: w.C.card == Many,
+			Serving: op.Serving, NoCommand: op.NoCommand, Destructive: op.Destructive}
 		if !op.Public {
 			wi.Ops[i].Scope = w.scopeOf(op)
 		}
@@ -423,20 +445,23 @@ type WireInfo struct {
 
 // OpInfo is one operation: METHOD /api/_c/<id>/<Path>.
 type OpInfo struct {
-	Name   string // snake case: whoami, detect_url
-	Desc   string
-	Method string
-	Path   string
-	Public bool // needs no caller; Proof says how it proves the request
-	Proof  string
-	Owner  string // owned: the input field holding the owner's record id
-	Owned  string // owned: the input field holding a thing's id (the provider reports its owner)
-	Scope  string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
-	Read   bool
-	RawIn  bool
-	In     reflect.Type // nil: no input (or RawIn)
-	Out    OutKind
-	Fanout bool // the contract has many providers: the result is a Fanout, one entry per provider
+	Name        string // snake case: whoami, detect_url
+	Desc        string
+	Method      string
+	Path        string
+	Public      bool // needs no caller; Proof says how it proves the request
+	Proof       string
+	Owner       string // owned: the input field holding the owner's record id
+	Owned       string // owned: the input field holding a thing's id (the provider reports its owner)
+	Scope       string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
+	Read        bool
+	RawIn       bool
+	In          reflect.Type // nil: no input (or RawIn)
+	Out         OutKind
+	Serving     bool // needs an app that keeps running
+	NoCommand   bool // for programs: no CLI command
+	Destructive bool // it deletes data or can't be taken back
+	Fanout      bool // the contract has many providers: the result is a Fanout, one entry per provider
 }
 
 // Wires describes every wire contract linked into the binary, by id. Routed contracts (their own API shape) aren't
@@ -555,6 +580,36 @@ func providedWires(app core.App) []mounter {
 	return mine
 }
 
+var (
+	uisMu sync.Mutex
+	uis   = map[ContractID]core.UIExtension{}
+)
+
+// UI gives the contract a dashboard screen (an admin extension: main.js and friends in fsys), shown on every app that
+// provides the contract, whichever extension provides it. The screen calls the contract's API, so it works the same
+// for every provider. Call it where the contract is declared. It's for what draws many extensions' data, as settings/v1
+// does; a feature's own screens go in its extension.
+func (c *Contract[T]) UI(name string, fsys fs.FS) *Contract[T] {
+	uisMu.Lock()
+	uis[c.id] = core.UIExtension{Name: name, FS: fsys}
+	uisMu.Unlock()
+	return c
+}
+
+// mountUIs adds the dashboard screens of the contracts app provides.
+func mountUIs(app core.App, se *core.ServeEvent) {
+	uisMu.Lock()
+	defer uisMu.Unlock()
+	if len(uis) == 0 {
+		return
+	}
+	for _, id := range Provided(app) {
+		if u, ok := uis[id]; ok {
+			se.UIExtensions = append(se.UIExtensions, u)
+		}
+	}
+}
+
 // mountWires binds every wire contract that app's seal gave a provider to app's router.
 func mountWires(app core.App) {
 	mine := providedWires(app)
@@ -565,6 +620,7 @@ func mountWires(app core.App) {
 		for _, w := range mine {
 			w.Mount(app, se)
 		}
+		mountUIs(app, se)
 		return se.Next()
 	})
 }
@@ -690,7 +746,7 @@ func Run[T, In, Out any](ctx context.Context, g *Guard[T], a Auth, op string, in
 	}
 	if o.Public {
 		if a.Kind != "" && a.Scopes != nil && !o.Identity && !holdsNamespace(a.Scopes, g.w.NS) {
-			a = Auth{Via: a.Via}
+			a = Auth{Via: a.Via, IP: a.IP}
 		}
 	} else if err := g.check(ctx, a, o, in); err != nil {
 		return out, err
@@ -878,9 +934,9 @@ func readOpRequest(r *http.Request, rawIn bool) (OpRequest, error) {
 // id and scopes.
 func authOf(e *core.RequestEvent) Auth {
 	if e.Auth == nil {
-		return Auth{Via: "http"}
+		return Auth{Via: "http", IP: e.RealIP()}
 	}
-	a := Auth{Kind: "record", ID: e.Auth.Id, Via: "http",
+	a := Auth{Kind: "record", ID: e.Auth.Id, Via: "http", IP: e.RealIP(),
 		Collection: e.Auth.Collection().Name, RecordID: e.Auth.Id, Email: e.Auth.Email()}
 	if e.Auth.IsSuperuser() {
 		a.Kind = "superuser"
@@ -891,6 +947,9 @@ func authOf(e *core.RequestEvent) Auth {
 		if a.Scopes != nil && len(a.Scopes) == 0 {
 			a.Scopes = nil // an unscoped token has the owner's full rights
 		}
+	}
+	if limit, limited := AuthLimit(e.Auth); limited {
+		a.Scopes = append([]string{}, limit...) // never nil: a limit to nothing isn't full rights
 	}
 	return a
 }
@@ -973,21 +1032,65 @@ func writeOut(rw http.ResponseWriter, r *http.Request, op string, kind OutKind, 
 			rw.WriteHeader(http.StatusNoContent)
 			return nil
 		}
-		defer ro.Body.Close()
-		if ro.ContentType != "" {
-			rw.Header().Set("Content-Type", ro.ContentType)
-		}
-		if ro.Status != 0 {
-			rw.WriteHeader(ro.Status)
-		}
-		_, err := io.Copy(rw, ro.Body)
-		return err
+		return writeRaw(rw, r, ro)
 	case OutStream:
 		s, _ := out.(Stream)
 		return writeStream(rw, r, op, s)
 	}
 	rw.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(rw).Encode(out)
+}
+
+func writeRaw(rw http.ResponseWriter, r *http.Request, ro RawOut) error {
+	defer ro.Body.Close()
+	h := rw.Header()
+	if ro.ContentType != "" {
+		h.Set("Content-Type", ro.ContentType)
+	}
+	if ro.Name != "" {
+		disposition := mime.FormatMediaType("attachment", map[string]string{"filename": ro.Name})
+		if disposition == "" { // a name no header can hold
+			disposition = "attachment"
+		}
+		h.Set("Content-Disposition", disposition)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		h.Set("Cache-Control", "no-store")
+	}
+	if ro.Size > 0 {
+		h.Set("Content-Length", strconv.FormatInt(ro.Size, 10))
+	}
+	if ro.Status != 0 {
+		rw.WriteHeader(ro.Status)
+	}
+	if r.Method == http.MethodHead { // the headers are the answer
+		return nil
+	}
+	rc := http.NewResponseController(rw)
+	if _, err := io.Copy(&patientWriter{rw, rc}, ro.Body); err != nil {
+		// the status is sent, so the client can't be told; end the connection, or a cut body would look complete
+		_ = rc.SetWriteDeadline(time.Unix(1, 0))
+		return err
+	}
+	// The server sends what it still holds once this returns, so that has a limit too. A server with a WriteTimeout sets a
+	// new one for the connection's next request; on one without, this one would cut it.
+	last := time.Time{}
+	if srv, ok := r.Context().Value(http.ServerContextKey).(*http.Server); ok && srv.WriteTimeout > 0 {
+		last = time.Now().Add(RawStall)
+	}
+	_ = rc.SetWriteDeadline(last)
+	return nil
+}
+
+// patientWriter gives each write its own time limit (RawStall).
+type patientWriter struct {
+	w  io.Writer
+	rc *http.ResponseController
+}
+
+func (p *patientWriter) Write(b []byte) (int, error) {
+	_ = p.rc.SetWriteDeadline(time.Now().Add(RawStall)) // not every server has it
+	return p.w.Write(b)
 }
 
 // writeStream sends s as server-sent events until the client goes away.
@@ -1161,7 +1264,11 @@ func (c *Caller) CallRawOut(ctx context.Context, method, path string, in any) (R
 	if err != nil {
 		return RawOut{}, err
 	}
-	return RawOut{Body: res.Body, ContentType: res.Header.Get("Content-Type")}, nil
+	out := RawOut{Body: res.Body, ContentType: res.Header.Get("Content-Type"), Size: max(res.ContentLength, 0)}
+	if _, params, err := mime.ParseMediaType(res.Header.Get("Content-Disposition")); err == nil {
+		out.Name = params["filename"]
+	}
+	return out, nil
 }
 
 // CallStream opens a GET streaming operation (CallStreamMethod with GET).
@@ -1263,6 +1370,7 @@ type Tool struct {
 	Public      bool           // needs no caller
 	Scope       string         // the token scope it needs ("" when Public); ReadOnly tools also take its read half
 	ReadOnly    bool           // it only reads
+	Destructive bool           // it deletes data or can't be taken back
 	InputSchema map[string]any // JSON Schema of its arguments, from the operation's input type
 	Call        func(ctx context.Context, a Auth, args json.RawMessage) (any, error)
 }
@@ -1287,6 +1395,7 @@ func (w *Wire[T]) Tools(app core.App) []Tool {
 			Public:      op.Public,
 			Scope:       scope,
 			ReadOnly:    op.reads(),
+			Destructive: op.Destructive,
 			InputSchema: SchemaOf(op.In),
 			Call: func(ctx context.Context, a Auth, args json.RawMessage) (any, error) {
 				a.Via = "mcp"

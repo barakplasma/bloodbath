@@ -7,8 +7,11 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"cmp"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
+	"pocketone.dev/ext/extkit"
 )
 
 // NewCommand returns the `token` command (create, list, revoke) for headless setup. It works on the local data dir,
@@ -162,17 +165,20 @@ func tokenRevokeCommand(t *Tokens) *cobra.Command {
 func tokenScopesCommand(t *Tokens) *cobra.Command {
 	return &cobra.Command{
 		Use:          "scopes",
-		Short:        "Lists the scopes extensions registered",
+		Short:        "Lists the scopes a token can be limited to",
 		SilenceUsage: true,
 		RunE: func(c *cobra.Command, args []string) error {
 			w := tabwriter.NewWriter(c.OutOrStdout(), 0, 4, 2, ' ', 0)
 			fmt.Fprintln(w, "SCOPE\tDESCRIPTION\tPATHS")
-			for _, s := range t.Scopes() {
+			for _, s := range scopesv1.List(t.app) {
+				if strings.HasSuffix(s.Name, extkit.AllSuffix) {
+					continue
+				}
 				name := s.Name
 				if s.Values != nil {
 					name += "[=" + orDash(s.Values.Description, "value") + "]"
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\n", name, s.Description, strings.Join(s.Paths, " "))
+				fmt.Fprintf(w, "%s\t%s\t%s\n", name, cmp.Or(s.Description, s.Label), strings.Join(s.Paths, " "))
 			}
 			return w.Flush()
 		},

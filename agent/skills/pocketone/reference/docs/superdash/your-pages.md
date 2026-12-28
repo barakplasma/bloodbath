@@ -22,7 +22,7 @@ export default {
 ```
 
 `allow` says who may open the pages and see them in the sidebar. Without it, only superusers can. With it, superusers need
-to be allowed too.
+to be allowed too. To choose people one by one, name `scopes` instead and give them out as [roles](https://pocketone.dev/docs/superdash/roles).
 
 ## 2. Load the orders
 
@@ -80,6 +80,56 @@ with its code.
 
 Open the `staff` collection, go to its **Sign-in** tab, turn on **Superdash** and save. Staff sign in at `/_/login` and see
 only Home and Packing.
+
+## In the classic dashboard
+
+PocketBase's own dashboard can have the same pages. There a page is a script in the browser that uses the records API. The
+`+superdash.ts` from step 1 is for both dashboards: it has the item, its icon, the tabs and who may open them. Add the
+script's folder in a hook:
+
+```js
+// pb_hooks/packing.pb.js
+$app.onServe().bindFunc((e) => {
+  e.uiExtensions.push({ name: 'packing', fs: $os.dirFS(`${__hooks}/packing`) })
+  return e.next()
+})
+```
+
+```js
+// pb_hooks/packing/main.js
+pocketone.screen('#/packing', async (route, here) => {
+  app.store.title = 'Packing'
+  const orders = app.pb.collection('orders')
+  const data = store({ rows: await orders.getFullList({ filter: 'state != "sent"', sort: 'number' }) })
+  const send = async (o) => {
+    try {
+      await orders.update(o.id, { state: 'sent' })
+      data.rows = data.rows.filter((row) => row.id !== o.id)
+      app.toasts.success('Marked as sent.')
+    } catch (err) {
+      app.checkApiError(err)
+    }
+  }
+  return t.div({ className: 'page' }, here.sidebar(), t.div({ className: 'page-content' },
+    t.header({ className: 'page-header' }, t.nav({ className: 'breadcrumbs' }, t.div({}, 'Packing'))),
+    t.table({}, t.tbody({}, () => data.rows.map((o) => t.tr({},
+      t.td({}, o.number),
+      t.td({}, '$' + o.total),
+      t.td({}, t.button({ className: 'btn sm', onclick: () => send(o) }, 'Mark as sent')),
+    )))),
+  ))
+})
+```
+
+`pocketone.screen` takes the address the page has in Superdash, with `#` in place of `/_`: `/_/packing` is `#/packing`. A
+page further down can have a part that varies, such as `#/packing/{id}`, which is `route.params.id`. `here.sidebar()` draws the
+tabs beside the page when the item has more than one, and `here.label` is the item's name.
+
+A tab is in the classic dashboard when it has a screen there. An account that has one of your items lands on the first, and
+doesn't get Collections. Superusers get your items next to PocketBase's own. When Superdash is off, there's no
+`pocketone.screen`, and your screens aren't there either.
+
+As in Superdash, this opens the screen and doesn't protect the data. The API rules of `orders` do.
 
 ## More
 

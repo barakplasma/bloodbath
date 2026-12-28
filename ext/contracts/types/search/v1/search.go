@@ -9,6 +9,10 @@ package searchtypesv1
 type Viewer struct {
 	Collection string `json:"collection,omitempty"`
 	ID         string `json:"id,omitempty"`
+
+	// Scopes is what the viewer's request is limited to, when it came with an API token or a connected app that is: then
+	// only the permissions among them count. Left out, there's no limit.
+	Scopes []string `json:"scopes,omitzero"`
 }
 
 // RecordRef names a PocketBase record.

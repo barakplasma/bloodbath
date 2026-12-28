@@ -2,19 +2,56 @@ package litestream
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
+	"errors"
+	"io/fs"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
 
+//go:embed ui
+var uiFiles embed.FS
+
+// UI returns the admin extension (main.js): the history and restore part of Settings → Extensions → Litestream. The
+// form under it is rendered from the settings/v1 fields.
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
+}
+
 // Litestream has no routes of its own: restores go through litestream/v1 and its S3 destination through settings/v1.
 func (a *appHistory) onServe(se *core.ServeEvent) error {
-	if err := a.attach(); err != nil {
+	err := a.attach(context.Background())
+	if errors.Is(err, errNotOwner) {
+		extkit.Go(a.app, "litestream: wait for the history", a.attachLater)
+		err = nil
+	}
+	if err != nil {
 		return err
 	}
+	se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 	return se.Next()
+}
+
+// attachLater attaches once the process that has the data folder (a command, or an earlier server) lets go of it.
+func (a *appHistory) attachLater(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(250 * time.Millisecond):
+		}
+		if err := a.attach(ctx); errors.Is(err, errNotOwner) {
+			continue
+		} else if err != nil && ctx.Err() == nil {
+			a.logger().Error("litestream: no history is being kept", "error", err)
+		}
+		return
+	}
 }
 
 // settingsSection is litestream's settings/v1 section: where its history goes (the app's own S3 bucket).
@@ -66,7 +103,7 @@ func (s settingsSection) Save(_ context.Context, values json.RawMessage) (json.R
 		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}
 	}
 	// the history keeps going, now to the new destination (a fresh snapshot there)
-	if err := s.a.reattach(); err != nil {
+	if err := s.a.reattach(); err != nil && !errors.Is(err, errNotOwner) { // attachLater reads the new settings
 		return nil, &extkit.Error{Code: "reattach_failed", Message: "saved, but replication didn't restart: " + err.Error(), Status: 500}
 	}
 	return json.Marshal(toPublic(next))

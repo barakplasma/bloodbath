@@ -4,7 +4,18 @@ declare namespace superdash {
   interface Options {
     /** The folder's places in the sidebar. Without any, its pages only have their addresses. */
     menu?: MenuItem[] | ((ctx: pages.Context) => MenuItem[]);
-    /** Whether the signed-in account may open the folder's pages and see it in the sidebar. Default: superusers only. */
+    /**
+     * The scopes for this folder: a name, and what it lets someone do in a few words, such as `{ 'blog:create': 'Write new
+     * posts' }`. That declares it, as `$scopes.declare` does. For scopes declared elsewhere, a list of names:
+     * `['blog:create']`. An account that holds any of them can open the folder's pages and see it in the sidebar. For one
+     * thing, check its name: `$scopes.can(ctx.auth, 'blog:create')` in code, and `@request.auth.scopes ?= "blog:create"` in
+     * API rules.
+     */
+    scopes?: { [name: string]: string | scopes.Options } | string[];
+    /**
+     * Whether the signed-in account may open the folder's pages and see it in the sidebar, instead of `scopes`.
+     * With neither, only superusers.
+     */
     allow?: (ctx: pages.Context) => boolean;
     /** What the folder puts on the dashboard's home page, for the accounts that may open its pages. */
     home?: (ctx: pages.Context) => HomeCard | HomeCard[] | undefined;

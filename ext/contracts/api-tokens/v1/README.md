@@ -1,13 +1,13 @@
 ---
 owners: ["@benallfree"]
-summary: "An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API."
+summary: "An app's API tokens: check one, read a request's token, limit in-process requests; the token API."
 ---
 
 # api-tokens/v1
 
 An app's API tokens, as other extensions use them. Tokens are scoped: a token limited to scopes works only on the
-requests those scopes reach. Extensions register their own scopes, read the token a request came with, and limit
-requests they make on someone's behalf, all through this package.
+requests those scopes reach. Extensions read the token a request came with and limit requests they make on someone's
+behalf through this package. The scopes themselves are declared with [scopes/v1](../../scopes/v1/README.md).
 
 A wire contract, routed ([tokens.go](tokens.go)), served at `/api/_c/api-tokens/v1`.
 
@@ -24,15 +24,11 @@ A wire contract, routed ([tokens.go](tokens.go)), served at `/api/_c/api-tokens/
 In Go:
 
 ```go
-if tk, ok := tokensv1.Contract.Of(app); ok {
-	tk.RegisterScope(tokensv1.Scope{Name: "notes:write", Description: "Change notes",
-		Paths: []string{"/api/collections/notes/records"}, Methods: []string{"POST", "PATCH", "DELETE"}})
-}
 g := tokensv1.FromRequest(e)                       // the request's token, or nil (a JWT, or none)
 ctx = tokensv1.WithScopes(ctx, []string{"notes:read"}) // requests made with ctx count as limited to these scopes
 ```
 
-A scope registered with `Values` can be held for some values only: `name=value` in the token's scopes
+A scope declared with `Values` can be held for some values only: `name=value` in the token's scopes
 (`instances=abc123`), the bare name meaning every value. Paths don't see values, so the route checks them:
 
 ```go
@@ -41,12 +37,12 @@ if g != nil && !g.HasScopeFor("instances", id) { return e.ForbiddenError("Not th
 vals, all := g.ScopeValues("instances")           // all: every value
 ```
 
-`HoldsScope`, `CoversScope`, `ValuesOf` and `IntersectScopes` do the same on a plain scope list.
+`HoldsScope`, `CoversScope`, `ValuesOf` and `IntersectScopes` in [types/grant](../../types/grant/v1/README.md) do the same on a plain scope list.
 
 ## Provide
 
-Implement `tokensv1.Issuer` (`Verify`, `RegisterScope`, `Scopes`, `Reaches`), authenticate requests that carry a
-token (setting `tokensv1.RequestKey` to the `*Grant`), honour `WithScopes` limits, and serve the token API (the
+Implement `tokensv1.Issuer` (`Verify`, `Reaches`), authenticate requests that carry a
+token (setting `tokensv1.RequestKey` to the `*granttypesv1.Grant`), honour `WithScopes` limits, and serve the token API (the
 provider binds its own routes, `extkit.RouteBinder`).
 
 ## Extensions

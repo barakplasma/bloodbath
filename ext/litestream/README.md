@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.0
+version: 0.2.0
 title: "Litestream"
 group: binary
 summary: "Point-in-time restore of your database, to any second of the last 72 hours. On by default."
@@ -67,8 +67,8 @@ A shorter `snapshot_interval` makes restores faster and uses more storage.
 By default the history is kept next to your database, in `pb_data/litestream/`. That protects you from mistakes in
 your data, but not from losing the disk. To keep it somewhere else, use your own S3-compatible bucket:
 
-1. Open **Backups > Point-in-time restore** in the dashboard.
-2. Below the form, open **The history is kept on the server's disk**. Turn on **Keep the history in my own S3 bucket**
+1. Open **Settings > Extensions > Litestream** in the dashboard.
+2. Turn on **Keep the history in my own S3 bucket**
    and fill in the endpoint, bucket, region, access key and secret. Turn on **Force path-style addressing** for MinIO
    and similar servers. The prefix defaults to `litestream`.
 3. Click **Test** to check that the bucket accepts a write, then **Save**.
@@ -89,19 +89,19 @@ by default).
 
 ### Restore from the dashboard
 
-1. In the dashboard (`/_/`), open **Backups > Point-in-time restore**. It shows how far back you can go. Where the
-   history is kept is folded below the form.
-2. Under **Restore to**, pick a date and time in UTC, then click **Restore**.
-3. The next page says what will be replaced. Click **Restore** there to go ahead.
+1. In the dashboard (`/_/`), open **Settings > Extensions > Litestream**. It shows how far back you can go. Where the
+   history is kept is below that.
+2. Under **Restore to**, pick a date and time in your own time zone, then click **Restore…**.
+3. A panel says what will be replaced. Type the date and time it shows, then click **Restore** to go ahead.
 4. The app keeps serving while the old database is rebuilt, then restarts with it. The page reloads when it's back.
 
 Only superusers see this page. A moment from before the history starts is refused: restore a PocketBase backup under
-**Backups** instead.
+**Settings > Backups** instead.
 
 ### Go back to before a restore
 
 History keeps recording after a restore, so you can restore again, to just before it. The page shows when the last
-restore ran and to what time. **Use the time just before it** fills in the form, then click **Restore**. That's an
+restore ran and to what time. **Use the time just before it** fills in the form, then click **Restore…**. That's an
 ordinary restore: changes made since the first one are replaced too. The button is there while the history still
 reaches that time.
 
@@ -111,16 +111,20 @@ The database the last restore replaced is also kept, in `pb_data/litestream/befo
 
 ```bash
 pocketone litestream status
+pocketone litestream restore --at -2h                                      # in place
 pocketone litestream restore --at 2026-11-11T14:05:00Z --to /tmp/then.db   # a copy, any time
-pocketone litestream restore --at 2026-11-11T14:05:00Z                     # in place
+pocketone litestream restore --at -2h --remote=prod                        # a linked app
 ```
 
-`--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
-from; the app keeps running. Without `--to`, run it while the server is stopped (it refuses while a server has the
-data folder open): the restore is swapped in when the server next starts. Only the process that opened the data
-folder first swaps a restore in (it holds `pb_data/litestream/owner.lock`), so other commands run beside a server
-leave the database alone. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
-was staged (the page's last restore says so): applying it then would lose those writes.
+`--at` takes an RFC 3339 time, a local time (`2026-11-10 15:00`) or a duration from now (`-2h`). A running app restarts to
+apply the restore. With no server running on the folder, the restore is staged and swapped in at the next start. With
+`--to`, you get a copy of the database as it was, to inspect or pull records from; it works on this folder's app only,
+and a running app keeps running. With `--remote`, `restore` asks first; `--yes` skips the question.
+
+Only the process that opened the data folder first restores in place or swaps a restore in (it holds
+`pb_data/litestream/owner.lock`), so a second server on the folder refuses. A staged restore is dropped, not swapped in,
+if the database was written more than five minutes after it was staged (the page's last restore says so): applying it then
+would lose those writes.
 
 ### What it costs
 
@@ -134,10 +138,10 @@ serving, never during CLI commands.
 | Extension | How they fit |
 |---|---|
 | [Multisite](../multisite/README.md) | Litestream is in the standard set, so every instance that runs PocketOne has it, and a restore restarts only that instance. With an isolate runtime ([Pocker](../pocker/README.md)), the `litestream` section sets the defaults for all of them, each instance can override `enabled` and `retention` (below), and sleeping instances cost nothing. |
-| [S3 Fallback](../s3-fallback/README.md) | Mount `litestream` on a backend and every app without its own bucket keeps its history there, under its own prefix. An app's own bucket (Backups > Point-in-time restore) still wins. |
+| [S3 Fallback](../s3-fallback/README.md) | Mount `litestream` on a backend and every app without its own bucket keeps its history there, under its own prefix. An app's own bucket (Settings > Extensions > Litestream) still wins. |
 | [Multitenant](../tenants/README.md) (planned) | Sets each instance's `enabled` and `retention` from its plan, for example a plan without Litestream. |
-| [Superdash](../superdash/README.md) | The dashboard with the **Backups > Point-in-time restore** page. Without it, use the command, the API or an agent. |
-| [Settings](../settings/README.md) | The form for your own bucket, on the same page. The page needs it. |
+| [Superdash](../superdash/README.md) | The same page is at Backups > Point-in-time restore there. |
+| [Settings](../settings/README.md) | The form for your own bucket, on the same page. The page needs it; without it, use the command, the API or an agent. |
 | PocketBase backups | `pb_data/litestream/` is left out of backup zips, and restoring a zip doesn't wipe it. |
 
 ### Per-instance settings (pocker)
@@ -166,8 +170,8 @@ A bucket in an instance's settings is refused, so credentials never sit in insta
   `Restore(ctx, app, at)` restores an app to a time.
 - **litestream/v1.** Litestream provides the [litestream/v1](../contracts/litestream/v1/README.md) contract
   (superusers): `GET /api/_c/litestream/v1` for the window, size, destination and last restore,
-  `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` to restore. From a terminal:
-  `pocketone remote litestream status` and `pocketone remote litestream restore --at -2h`.
+  `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` to restore. The `litestream`
+  commands call it.
 
 ## Example
 
@@ -175,7 +179,7 @@ A bucket in an instance's settings is refused, so credentials never sit in insta
 
 ```go
 // Command example runs one PocketOne app with point-in-time restore: Litestream copies data.db continuously into
-// pb_data/litestream/, and the commands below work on it. The dashboard page needs ext/settings and ext/superdash.
+// pb_data/litestream/, and the commands below work on it. The dashboard page needs ext/settings.
 //
 //	go run ./example serve
 //	go run ./example litestream status
