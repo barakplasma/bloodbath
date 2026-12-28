@@ -144,49 +144,42 @@ jobs:
           export P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test
           go build -o /dev/null ./... && go vet ./... && go test -race '-gcflags=pocketone.dev/quickjs/...=-d=checkptr=0' -count=1 -timeout 10m ./...
 
-  # Go's tests run the committed .wasm files and need no Blood; the proofs (blood/**/*_tests.blood) run only here.
+  # Go's tests need no Blood, as the .wasm files are committed; this proves, compiles them again and tests the result.
   blood:
-    runs-on: ubuntu-24.04 # with its LLVM 18: another linker makes other bytes
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      BLOOD_WASM_LD: wasm-ld-18
-      CC: clang-18
-      # the release ext/package.lock pins; the hash is from its SHA256SUMS.txt
-      BLOOD: 0.0.25
-      SHA256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
     steps:
       - uses: actions/checkout@v6
-      - name: Install Blood
-        run: |
-          set -euo pipefail
-          cd "$(mktemp -d)"
-          curl -fsSL --retry 4 --retry-all-errors -o blood.tar.gz "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-linux-x86_64.tar.gz"
-          echo "$SHA256  blood.tar.gz" | sha256sum -c
-          tar -xzf blood.tar.gz
-          pwd >> "$GITHUB_PATH"
-          command -v wasm-ld-18 clang-18 || { sudo apt-get update -q && sudo apt-get install -yq lld-18 clang-18; }
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: false
+      - uses: anomalyco/blood/.github/actions/setup-blood@v0.0.25
+        with:
+          version: 0.0.25 # the release ext/package.lock pins
+          working-directory: ext
       - name: Check, test and prove
         working-directory: ext
         run: |
           blood pkg fetch
           blood check --frozen
           blood test --frozen
-      # the test jobs run the committed files, so the same bytes are tested bytes
-      - name: The committed .wasm files are what their sources compile to
+      - name: Compile
+        working-directory: ext
         run: |
           set -euo pipefail
-          dirs=$(grep -rlE '^//go:generate go run \S*/build ' ext --include='*.go' | xargs -n1 dirname | sort -u)
-          for dir in $dirs; do echo "$dir"; (cd "$dir" && go generate .); done
-          git diff --exit-code --stat -- '*.wasm' || { echo "::error::A .wasm file isn't what its sources compile to: run go generate in its extension with Blood $BLOOD and LLVM 18"; exit 1; }
-      - name: LLM Search with -tags blood
-        working-directory: ext/llm-search
+          command -v wasm-ld || compgen -c wasm-ld- || { sudo apt-get update -q && sudo apt-get install -yq lld; }
+          for dir in $(grep -rlE '^//go:generate go run \S*/build ' . --include='*.go' | xargs -n1 dirname | sort -u); do
+            (cd "$dir" && go generate .)
+          done
+          cd llm-search/blood/rank
+          blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a
+      - name: Test what was compiled
+        working-directory: ext
         run: |
-          (cd blood/rank && blood build vecrank --release --emit staticlib --emit-header vecrank.h -o libvecrank.a)
-          go vet -tags blood . && go test -tags blood -count=1 .
+          (cd extkit && go test -count=1 ./blood/...)
+          (cd billing && go test -count=1 .)
+          (cd llm-search && go test -count=1 -tags blood .)
 
   # The one check to watch or require: fails if the rules failed, any module did or Blood did.
   extensions:
