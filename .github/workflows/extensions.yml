@@ -27,10 +27,16 @@ on:
         type: string
         default: ""
 
+# A new push to a pull request stops the run of the commit it replaces.
+concurrency:
+  group: extensions-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The timeouts are a little above the slowest run seen, so a job that hangs is stopped soon.
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 3
     outputs:
       modules: ${{ steps.affected.outputs.modules }}
     steps:
@@ -78,7 +84,7 @@ jobs:
     if: needs.plan.outputs.modules != '[]'
     name: test ${{ matrix.module }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -147,7 +153,7 @@ jobs:
   # Go's tests need no Blood, as the .wasm files are committed; this proves, compiles them again and tests the result.
   blood:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
@@ -186,6 +192,7 @@ jobs:
     needs: [plan, test, blood]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - name: Result
         env:
