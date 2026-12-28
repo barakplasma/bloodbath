@@ -10,9 +10,9 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -61,62 +61,83 @@ func (a *API) listFiles(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rel, fsPath, err := resolveFilePath(c, r.URL.Query().Get("path"))
+	rel, _, err := resolveFilePath(c, r.URL.Query().Get("path"))
 	if err != nil {
 		return err
 	}
 	recursive := flag(r, "recursive")
-	st, err := os.Stat(fsPath)
-	if err != nil {
-		name := rel
-		if name == "" {
-			name = "/"
-		}
-		return errf(404, "%s not found", name)
+	notFound := errf(404, "%s not found", orStr(rel, "/"))
+	inst, err := openInstDir(c.dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return notFound
+	} else if err != nil {
+		return err
+	}
+	defer inst.Close()
+	in, name, err := inst.parent(orStr(rel, "."), nil)
+	var st fs.FileInfo
+	if err == nil {
+		defer in.Close()
+		st, err = in.Lstat(name)
+	}
+	var ce *ConflictError
+	if err = readError(rel, err); errors.As(err, &ce) || err == nil && st.Mode()&fs.ModeSymlink != 0 {
+		return notFound
+	} else if err != nil {
+		return err
 	}
 	out := []fileEntry{}
 	if !st.IsDir() {
 		out = append(out, fileEntry{rel, false, st.Size(), mtimeMs(st)})
 	} else {
-		var walk func(dir string) error
-		walk = func(dir string) error {
-			entries, err := os.ReadDir(dir)
+		var walk func(in *os.Root, dir string) error
+		sub := func(in *os.Root, name, rel string, open func(in *os.Root, name, rel string) (*os.Root, error)) error {
+			dir, err := open(in, name, rel)
 			if err != nil {
 				return err
 			}
-			names := make([]string, 0, len(entries))
-			for _, e := range entries {
-				names = append(names, e.Name())
+			defer dir.Close()
+			if looksLikeData(dir) {
+				return nil
 			}
-			sort.Strings(names)
-			for _, name := range names {
+			return walk(dir, rel)
+		}
+		walk = func(in *os.Root, dir string) error {
+			list, err := names(in, dir)
+			if err != nil {
+				return err
+			}
+			for _, name := range list {
 				if len(out) >= maxListEntries {
 					return nil
 				}
-				child := filepath.Join(dir, name)
-				childRel, _ := filepath.Rel(c.dir, child)
-				childRel = filepath.ToSlash(childRel)
-				if !fsv1.IsReachable(childRel) || strings.HasSuffix(name, uploadSuffix) {
+				child := path.Join(dir, name)
+				if !fsv1.IsReachable(child) || strings.HasSuffix(name, uploadSuffix) {
 					continue
 				}
-				fi, err := os.Lstat(child)
-				if err != nil || fi.Mode()&fs.ModeSymlink != 0 || fi.IsDir() && c.data.Holds(dir, name) {
+				fi, err := in.Lstat(name)
+				if err != nil || fi.Mode()&fs.ModeSymlink != 0 || fi.IsDir() && c.data.Holds(filepath.Join(c.dir, filepath.FromSlash(dir)), name) {
 					continue
 				}
 				size := fi.Size()
 				if fi.IsDir() {
 					size = 0
 				}
-				out = append(out, fileEntry{childRel, fi.IsDir(), size, mtimeMs(fi)})
+				out = append(out, fileEntry{child, fi.IsDir(), size, mtimeMs(fi)})
 				if fi.IsDir() && recursive {
-					if err := walk(child); err != nil {
+					if err := sub(in, name, child, openSub); err != nil {
 						return err
 					}
 				}
 			}
 			return nil
 		}
-		if err := walk(fsPath); err != nil {
+		if rel == "" {
+			err = walk(inst.root, "")
+		} else {
+			err = sub(in, name, rel, openToRead)
+		}
+		if err != nil {
 			return err
 		}
 	}

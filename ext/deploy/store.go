@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"slices"
@@ -108,8 +109,12 @@ func sha256File(path string) (string, error) {
 		return "", err
 	}
 	defer f.Close()
+	return sha256Of(f)
+}
+
+func sha256Of(r io.Reader) (string, error) {
 	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
+	if _, err := io.Copy(h, r); err != nil {
 		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
@@ -121,6 +126,10 @@ func copyFile(src, dest string) error {
 		return err
 	}
 	defer in.Close()
+	return copyTo(in, dest)
+}
+
+func copyTo(in io.Reader, dest string) error {
 	out, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
@@ -132,32 +141,57 @@ func copyFile(src, dest string) error {
 	return out.Close()
 }
 
-func (s *Store) hashWithCache(path string, size, mtime int64) (string, error) {
-	s.mu.Lock()
-	c, ok := s.hashCache[path]
-	s.mu.Unlock()
-	if ok && c.size == size && c.mtime == mtime {
-		return c.hash, nil
+// hashFile describes the regular file at name in the open folder in, with its hash from the cache if its size and time
+// are still the same. A file the app replaces meanwhile is looked at again.
+func (s *Store) hashFile(in *os.Root, name, rel string, fi fs.FileInfo) (currentFile, error) {
+	for try := 1; ; try++ {
+		cur, err := s.hashSeen(in, name, rel, fi)
+		var ce *ConflictError
+		if err == nil || !errors.As(err, &ce) || try == 5 {
+			return cur, err
+		}
+		again, lerr := in.Lstat(name)
+		if lerr != nil || !again.Mode().IsRegular() {
+			return cur, err
+		}
+		fi = again
 	}
-	h, err := sha256File(path)
+}
+
+func (s *Store) hashSeen(in *os.Root, name, rel string, fi fs.FileInfo) (currentFile, error) {
+	cur := currentFile{path: rel, info: fi, size: fi.Size(), mtime: fi.ModTime().UnixNano()}
+	s.mu.Lock()
+	c, ok := s.hashCache[rel]
+	s.mu.Unlock()
+	if ok && c.size == cur.size && c.mtime == cur.mtime {
+		cur.hash = c.hash
+		return cur, nil
+	}
+	f, err := openSeen(in, name, rel, fi)
 	if err != nil {
-		return "", err
+		return cur, err
+	}
+	defer f.Close()
+	if cur.hash, err = sha256Of(f); err != nil {
+		return cur, readError(rel, err)
 	}
 	s.mu.Lock()
-	s.hashCache[path] = hashEntry{size, mtime, h}
+	s.hashCache[rel] = hashEntry{cur.size, cur.mtime, cur.hash}
 	s.mu.Unlock()
-	return h, nil
+	return cur, nil
 }
 
 type currentFile struct {
-	path        string
+	path        string // relative to the instance folder
+	info        fs.FileInfo
 	size, mtime int64
 	hash        string
 }
 
 // scan walks the code set in the instance folder. Symlinks in the code set are refused. The root node_modules is
 // walked only when withNodeModules is set; there, anything a deploy can't represent (symlinks, .git* entries, special
-// files) marks the whole folder for replacement instead of failing.
+// files) marks the whole folder for replacement instead of failing. The app may change its folders meanwhile: every read
+// goes through instDir, and a folder that changes during the scan is a *ConflictError. So is a file, unless hashFile finds a new one there.
 func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replaceNodeModules bool, err error) {
 	files = map[string]currentFile{}
 	if _, err := os.Stat(s.instanceDir); err != nil {
@@ -167,35 +201,49 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 	if err := data.Err(); err != nil {
 		return nil, false, err
 	}
-	var walk func(dir string) error
-	walk = func(dir string) error {
-		entries, err := os.ReadDir(dir)
+	inst, err := openInstDir(s.instanceDir)
+	if err != nil {
+		return nil, false, err
+	}
+	defer inst.Close()
+	var walk func(in *os.Root, dir string) error
+	sub := func(in *os.Root, name, rel string) error {
+		dir, err := openSub(in, name, rel)
 		if err != nil {
 			return err
 		}
-		for _, e := range entries {
-			name := e.Name()
-			fsPath := filepath.Join(dir, name)
-			rel, _ := filepath.Rel(s.instanceDir, fsPath)
-			rel = filepath.ToSlash(rel)
+		defer dir.Close()
+		if !isNodeModulesPath(rel) && looksLikeData(dir) {
+			return nil
+		}
+		return walk(dir, rel)
+	}
+	walk = func(in *os.Root, dir string) error {
+		list, err := names(in, dir)
+		if err != nil {
+			return err
+		}
+		for _, name := range list {
+			rel := path.Join(dir, name)
+			fsPath := filepath.Join(s.instanceDir, filepath.FromSlash(rel))
 			inNM := isNodeModulesPath(rel)
-			if dir == s.instanceDir && !fsv1.IsCodeRoot(name) && !(withNodeModules && name == fsv1.NodeModulesDir) {
+			if dir == "" && !fsv1.IsCodeRoot(name) && !(withNodeModules && name == fsv1.NodeModulesDir) {
 				continue
 			}
-			st, err := os.Lstat(fsPath)
+			st, err := in.Lstat(name)
 			if err != nil {
-				return err
-			}
-			if !st.Mode().IsRegular() && (data.Is(fsPath) || !inNM && fsv1.LooksLikeData(fsPath)) {
-				continue
+				return readError(rel, err)
 			}
 			mode := st.Mode()
+			if !mode.IsRegular() && data.Is(fsPath) {
+				continue
+			}
 			add := func() error {
-				h, err := s.hashWithCache(fsPath, st.Size(), st.ModTime().UnixNano())
+				f, err := s.hashFile(in, name, rel, st)
 				if err != nil {
 					return err
 				}
-				files[rel] = currentFile{fsPath, st.Size(), st.ModTime().UnixNano(), h}
+				files[rel] = f
 				return nil
 			}
 			if inNM {
@@ -205,7 +253,7 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 						return err
 					}
 				case mode.IsDir() && fsv1.IsCodePath(rel+"/x"):
-					if err := walk(fsPath); err != nil {
+					if err := sub(in, name, rel); err != nil {
 						return err
 					}
 				case rel == fsv1.NodeModulesDir && mode.IsRegular():
@@ -216,7 +264,7 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 				continue
 			}
 			if mode&fs.ModeSymlink != 0 {
-				if fsv1.IsCodePath(rel) {
+				if fsv1.IsCodePath(rel) && !fsv1.LooksLikeData(fsPath) {
 					return &ConflictError{rel + " is a symlink; remove it and redeploy"}
 				}
 				continue
@@ -224,7 +272,7 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 			if mode.IsDir() {
 				// .git* dirs (and node_modules outside the root) are never walked into
 				if fsv1.IsCodePath(rel + "/x") {
-					if err := walk(fsPath); err != nil {
+					if err := sub(in, name, rel); err != nil {
 						return err
 					}
 				}
@@ -239,7 +287,7 @@ func (s *Store) scan(withNodeModules bool) (files map[string]currentFile, replac
 		}
 		return nil
 	}
-	err = walk(s.instanceDir)
+	err = walk(inst.root, "")
 	return files, replaceNodeModules, err
 }
 
@@ -470,8 +518,10 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 	}
 	now := time.Now()
 	type copyJob struct {
-		src, dest string
-		size      int64
+		blob string
+		file currentFile // in the instance folder, if blob is ""
+		dest string
+		size int64
 	}
 	var copies []copyJob
 	var copyBytes int64
@@ -491,10 +541,10 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 				}
 				continue
 			}
-			copies = append(copies, copyJob{blob, dest, size})
+			copies = append(copies, copyJob{blob: blob, dest: dest, size: size})
 			copyBytes += size
 		} else if f, ok := byHash[hash]; ok {
-			copies = append(copies, copyJob{f.path, dest, f.size})
+			copies = append(copies, copyJob{file: f, dest: dest, size: f.size})
 			copyBytes += f.size
 		} else {
 			addMissing(hash)
@@ -510,7 +560,13 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 		}
 		defer func() { done(copyBytes) }()
 		for _, c := range copies {
-			if err := copyFile(c.src, c.dest); err != nil {
+			if c.blob != "" {
+				err = copyFile(c.blob, c.dest)
+			} else {
+				err = s.copyCurrent(c.file, c.dest)
+			}
+			var ce *ConflictError
+			if err != nil && !errors.As(err, &ce) { // a file the app changed since the scan is missing, below
 				return fail(err)
 			}
 			done(c.size)
@@ -542,6 +598,21 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 		}
 	}
 	return st, nil
+}
+
+// copyCurrent copies a file of the instance's to dest; a *ConflictError if it isn't the one the scan saw.
+func (s *Store) copyCurrent(f currentFile, dest string) error {
+	inst, err := openInstDir(s.instanceDir)
+	if err != nil {
+		return readError(f.path, err)
+	}
+	defer inst.Close()
+	in, err := openSeen(inst.root, filepath.FromSlash(f.path), f.path, f.info)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	return copyTo(in, dest)
 }
 
 func hashSet(m Manifest) map[string]bool {

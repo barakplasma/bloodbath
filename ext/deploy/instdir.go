@@ -7,13 +7,16 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 )
 
-// instDir changes files in an instance folder while the app may be running, and moving its folders around. Every change
-// is one name in an open folder that was reached from the top one folder at a time, never through a symbolic link, so
-// a link the app makes in between leads it nowhere else. If the app moves the open folder, the change goes along with it.
+// instDir reads and changes files in an instance folder while the app may be running, and moving its folders around.
+// Every change is one name in an open folder that was reached from the top one folder at a time, never through a
+// symbolic link, so a link the app makes in between leads it nowhere else. If the app moves the open folder, the change
+// goes along with it. A file or folder opened for reading is checked to be the one seen in the open folder above it.
 type instDir struct{ root *os.Root }
 
 func openInstDir(dir string) (*instDir, error) {
@@ -71,7 +74,7 @@ func openFolder(in *os.Root, name, rel string, missing func(in *os.Root, name, r
 	}
 	if opened, err := dir.Stat("."); err != nil || !os.SameFile(fi, opened) {
 		_ = dir.Close()
-		return nil, &ConflictError{rel + " changed during the deploy"}
+		return nil, &ConflictError{rel + " changed meanwhile; try again"}
 	}
 	return dir, nil
 }
@@ -79,21 +82,31 @@ func openFolder(in *os.Root, name, rel string, missing func(in *os.Root, name, r
 // changeError is a failed step on rel as the deploy answers it: a *ConflictError when the app changed its folders
 // meanwhile, else the cause, without the server's paths.
 func changeError(rel string, err error) error {
+	return conflictOr(rel, err, " changed during the deploy; deploy again")
+}
+
+// readError is changeError for a step that only reads.
+func readError(rel string, err error) error {
+	return conflictOr(rel, err, " changed while it was read; try again")
+}
+
+func conflictOr(rel string, err error, changed string) error {
 	var ce *ConflictError
 	if err == nil || errors.As(err, &ce) {
 		return err
 	}
+	rel = orStr(rel, "the app's folder")
 	var errno syscall.Errno
 	if errors.As(err, &errno) {
 		moved := false
-		for _, target := range []error{fs.ErrNotExist, fs.ErrExist, syscall.ENOTDIR, syscall.EISDIR, syscall.ENOTEMPTY, syscall.ELOOP} {
+		for _, target := range []error{fs.ErrNotExist, fs.ErrExist, syscall.ENOTDIR, syscall.EISDIR, syscall.ENOTEMPTY, syscall.ELOOP, syscall.ENXIO, syscall.EOPNOTSUPP} {
 			moved = moved || errors.Is(errno, target)
 		}
 		if !moved {
 			return fmt.Errorf("%s: %w", rel, errno)
 		}
-	} // else os.Root's own error: a path that leads out of the folder
-	return &ConflictError{rel + " changed during the deploy; deploy again"}
+	} // else errChanged, or os.Root's own error: a path that leads out of the folder
+	return &ConflictError{rel + changed}
 }
 
 // size is a file's size, 0 if it isn't there.
@@ -102,4 +115,62 @@ func (d *instDir) size(rel string) int64 {
 		return fi.Size()
 	}
 	return 0
+}
+
+// maxDepth is how many folders deep a scan or a listing goes: each one on the way down stays open.
+const maxDepth = 100
+
+// openSub opens the folder at name in an open folder to read it, if it isn't too deep. rel is its path.
+func openSub(in *os.Root, name, rel string) (*os.Root, error) {
+	if strings.Count(rel, "/") >= maxDepth {
+		return nil, &ConflictError{rel + " is more than " + strconv.Itoa(maxDepth) + " folders deep"}
+	}
+	return openToRead(in, name, rel)
+}
+
+func openToRead(in *os.Root, name, rel string) (*os.Root, error) {
+	dir, err := openFolder(in, name, rel, nil)
+	return dir, readError(rel, err)
+}
+
+// names lists an open folder, sorted. rel is its path.
+func names(dir *os.Root, rel string) ([]string, error) {
+	f, err := dir.Open(".")
+	if err != nil {
+		return nil, readError(rel, err)
+	}
+	defer f.Close()
+	list, err := f.Readdirnames(-1)
+	slices.Sort(list)
+	return list, readError(rel, err)
+}
+
+// looksLikeData is fsv1.LooksLikeData for an open folder.
+func looksLikeData(dir *os.Root) bool {
+	for _, name := range []string{"data.db", "auxiliary.db"} {
+		if fi, err := dir.Lstat(name); err != nil || fi.IsDir() {
+			return false
+		}
+	}
+	return true
+}
+
+var errChanged = errors.New("not what was seen there")
+
+// openSeen opens the regular file at name in an open folder for reading; seen is what Lstat said it is, and rel its
+// path for errors. It never waits: a named pipe that took the file's place is refused.
+func openSeen(in *os.Root, name, rel string, seen fs.FileInfo) (*os.File, error) {
+	f, err := in.OpenFile(name, os.O_RDONLY|openNonblock, 0)
+	if err != nil {
+		return nil, readError(rel, err)
+	}
+	opened, err := f.Stat()
+	if err == nil && !os.SameFile(seen, opened) {
+		err = errChanged
+	}
+	if err != nil {
+		_ = f.Close()
+		return nil, readError(rel, err)
+	}
+	return f, nil
 }

@@ -60,6 +60,9 @@ func validateManifest(raw any) (Manifest, error) {
 			return nil, &ManifestError{p + " is outside the deployable set (pb_* except pb_data, package.json, bun.lock(b), patches/, " +
 				"node_modules/ at the project root; no .git* files, no node_modules inside other folders)"}
 		}
+		if strings.Count(p, "/") > maxDepth { // the next deploy's scan would refuse it
+			return nil, &ManifestError{fmt.Sprintf("%s is more than %d folders deep", p, maxDepth)}
+		}
 		h, _ := obj[p].(string)
 		if !isSha256Hex(h) {
 			return nil, &ManifestError{p + ": expected a lowercase sha256 hex digest"}
