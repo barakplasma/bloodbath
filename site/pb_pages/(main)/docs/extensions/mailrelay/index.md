@@ -7,7 +7,7 @@ source: "ext/mailrelay/README.md"
 
 # Mail Relay
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Outgoing mail for instances on a [multisite host](/docs/extensions/multisite) that haven't set up SMTP, when they share one
 process: isolates (an isolate runtime such as [Pocker](/docs/extensions/pocker)).

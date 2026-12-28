@@ -30167,7 +30167,7 @@ Source: https://pocketone.dev/docs/extensions/ses
 
 # Amazon SES
 
-Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Amazon SES bounces and complaints](https://pocketone.dev/docs/ses). This page is the technical
 > reference.
@@ -30322,7 +30322,7 @@ Source: https://pocketone.dev/docs/extensions/api-tokens
 
 # API Tokens
 
-Version 0.4.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.5.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [API tokens](https://pocketone.dev/docs/tokens). This page is the technical reference.
 
@@ -30720,7 +30720,7 @@ Source: https://pocketone.dev/docs/extensions/api-url
 
 # API URL
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketBase's **Application URL** is where people open your site. When the site is somewhere else than this app (a
 frontend on another host), extensions can't use that address for links and webhook addresses that have to reach the
@@ -31013,7 +31013,7 @@ Source: https://pocketone.dev/docs/extensions/bulkmail
 
 # Bulk Mail
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Bulk mail](https://pocketone.dev/docs/bulk-mail). This page is the technical reference.
 
@@ -31548,7 +31548,7 @@ Source: https://pocketone.dev/docs/extensions/cache
 
 # Cache
 
-Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Extensions and apps often compute the same thing many times: a rendered page, an answer from another API, a compiled
 module. Cache gives them named buckets to keep those results in, as bytes or as the Go values themselves, from one
@@ -31790,7 +31790,7 @@ Source: https://pocketone.dev/docs/extensions/check
 
 # Check
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 `pocketone check` reads an app folder and lists what won't work, or might not, once the app runs on PocketOne and the
 newest PocketBase: code written for PocketBase 0.22, the retired PocketPages 0.x (0.9 and older don't start), calls
@@ -31937,7 +31937,7 @@ Source: https://pocketone.dev/docs/extensions/config
 
 # Config
 
-Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's config file: `pocketone.yaml`, with secrets in a `.env` beside it. Put your app's settings in one file
 instead of a long line of flags. Each extension has its own section in the file.
@@ -32201,7 +32201,7 @@ Source: https://pocketone.dev/docs/extensions/deploy
 
 # Deploy
 
-Version 0.2.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Deploy and live sync](https://pocketone.dev/docs/deploy). This page is the technical reference.
 
@@ -32556,7 +32556,7 @@ Source: https://pocketone.dev/docs/extensions/desktop
 
 # Desktop
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 The same app folder you run with `pocketone serve` becomes a desktop app: `pocketone desktop build` compiles your
 `pb_hooks`, `pb_migrations` and `pb_public` into one executable that runs the app's server on a private `127.0.0.1`
@@ -32882,7 +32882,7 @@ Source: https://pocketone.dev/docs/extensions/jsvm
 
 # JSVM
 
-Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS API as PocketBase (`$app`, `onX`,
 `routerAdd`, `cronAdd`, `$http`, `$security`, ...) on QuickJS, with one VM per app:
@@ -33774,7 +33774,7 @@ Source: https://pocketone.dev/docs/extensions/kv
 
 # Key-Value Store
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 A place for an app's settings and small pieces of state: a name and a value, kept without a collection or a migration.
 Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes them with
@@ -33897,7 +33897,7 @@ Source: https://pocketone.dev/docs/extensions/litestream
 
 # Litestream
 
-Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Point-in-time restore](https://pocketone.dev/docs/restore). This page is the technical reference.
 
@@ -34172,7 +34172,7 @@ Source: https://pocketone.dev/docs/extensions/llm
 
 # LLM
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
 embeddings. You add providers in AI → Providers, each with your own key, and every call names its model as
@@ -34653,7 +34653,7 @@ Source: https://pocketone.dev/docs/extensions/llm-search
 
 # LLM Search
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](https://pocketone.dev/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
@@ -34906,7 +34906,7 @@ Source: https://pocketone.dev/docs/extensions/llms-txt
 
 # llms.txt
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [llms.txt for AI agents](https://pocketone.dev/docs/llms-txt). This page is the technical reference.
 
@@ -35094,7 +35094,7 @@ Source: https://pocketone.dev/docs/extensions/mcp
 
 # MCP
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [MCP for AI agents](https://pocketone.dev/docs/mcp). This page is the technical reference.
 
@@ -35611,7 +35611,7 @@ Source: https://pocketone.dev/docs/extensions/oauth-server
 
 # OAuth Server
 
-Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Sign in with OAuth](https://pocketone.dev/docs/oauth). This page is the technical reference.
 
@@ -35988,7 +35988,7 @@ Source: https://pocketone.dev/docs/extensions/pages
 
 # Pages
 
-Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.4.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [PocketOne apps](https://pocketone.dev/docs/pages/sites). This page is the technical reference.
 
@@ -36944,7 +36944,7 @@ Source: https://pocketone.dev/docs/extensions/remotes
 
 # Remotes
 
-Version 0.1.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Remote CLI](https://pocketone.dev/docs/remote). This page is the technical reference.
 
@@ -37232,7 +37232,7 @@ Source: https://pocketone.dev/docs/extensions/robots-txt
 
 # robots.txt
 
-Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [robots.txt](https://pocketone.dev/docs/robots-txt). This page is the technical reference.
 
@@ -38016,7 +38016,7 @@ Source: https://pocketone.dev/docs/extensions/scopes
 
 # Scopes
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 A scope is one thing an app's code can do for someone, by name: `posts:publish`, `billing:refunds`. Extensions and the app's
 code declare scopes and check them. A superuser decides who holds which, in [roles](https://pocketone.dev/docs/extensions/roles) or in this extension's
@@ -38353,7 +38353,7 @@ Source: https://pocketone.dev/docs/extensions/sitemap-xml
 
 # sitemap.xml
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [sitemap.xml](https://pocketone.dev/docs/sitemap-xml). This page is the technical reference.
 
@@ -38532,7 +38532,7 @@ Source: https://pocketone.dev/docs/extensions/templates
 
 # Templates
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 Some extensions serve pages of their own, such as the OAuth sign-in, consent and MFA screens the CLI and MCP agents
 sign in through. Templates lets you restyle them: eject an extension's templates into your app's `pb_templates`
@@ -38895,7 +38895,7 @@ Source: https://pocketone.dev/docs/extensions/vacuum
 
 # Vacuum
 
-Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Vacuum](https://pocketone.dev/docs/vacuum). This page is the technical reference.
 
@@ -39334,7 +39334,7 @@ Source: https://pocketone.dev/docs/extensions/edge
 
 # Edge
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 The fleet layer for a [Multisite](https://pocketone.dev/docs/extensions/multisite): several servers (edges) share one set of instances, any edge accepts
 any request, and a request for an instance another edge runs is forwarded there over the private network. Works with
@@ -39731,7 +39731,7 @@ Source: https://pocketone.dev/docs/extensions/mothership
 
 # Mothership
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 A control plane for a fleet of edges. The mothership is a PocketOne app that records which edges exist and which
 instances run where. Each edge asks it about a hostname the first time a request names one, follows changes to that
@@ -40158,7 +40158,7 @@ Source: https://pocketone.dev/docs/extensions/pocker
 
 # Pocker
 
-Version 0.1.6 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.7 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough: [PocketBase isolates](https://pocketone.dev/docs/isolates). This page is the technical reference.
 
@@ -40712,7 +40712,7 @@ Source: https://pocketone.dev/docs/extensions/sandbox
 
 # Sandbox
 
-Version 0.0.6 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.7 · Owners: [@benallfree](https://github.com/benallfree)
 
 Confines one PocketOne app's JS hooks and migrations, so apps from people you don't know can share one process.
 File access stays inside the app's folder, host primitives are gone, every JS call has a time limit, raw SQL can't
@@ -41307,7 +41307,7 @@ Source: https://pocketone.dev/docs/extensions/mailrelay
 
 # Mail Relay
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Outgoing mail for instances on a [multisite host](https://pocketone.dev/docs/extensions/multisite) that haven't set up SMTP, when they share one
 process: isolates (an isolate runtime such as [Pocker](https://pocketone.dev/docs/extensions/pocker)).
@@ -41605,7 +41605,7 @@ Source: https://pocketone.dev/docs/extensions/billing
 
 # Billing
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 Billing lets an app sell. You list SKUs (each thing you sell, in each configuration), each with a price at your payment processor and what it grants (`instances: 1`,
 `seats: 5`). Signed-in users, or visitors when pay-first is on, check out. Billing keeps every subscription and order
@@ -41752,7 +41752,7 @@ Source: https://pocketone.dev/docs/extensions/creem
 
 # Creem
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 Creem is a payment processor for [Billing](https://pocketone.dev/docs/extensions/billing). Buyers pay on Creem's hosted checkout page,
 Creem's webhooks keep Billing's items current, and owners manage cards and receipts in Creem's customer portal.
@@ -42026,7 +42026,7 @@ Source: https://pocketone.dev/docs/extensions/paddle
 
 # Paddle
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 Paddle is a payment processor for [Billing](https://pocketone.dev/docs/extensions/billing). Paddle sells as merchant of record: buyers pay
 Paddle, Paddle collects and files sales tax and VAT, and it handles refunds' approval and disputes. Paddle's webhooks
@@ -42151,7 +42151,7 @@ Source: https://pocketone.dev/docs/extensions/stripe
 
 # Stripe
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 Stripe is a payment processor for [Billing](https://pocketone.dev/docs/extensions/billing). Buyers pay on Stripe's hosted Checkout page,
 Stripe's webhooks keep Billing's items current, and owners manage cards and invoices in Stripe's Customer Portal.
@@ -42395,7 +42395,7 @@ Source: https://pocketone.dev/docs/extensions/mailtrap
 
 # Mail Trap
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 A development mail catcher (like MailDev or Mailpit) for testing an extension or app that sends mail. In dev mode, an
 app whose SMTP is off sends its mail here instead of the host's `sendmail`, and you read it at http://127.0.0.1:8025.
@@ -42526,7 +42526,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 
 # Standard Set
 
-Version 0.1.5 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 The extensions every PocketOne app has: scopes (what the app's accounts and tokens may do, `$scopes`), roles (named sets of scopes, `$roles`), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), a key-value store ($kv), and a read-only view of the app's files. Every

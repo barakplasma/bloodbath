@@ -7,7 +7,7 @@ source: "ext/api-url/README.md"
 
 # API URL
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketBase's **Application URL** is where people open your site. When the site is somewhere else than this app (a
 frontend on another host), extensions can't use that address for links and webhook addresses that have to reach the
