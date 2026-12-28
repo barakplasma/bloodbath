@@ -78,4 +78,4 @@ The `--force` flag overwrites your copy. A script that pulls into a fresh checko
 
 You can also name the paths you want, as in `pocketone pull pb_hooks`.
 
-These changes ship in the next PocketOne alpha. The docs for these commands are [Remote CLI](/docs/remote) and [Deploy](/docs/deploy).
+These changes are in PocketOne v0.0.1-alpha.18. The docs for these commands are [Remote CLI](/docs/remote) and [Deploy](/docs/deploy).
