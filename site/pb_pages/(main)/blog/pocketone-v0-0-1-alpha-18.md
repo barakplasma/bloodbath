@@ -1,6 +1,6 @@
 ---
-title: "PocketOne alpha.18: npm packages in hooks and a Files page"
-description: PocketOne v0.0.1-alpha.18 adds Node and web APIs to hooks, a Files page, and a second dashboard called Superdash.
+title: "PocketOne alpha.18: roles, a blog starter kit, and npm packages in hooks"
+description: PocketOne v0.0.1-alpha.18 adds Node and web APIs to hooks, a Files page, a second dashboard called Superdash, roles for your users, and a blog starter kit called PocketPress.
 date: 2026-12-27
 author: Ben Allfree
 tags: release
@@ -32,9 +32,32 @@ Each command prints which app it's using, and one that deletes data on a linked 
 
 ## Superdash
 
-Every app has a second dashboard now, called [Superdash](/docs/superdash). PocketBase's dashboard is still the one that opens, and a link at the top of it switches you over. You can let your app's own users sign in to Superdash, and they only see the pages you open to them.
+Every app has a second dashboard now, called [Superdash](/docs/superdash). PocketBase's dashboard is still the one that opens, and a link at the top of it switches you over. You can let your app's own users sign in to both of them, and they only see what you've opened to them.
 
 The settings pages for extensions are in both dashboards, and so are Mail and Billing.
+
+## Roles
+
+You can now give people roles, such as Editor or Author. In a hooks file, you list the things people can do in your app:
+
+```js
+$scopes.declare({
+  'posts:write': 'Write posts',
+  'posts:publish': 'Publish posts',
+})
+```
+
+Then you make the roles in the dashboard, tick what each one can do, and give them to people. A hook checks with `$scopes.can(e.auth, 'posts:publish')`, and an API rule with `@request.auth.scopes ?= "posts:publish"`. [Roles](/docs/superdash/roles) has the rest.
+
+## PocketPress
+
+PocketPress is a new starter kit for a blog and CMS. Authors write posts and send them for review, editors publish them, and admins look after the pages and the menu too. Readers can make an account and comment, and an agent can write and publish over MCP.
+
+```bash
+pocketone pages create myblog --starter pocketpress
+```
+
+The screens for writing are in both dashboards. They're ordinary files in your app, so you can also use them as an example for your own. [PocketPress](/docs/starters/pocketpress) shows how to set it up.
 
 ## Skills over MCP
 
@@ -60,13 +83,15 @@ You can also run `curl -fsSL https://pocketone.dev/install.sh | sh` on macOS and
 
 1. Stop `pocketone dev` if it's running.
 2. If your hooks use `$wasm`, change them to load the `.pb.wasm` file with `require()` and call its `run()` or `runJSON()`, because `$wasm` is gone. Remove the `wasm` section from `pocketone.yaml` if you have one. The app won't start with it.
-3. Run `pocketone upgrade` on your computer, and then on the server.
+3. If `pocketone.yaml` has an `access` section, rename it to `scopes`. The app won't start until you do.
+4. Run `pocketone upgrade` on your computer, and then on the server.
 
 These also changed:
 
 - **Hook files run in strict mode.** If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`.
 - **Scripts that use the CLI** need `--remote` in place of the word `remote`. `logs` and `restart` need it too. Commands that delete data on a linked app need `--yes`, and `pull` needs `--force` to overwrite files you edited.
 - **The key-value store** only answers code in your app. Its HTTP API, CLI commands and MCP tools are gone, so add a route in `pb_hooks` if you used them.
+- **`$apiTokens`** is now `$scopes`. API rules that read an `x_token_scope_` header let nobody in, so change those to `@request.auth.scopes`. The [steps](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/CHANGELOG.md) are in the API tokens changelog.
 - **`$bulkmail.send`** is part of the transaction you call it in. Remove the `app` option from your calls.
 - **`$mcp.addEndpoint`** throws if `roles` is empty. Remove `roles` from a tool that everyone should see.
 
