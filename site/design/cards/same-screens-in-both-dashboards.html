@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- The joey holding PocketBase's dashboard in one paw and Superdash in the other, with the same list of posts in both -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="card.css" />
+<body>
+<script src="joey.js"></script>
+<script>
+  const posts = ['#7ee0b5', '#f0a93b', '#7ee0b5', '#c3c9dd']
+  const list = (x, w) => posts.map((c, i) => `<rect x="${x}" y="${132 + i * 54}" width="${[170, 130, 190, 150][i]}" height="16" rx="8" fill="#6d7593"/>
+    <rect x="${x + w - 74}" y="${126 + i * 54}" width="74" height="28" rx="8" fill="${c}"/><path d="M${x} ${168 + i * 54} h${w}" stroke="#d5d0c2" stroke-width="3"/>`).join('')
+  const classic = win(430, 370, '#c3c9dd', '#ffffff', `<rect y="48" width="430" height="44" fill="#1055c9"/>${text(24, 78, 24, '#fff', 'word', 'Posts', 'start')}${list(24, 382)}`)
+  const superdash = win(430, 370, '#c3c9dd', '#f4f1ea', `<path d="M0 48 H124 V370 H16 a16 16 0 0 1 -16 -16 Z" fill="#1f1e1a"/>
+    <rect x="10" y="72" width="104" height="40" rx="9" fill="#3b3a35"/>${text(62, 100, 24, '#fff', 'word', 'Posts')}${list(144, 266)}`)
+  scene(`<rect width="1200" height="630" fill="#1b2a4a"/><circle cx="600" cy="320" r="440" fill="url(#glow)"/>
+    ${at(344, 70, 1, JOEY)}
+    ${at(50, 170, 1, classic, -4)}${at(722, 140, 1, superdash, 4)}
+    ${at(344, 90, 1, POCKET)}
+    ${at(344, 90, 1, paw(112) + paw(400))}`)
+</script>
+</body>

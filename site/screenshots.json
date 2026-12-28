@@ -595,6 +595,51 @@
       ],
       "feature": "PocketBase's dashboard: Settings → Extensions → Roles (ext/roles/ui)",
       "retake": "an app with the collections staff and partners (auth), posts and pages (base), the `+superdash.ts` from the Roles page, the roles Author (blog:create, blog:edit_own) and Editor (all four), Ada, Grace, Katherine and Margaret in staff, API rules on posts that let someone with blog:edit_own list and change their own and someone with blog:edit_any everyone's, staff let in to the dashboard, and a pocketone.yaml that sets `enabled: false` for bulkmail, ses, llm, llm-chat, llm-search, api-tokens, api-url, oauth-server, mcp, remotes, litestream, vacuum, robots-txt, sitemap-xml and llms-txt; signed in to PocketBase's dashboard as a superuser; Settings → Extensions → Roles, 1280x560 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/both-dashboards-classic-posts.webp",
+      "shows": "PocketPress's posts in PocketBase's dashboard, signed in as an editor",
+      "pages": [
+        "/blog/same-screens-in-both-dashboards"
+      ],
+      "feature": "PocketPress: pb_hooks/pocketpress/classic (ext/pages/starters/pocketpress)",
+      "retake": "a new site from `pocketone pages create myblog --starter pocketpress`, served with POCKETPRESS_DEMO=1; signed in to PocketBase's dashboard as edie@example.com; Posts, 1280x500 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/both-dashboards-superdash-posts.webp",
+      "shows": "PocketPress's posts in Superdash, signed in as an editor",
+      "pages": [
+        "/blog/same-screens-in-both-dashboards"
+      ],
+      "feature": "PocketPress: pb_pages/_superdash/posts (ext/pages/starters/pocketpress)",
+      "retake": "a new site from `pocketone pages create myblog --starter pocketpress`, served with POCKETPRESS_DEMO=1; signed in to Superdash as edie@example.com; Posts, 1280x500 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/both-dashboards-classic-settings.webp",
+      "shows": "The API URL form in PocketBase's dashboard",
+      "pages": [
+        "/blog/same-screens-in-both-dashboards"
+      ],
+      "feature": "PocketBase's dashboard: Settings → Extensions → API URL (ext/contracts/settings/v1/ui)",
+      "retake": "an app with a staff auth collection (roles on, let in to the dashboard), a posts collection, and the hooks, `+superdash.ts` and migration from the posts /blog/same-screens-in-both-dashboards and /blog/scopes-and-roles; signed in to PocketBase's dashboard as a superuser; Settings → Extensions → API URL, 1280x560 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/both-dashboards-superdash-settings.webp",
+      "shows": "The API URL form in Superdash",
+      "pages": [
+        "/blog/same-screens-in-both-dashboards"
+      ],
+      "feature": "dashboard: Settings → API URL (ext/api-url/superdash)",
+      "retake": "an app with a staff auth collection (roles on, let in to the dashboard), a posts collection, and the hooks, `+superdash.ts` and migration from the posts /blog/same-screens-in-both-dashboards and /blog/scopes-and-roles; signed in to Superdash as a superuser; Settings → API URL, 1280x560 at scale 2"
+    },
+    {
+      "file": "site/pb_pages/(main)/blog/img/scopes-editor-role.webp",
+      "shows": "Editing the Editor role: its name, description and three scopes",
+      "pages": [
+        "/blog/scopes-and-roles"
+      ],
+      "feature": "dashboard: Settings → Access → Roles, a role (ext/roles/superdash)",
+      "retake": "an app with a staff auth collection (roles on, let in to the dashboard), a posts collection, and the hooks, `+superdash.ts` and migration from the posts /blog/same-screens-in-both-dashboards and /blog/scopes-and-roles; signed in to Superdash as a superuser; Settings → Access → Roles → Editor, 1280x760 at scale 2"
     }
   ]
 }
