@@ -2,6 +2,8 @@ package apis_test
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -495,6 +497,72 @@ func TestRequireSuperuserOrOwnerAuth(t *testing.T) {
 	for _, scenario := range scenarios {
 		scenario.Test(t)
 	}
+}
+
+func TestRequireSuperuserOrOwnerAuthConcurrent(t *testing.T) {
+	t.Parallel()
+
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+
+	user, err := app.FindAuthRecordByEmail("users", "test@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// PocketOne: race the first two requests through the same handler.
+	handler := apis.RequireSuperuserOrOwnerAuth("")
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 2 {
+		e := &core.RequestEvent{App: app, Auth: user}
+		e.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+		e.Request.SetPathValue("id", user.Id)
+		wg.Go(func() {
+			<-start
+			if err := handler.Func(e); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+}
+
+func TestRequireSameCollectionContextAuthConcurrent(t *testing.T) {
+	t.Parallel()
+
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+
+	users, err := app.FindCachedCollectionByNameOrId("users")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// PocketOne: race the first two requests through the same handler.
+	handler := apis.RequireSameCollectionContextAuth("")
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 2 {
+		e := &core.RequestEvent{App: app, Auth: core.NewRecord(users)}
+		e.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+		e.Request.SetPathValue("collection", users.Name)
+		wg.Go(func() {
+			<-start
+			if err := handler.Func(e); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
 }
 
 func TestRequireSameCollectionContextAuth(t *testing.T) {
