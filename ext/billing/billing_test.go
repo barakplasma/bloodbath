@@ -28,7 +28,8 @@ import (
 type fakeProc struct {
 	paymentsv1.SKUMap
 	name string
-	page bool // checkout needs a page (like Paddle)
+	page bool            // checkout needs a page (like Paddle)
+	read func(id string) // runs after a subscription is read, before its reader has the answer
 
 	mu        sync.Mutex
 	subs      map[string]paymentsv1.Subscription
@@ -63,10 +64,13 @@ func (f *fakeProc) Portal(_ context.Context, in paymentsv1.PortalInput) (payment
 }
 func (f *fakeProc) Subscription(_ context.Context, in paymentsv1.Ref) (paymentsv1.Subscription, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, ok := f.subs[in.ID]
+	f.mu.Unlock()
 	if !ok {
 		return s, errors.New("no such subscription")
+	}
+	if f.read != nil {
+		f.read(in.ID)
 	}
 	return s, nil
 }
