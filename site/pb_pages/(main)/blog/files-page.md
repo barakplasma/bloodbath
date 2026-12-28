@@ -11,7 +11,7 @@ PocketOne has a new [Files](/docs/files) page that shows your app's folder on th
 
 ![Files in PocketBase's dashboard: the app's folders and package.json, with a download button on each but pb_data](/docs/files/dashboard.webp)
 
-The idea came from [a feature request on GitHub](https://github.com/pocketonehq/pocketone/discussions/19). `pocketone pull` already copies an app's code to your machine, but you need the CLI and a project folder for that. With the Files page you can check which hooks and migrations are on the server from a browser.
+[@boustanihani](https://github.com/boustanihani) asked for it in [a feature request on GitHub](https://github.com/pocketonehq/pocketone/discussions/19). Thank you! `pocketone pull` already copies an app's code to your machine, but you need the CLI and a project folder for that. With the Files page you can check which hooks and migrations are on the server from a browser.
 
 ## Reading a file
 
