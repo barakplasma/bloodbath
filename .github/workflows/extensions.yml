@@ -7,7 +7,8 @@
 # (release-check.yml); both pass no base, so every module is tested. Pushes to main don't run it.
 #
 # `plan` checks the rules and lists the affected modules; `test` builds, vets and tests each one in its own job, in
-# parallel (a change to core or to .github/extensions tests all ~30); `extensions` is the single overall result.
+# parallel (a change to core or to .github/extensions tests all ~30); `blood` checks the Blood packages in ext/ and
+# runs their tests and proofs; `extensions` is the single overall result.
 # An extension author runs the same checks locally with `go run ./.github/extensions test`. Generated files (the site,
 # contract indexes) are never checked here: local commits include them (.github/hooks/pre-commit) and main
 # regenerates them after an outside pull request merges (.github/regenerate.sh).
@@ -143,9 +144,34 @@ jobs:
           export P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test
           go build -o /dev/null ./... && go vet ./... && go test -race '-gcflags=pocketone.dev/quickjs/...=-d=checkptr=0' -count=1 -timeout 10m ./...
 
-  # The one check to watch or require: fails if the rules failed or any module did.
+  # Go's tests run the committed .wasm files and need no Blood; the proofs (blood/**/*_tests.blood) run only here.
+  blood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # the release ext/package.lock pins; the hash is from its SHA256SUMS.txt
+      BLOOD: 0.0.25
+      SHA256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Blood
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSL --retry 4 --retry-all-errors -o blood.tar.gz "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-linux-x86_64.tar.gz"
+          echo "$SHA256  blood.tar.gz" | sha256sum -c
+          tar -xzf blood.tar.gz
+          pwd >> "$GITHUB_PATH"
+      - name: Check, test and prove
+        working-directory: ext
+        run: |
+          blood pkg fetch
+          blood check --frozen
+          blood test --frozen
+
+  # The one check to watch or require: fails if the rules failed, any module did or Blood did.
   extensions:
-    needs: [plan, test]
+    needs: [plan, test, blood]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -153,6 +179,7 @@ jobs:
         env:
           PLAN: ${{ needs.plan.result }}
           TEST: ${{ needs.test.result }}
+          BLOOD: ${{ needs.blood.result }}
         run: |
-          echo "plan: $PLAN, test: $TEST"
-          [ "$PLAN" = success ] && { [ "$TEST" = success ] || [ "$TEST" = skipped ]; }
+          echo "plan: $PLAN, test: $TEST, blood: $BLOOD"
+          [ "$PLAN" = success ] && [ "$BLOOD" = success ] && { [ "$TEST" = success ] || [ "$TEST" = skipped ]; }
