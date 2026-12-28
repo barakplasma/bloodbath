@@ -48,8 +48,16 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Highlights
+
+- **Node and web APIs in hooks.** Hooks and page code have `fetch`, streams, `crypto.subtle`, workers, `WebAssembly` and many of Node's built-in modules, so npm packages such as `pdfkit`, `axios` and `jsonwebtoken` run in them ([JS engine](ext/jsvm/CHANGELOG.md), [examples](https://pocketone.dev/blog/web-and-node-apis-in-your-hooks)).
+- **Files page (new).** Superusers can read the app's code and logs on the server and download them, from either dashboard, the command line or MCP ([Files](https://pocketone.dev/docs/files)).
+- **`--remote` in place of `pocketone remote`.** Commands run on the app in your folder, and `--remote` runs them on an app you linked. Each one prints which app it uses, and one that deletes data on a linked app asks first ([Remote CLI](https://pocketone.dev/docs/remote)).
+- **Superdash (new).** Every app has a second dashboard, which your app's own users can sign in to if you let them. PocketBase's dashboard stays the default. The extensions' settings pages moved to Superdash ([Superdash](https://pocketone.dev/docs/superdash)).
+
 ### Upgrading
 
+- **If your app runs with `--dir` set to a name that starts with `pb_`, such as `--dir=pb_prod`:** until this release, a deploy could delete that folder, with the database in it. Don't deploy to the app before you upgrade. Stop `pocketone dev`, upgrade `pocketone` on your computer, then upgrade the server ([Deploy](ext/deploy/CHANGELOG.md)).
 - **Commands run on the app in your folder, and `pocketone remote` is gone.** `pocketone remote settings list` is `pocketone settings list --remote`, and `-r prod` is `--remote=prod`. `pocketone logs` and `pocketone restart` need `--remote` to reach the linked app. The steps are in the changelogs of [Remotes](ext/remotes/CHANGELOG.md) and [Deploy](ext/deploy/CHANGELOG.md).
 - Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages are in [Superdash](ext/superdash/README.md): click **Try the new Superdash!** at the top of the dashboard. You can also change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
 - In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`superdash.pages/v1`](ext/contracts/superdash/pages/v1/README.md).
