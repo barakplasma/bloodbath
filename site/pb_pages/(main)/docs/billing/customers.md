@@ -86,7 +86,7 @@ billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
 ## Compare with the processors
 
 With **Compare with the processors every day** on, Billing reads every item that hasn't ended from its processor once a
-day. It corrects those whose status or quantity is different there, for example after a webhook was missed while your
+day. It corrects those whose status, quantity, plan or dates differ there, for example after a webhook was missed while your
 app was down. The setting is on **Billing → Settings**.
 
 To do it at once, press **Compare now** there, then **See what would change**. **Change them** then makes the changes.
