@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.18: roles, a blog starter kit, and npm packages in hooks"
 description: PocketOne v0.0.1-alpha.18 adds Node and web APIs to hooks, a Files page, a second dashboard called Superdash, roles for your users, and a blog starter kit called PocketPress.
-date: 2026-12-27
+date: 2026-12-27T19:32:33-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-18-social.png

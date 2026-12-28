@@ -1,7 +1,7 @@
 ---
 title: "An experiment: the same screens in both dashboards"
 description: Extensions and apps can put their screens in PocketBase's dashboard and in Superdash. I want to find out which one people like more.
-date: 2026-12-27
+date: 2026-12-27T21:33:54-08:00
 author: Ben Allfree
 tags: Superdash, Extensions
 image: /blog/img/same-screens-in-both-dashboards-social.png

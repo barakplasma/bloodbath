@@ -464,6 +464,9 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	} else {
 		return nil, err
 	}
+	if err := checkPostDates(root, out); err != nil {
+		return nil, err
+	}
 	if err := checkScreenshots(root, out); err != nil {
 		return nil, err
 	}

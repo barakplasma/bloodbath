@@ -1,7 +1,7 @@
 ---
 title: "Superdash: the admin dashboard for everyone"
 description: Superdash is a reimagined dashboard for PocketOne that your app's own users can sign in to. Why I built it, how it works inside, and how to add a page to it.
-date: 2026-12-27
+date: 2026-12-27T01:48:14-08:00
 author: Ben Allfree
 tags: Superdash, Roles, Pages
 image: /blog/img/superdash-social.png

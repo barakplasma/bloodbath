@@ -1,7 +1,7 @@
 ---
 title: Your app can teach agents how to use it
 description: PocketOne apps can now hand a skill to every agent that connects over MCP. You write a SKILL.md, add one line to a hooks file, and nobody has to install anything.
-date: 2026-12-27
+date: 2026-12-27T00:21:51-08:00
 author: Ben Allfree
 tags: AI, MCP
 image: /blog/img/your-app-can-teach-agents-how-to-use-it-social.png

@@ -1,7 +1,7 @@
 ---
 title: A Files page in the dashboard
 description: PocketOne's dashboards now have a Files page. Superusers can use it to read an app's code and logs on the server, and to download them.
-date: 2026-12-27
+date: 2026-12-27T16:15:40-08:00
 author: Ben Allfree
 tags: Dashboard, CLI
 image: /blog/img/files-page-social.png

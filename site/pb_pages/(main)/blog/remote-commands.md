@@ -1,7 +1,7 @@
 ---
 title: Remote commands now say which app they're for
 description: PocketOne's commands run on the app in your folder, or on a linked app with --remote, and print which one. Commands that delete data on a linked app ask first, and pull stops before it overwrites files you edited.
-date: 2026-12-27
+date: 2026-12-27T09:31:50-08:00
 author: Ben Allfree
 tags: CLI, deploying
 image: /blog/img/remote-commands-social.png

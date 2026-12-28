@@ -1,7 +1,7 @@
 ---
 title: MFA, sturdier OAuth2, and an auth starter that does it all
 description: pocketpages-plugin-auth 0.3.0 adds PocketBase MFA, OAuth2 got a round of fixes, and the auth starter now covers every sign-in method, deployable as-is.
-date: 2026-11-08
+date: 2026-11-08T05:30:24-08:00
 author: Ben Allfree
 tags: auth, plugins, starters, release
 image: /blog/img/mfa-oauth2-and-a-finished-auth-starter-social.png

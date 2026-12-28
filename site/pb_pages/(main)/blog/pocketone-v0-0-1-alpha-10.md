@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.10: PocketPages fixes"
 description: PocketOne v0.0.1-alpha.10 fixes ctx.pb() writes and require() at request time in PocketPages.
-date: 2026-11-20
+date: 2026-11-20T12:39:20-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-10-social.png

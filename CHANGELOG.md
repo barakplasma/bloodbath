@@ -28,7 +28,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   draft release. Releasing publishes the newest one that passed.
   1. When the release adds something, write its **Highlights** under `## Unreleased` here. A release with a user-facing
      new feature also gets a blog post written from them: `site/pb_pages/(main)/blog/pocketone-vX-Y-Z.md` (front matter
-     `title`, `description`, `date`, `author`, `tags: release`, and `image`, a picture of its subject: see Link previews in [site/README.md](site/README.md#layout)), what's new and why it matters, the upgrade steps if any,
+     `title`, `description`, `date` (with its time: `2026-12-27T21:33:54-08:00`), `author`, `tags: release`, and `image`, a picture of its subject: see Link previews in [site/README.md](site/README.md#layout)), what's new and why it matters, the upgrade steps if any,
      and links to the docs and the release. A maintenance release (fixes only) gets no post. Push both to `main` and wait
      for the candidate that has them; the post goes live with that push.
   2. `examples/pocketone/release.sh --status` shows the candidate that is ready, the commits on `main` it leaves out, and

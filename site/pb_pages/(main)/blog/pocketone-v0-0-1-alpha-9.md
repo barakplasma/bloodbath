@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.9: a fix for Pocker hosts"
 description: PocketOne v0.0.1-alpha.9 fixes Pocker instances that failed to start after upgrading to alpha.8, and collection renames on Pocker instances.
-date: 2026-11-19
+date: 2026-11-19T09:48:22-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-9-social.png

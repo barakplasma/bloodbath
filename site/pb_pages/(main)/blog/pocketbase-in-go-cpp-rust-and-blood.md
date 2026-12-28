@@ -1,7 +1,7 @@
 ---
 title: "PocketBase in Go, C++, Rust and Blood: speed and memory"
 description: I ran the same benchmark on PocketBase and on ports of it to C++, Rust and Blood. Rust and C++ answered the most requests in most tests, and Blood used about a tenth of the memory of the other three.
-date: 2026-12-27
+date: 2026-12-27T22:14:56-08:00
 author: Ben Allfree
 tags: performance, benchmarks
 image: /blog/img/pocketbase-in-go-cpp-rust-and-blood-social.png

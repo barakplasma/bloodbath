@@ -1,7 +1,7 @@
 ---
 title: "Scopes and roles in PocketOne"
 description: Your code says what people can do in your app, and you decide in the dashboard who gets to do it. API tokens use the same list.
-date: 2026-12-27
+date: 2026-12-27T21:33:54-08:00
 author: Ben Allfree
 tags: Roles, Scopes
 image: /blog/img/scopes-and-roles-social.png

@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.8: a language model, WASM modules and desktop apps"
 description: PocketOne v0.0.1-alpha.8 gives every app a language model ($agent), runs WASM modules from pb_hooks, and builds your app into a native desktop app. It's on PocketBase v0.42.3.
-date: 2026-11-19
+date: 2026-11-19T08:25:52-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-8-social.png

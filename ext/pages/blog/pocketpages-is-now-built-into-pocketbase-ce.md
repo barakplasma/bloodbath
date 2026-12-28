@@ -1,7 +1,7 @@
 ---
 title: PocketPages is now built into PocketOne
 description: PocketPages v1 ships inside PocketOne. No npm install, no boot file, JSX and TypeScript pages, and 11 to 17 times the requests per second.
-date: 2026-11-11
+date: 2026-11-11T15:50:08-08:00
 author: Ben Allfree
 tags: release, v1, PocketOne
 image: /blog/img/pocketpages-is-now-built-into-pocketbase-ce-social.png

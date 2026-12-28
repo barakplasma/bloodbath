@@ -849,7 +849,8 @@ ext/<name>/
     (`/docs/hooks`).
   - Content only: no `+` files (layouts, `+config.js`, middleware, API routes).
   - `blog/*.md` files are posts on the pocketone.dev blog at `/blog/<file name>`, with the same front matter as the
-    blog's own (title, description, date, author, tags) and links relative to the file.
+    blog's own (title, description, date, author, tags) and links relative to the file. `date` has the time and UTC offset the post
+    is published at: `2026-12-27T21:33:54-08:00`.
 - **Examples are TypeScript page code and Go.** Show server code as [Pages](/docs/pages) page code in
   TypeScript (endpoints and page code in `.ts` files, modules in `_private/`, and an `.ets` template when the example needs a page), and the
   same thing in Go when an app's Go code can do it. Not `pb_hooks`, and not JavaScript: pages give routes a file

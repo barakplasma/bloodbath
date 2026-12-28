@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.15: get paid"
 description: PocketOne v0.0.1-alpha.15 adds Billing with Stripe, Paddle and Creem, moves to PocketBase v0.43.0, and brings Go contexts to JS.
-date: 2026-12-03
+date: 2026-12-03T23:14:00-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-15-social.png

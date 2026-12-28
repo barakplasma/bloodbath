@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 const blogOut = "site/pb_pages/(main)/blog"
@@ -60,4 +61,45 @@ func blogFiles(root string, m *manifest, rw *rewriter) (map[string]string, error
 		return nil, fmt.Errorf("broken links in extension blog posts:\n  %s", strings.Join(broken, "\n  "))
 	}
 	return out, nil
+}
+
+// checkPostDates fails when a post's date has no time: the blog sorts by it, and posts published on one day would be
+// listed by title. out holds the generated posts, which replace what's on disk.
+func checkPostDates(root string, out map[string]string) error {
+	posts := map[string]string{}
+	files, err := filepath.Glob(filepath.Join(root, blogOut, "*.md"))
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			return err
+		}
+		if !strings.Contains(string(raw), generatedPrefix) {
+			posts[blogOut+"/"+filepath.Base(f)] = string(raw)
+		}
+	}
+	for f, body := range out {
+		if filepath.Dir(f) == blogOut {
+			posts[f] = body
+		}
+	}
+	var bad []string
+	for f, body := range posts {
+		if date := readFront(body)["date"]; !isPublishTime(date) {
+			bad = append(bad, fmt.Sprintf("%s: date: %s", f, date))
+		}
+	}
+	if len(bad) > 0 {
+		sort.Strings(bad)
+		return fmt.Errorf("a blog post's `date:` is when it's published, with the time and UTC offset, like %s:\n  %s",
+			time.Now().Format(time.RFC3339), strings.Join(bad, "\n  "))
+	}
+	return nil
+}
+
+func isPublishTime(date string) bool {
+	_, err := time.Parse(time.RFC3339, date)
+	return err == nil
 }
