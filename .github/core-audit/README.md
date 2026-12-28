@@ -57,8 +57,9 @@ The `upstream` remote and syncing with it: [docs/maintainers/upstream-sync.md](.
 Bug fixes to upstream behavior, each tested and meant for upstream; drop each one once upstream has it:
 
 - `apis/middlewares.go` `logRequest`: logs the status the client actually got for a plain error, not 0.
-- `apis/middlewares.go` `RequireSameCollectionContextAuth`: resolves the default path parameter when creating the
-  handler so concurrent requests only read it (`TestRequireSameCollectionContextAuthConcurrent`).
+- `apis/middlewares.go` `RequireSameCollectionContextAuth`, `RequireSuperuserOrOwnerAuth`: resolve the default path
+  parameter when creating the handler so concurrent requests only read it
+  (`TestRequireSameCollectionContextAuthConcurrent`, `TestRequireSuperuserOrOwnerAuthConcurrent`).
 - `core/notify_watcher.go`: keeps the notify file until the next write, so macOS (kqueue) sees the change.
 - `core/notify_watcher.go`: stops the watcher goroutine (and waits for it) before `ClearBootstrap`, which it raced
   (`TestNotifyWatcher_StoppedBeforeClearBootstrap`, `TestNotifyWatcher_QueuedReloadAfterClearBootstrap`).
