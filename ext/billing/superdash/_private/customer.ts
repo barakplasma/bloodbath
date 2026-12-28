@@ -80,7 +80,7 @@ export const actions: { [name: string]: Action } = {
   sync: {
     label: 'Sync',
     when: sold,
-    says: ({ c, it, at }) => [`Read this ${it.kind} from ${at} again and save what it says. If its status or quantity is different there, what ${c.name} has changes with it. Nothing is charged.`],
+    says: ({ c, it, at }) => [`Read this ${it.kind} from ${at} again and save what it says. If its status, quantity, plan or dates differ there, what ${c.name} has changes with it. Nothing is charged.`],
     run: (ctx, it) => {
       const now = call(ctx, 'sync', { item: it.id })
       return `Synced: ${words(now.status)}, quantity ${now.quantity}.`

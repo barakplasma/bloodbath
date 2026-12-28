@@ -8,7 +8,7 @@ const again = !found || !dryRun
 -%>
 <%- include('problem') %>
 <% if (!found) { -%>
-<p>This reads everything that hasn't ended from its processor again. Where the status or quantity is different there, it saves the processor's, and what the customer has changes with it. Nothing is charged.</p>
+<p>This reads everything that hasn't ended from its processor again. Where the status, quantity, plan or dates differ there, it saves the processor's, and what the customer has changes with it. Nothing is charged.</p>
 <% } else { -%>
 <%- ui.notice(errors.length ? 'warn' : 'ok', `${dryRun ? 'Would change' : 'Changed'} ${found.changed.length} of ${found.checked} checked${errors.length ? `; ${count(errors.length, 'error')}` : ''}.`) %>
 <% if (found.changed.length || errors.length) { -%>

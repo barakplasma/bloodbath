@@ -6,6 +6,16 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- Two webhooks for one purchase handled at the same time could store the older state over the newer one. The purchase is now read again when its item changed meanwhile. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- When a cancelled purchase's paid period had run out, the change `OnItemChanged` reported left out what the owner lost. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- Changes to two of an owner's purchases at the same time could be reported twice in `OnItemChanged`'s totals. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- **Compare with the processors** only noticed a different status or quantity. It now also corrects the plan, price, renewal and end dates, customer and email. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- `OnGuestPurchase` never ran for a purchase whose `OnItemChanged` handler failed. It now runs even then. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A refund with a negative amount was made in full. It's now refused. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A quantity or plan change with an unknown `proration` charged the difference at once. It's now refused. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+
 ## 0.2.1 (2026-12-27)
 
 ### Added

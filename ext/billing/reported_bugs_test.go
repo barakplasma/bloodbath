@@ -14,7 +14,7 @@ import (
 )
 
 // Billing bugs 1 to 7 of pull request 23, reported by barakplasma. Several tests are adapted from that pull request's
-// money_test.go. Each test asserts the right behavior, so it fails until its bug is fixed.
+// money_test.go.
 
 // sub is a subscription of the test's user, bought outside a checkout.
 func (e *env) sub(id, price string, quantity int, status string) paymentsv1.Subscription {
@@ -68,6 +68,28 @@ func TestReported01OlderReadOverwritesNewer(t *testing.T) {
 	e.changed(t, "s")
 	if n := e.instances(t); n != 1 {
 		t.Fatalf("%d instances stored, 1 is paid for", n)
+	}
+}
+
+// 1, for an action: another change is stored while the processor answers a quantity change. The change is made there
+// once, and the item ends as the processor has it.
+func TestReported01ActionIsNotRepeated(t *testing.T) {
+	e := setup(t)
+	e.set(e.sub("s", "sub_pro", 1, paymentsv1.Active))
+	e.changed(t, "s")
+	calls := 0
+	e.proc.acted = func() {
+		calls++
+		e.set(e.sub("s", "sub_team", 2, paymentsv1.Active))
+		e.changed(t, "s")
+	}
+	items, _ := e.b.Items(e.user.Collection().Id, e.user.Id)
+	it, err := e.api.Quantity(t.Context(), e.auth, billingv1.QuantityInput{Item: items[0].ID, Quantity: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || it.SKU != "team" || it.Quantity != 2 {
+		t.Fatalf("%d calls; the item is %s ×%d, the processor has team ×2", calls, it.SKU, it.Quantity)
 	}
 }
 

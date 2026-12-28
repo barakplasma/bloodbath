@@ -117,12 +117,13 @@ func (x api) subscription(a extkit.Auth, id string) (*core.Record, paymentsv1.Pr
 	return rec, p, nil
 }
 
-// writeSub stores a subscription a processor just returned from an action.
-func (x api) writeSub(ctx context.Context, p paymentsv1.Processor, s paymentsv1.Subscription, err error) (billingv1.Item, error) {
-	if err != nil {
-		return billingv1.Item{}, asError(err)
-	}
-	w, err := x.b.write(ctx, p, fromSubscription(s), "action", "")
+// changeSub makes a change to a subscription at its processor and stores what comes back.
+func (x api) changeSub(ctx context.Context, p paymentsv1.Processor, rec *core.Record, change func(id string) (paymentsv1.Subscription, error)) (billingv1.Item, error) {
+	ref := refOf(rec)
+	w, err := x.b.write(ctx, p, ref, "action", "", nil, func() (purchase, error) {
+		s, err := change(ref.ID)
+		return fromSubscription(s), asError(err)
+	})
 	if err != nil {
 		return billingv1.Item{}, err
 	}
@@ -309,8 +310,9 @@ func (x api) Cancel(ctx context.Context, a extkit.Auth, in billingv1.CancelInput
 	if err != nil {
 		return billingv1.Item{}, err
 	}
-	s, err := p.Cancel(ctx, paymentsv1.CancelInput{ID: rec.GetString("external_id"), AtPeriodEnd: in.AtPeriodEnd})
-	return x.writeSub(ctx, p, s, err)
+	return x.changeSub(ctx, p, rec, func(id string) (paymentsv1.Subscription, error) {
+		return p.Cancel(ctx, paymentsv1.CancelInput{ID: id, AtPeriodEnd: in.AtPeriodEnd})
+	})
 }
 
 func (x api) Resume(ctx context.Context, a extkit.Auth, in billingv1.ItemRef) (billingv1.Item, error) {
@@ -318,13 +320,15 @@ func (x api) Resume(ctx context.Context, a extkit.Auth, in billingv1.ItemRef) (b
 	if err != nil {
 		return billingv1.Item{}, err
 	}
-	s, err := p.Resume(ctx, paymentsv1.Ref{Kind: paymentsv1.KindSubscription, ID: rec.GetString("external_id")})
-	return x.writeSub(ctx, p, s, err)
+	return x.changeSub(ctx, p, rec, func(id string) (paymentsv1.Subscription, error) {
+		return p.Resume(ctx, paymentsv1.Ref{Kind: paymentsv1.KindSubscription, ID: id})
+	})
 }
 
+// proration is the one a call gives, or Billing's setting. A processor takes a word it doesn't know as "charge now".
 func (x api) proration(given string) (string, error) {
 	if given != "" {
-		return given, nil
+		return given, checkProration(given)
 	}
 	s, err := x.b.Settings()
 	return s.Proration, err
@@ -342,8 +346,9 @@ func (x api) Quantity(ctx context.Context, a extkit.Auth, in billingv1.QuantityI
 	if err != nil {
 		return billingv1.Item{}, err
 	}
-	s, err := p.SetQuantity(ctx, paymentsv1.QuantityInput{ID: rec.GetString("external_id"), Quantity: in.Quantity, Proration: pr})
-	return x.writeSub(ctx, p, s, err)
+	return x.changeSub(ctx, p, rec, func(id string) (paymentsv1.Subscription, error) {
+		return p.SetQuantity(ctx, paymentsv1.QuantityInput{ID: id, Quantity: in.Quantity, Proration: pr})
+	})
 }
 
 func (x api) Plan(ctx context.Context, a extkit.Auth, in billingv1.PlanInput) (billingv1.Item, error) {
@@ -366,8 +371,9 @@ func (x api) Plan(ctx context.Context, a extkit.Auth, in billingv1.PlanInput) (b
 	if err != nil {
 		return billingv1.Item{}, err
 	}
-	s, err := p.ChangePlan(ctx, paymentsv1.PlanInput{ID: rec.GetString("external_id"), Price: price.Price, Proration: pr})
-	return x.writeSub(ctx, p, s, err)
+	return x.changeSub(ctx, p, rec, func(id string) (paymentsv1.Subscription, error) {
+		return p.ChangePlan(ctx, paymentsv1.PlanInput{ID: id, Price: price.Price, Proration: pr})
+	})
 }
 
 func (x api) Webhook(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (billingv1.Ack, error) {
@@ -390,6 +396,9 @@ func (x api) Webhook(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (billi
 }
 
 func (x api) Refund(ctx context.Context, a extkit.Auth, in billingv1.RefundInput) (billingv1.RefundResult, error) {
+	if in.Amount < 0 {
+		return billingv1.RefundResult{}, badRequest("the amount can't be negative; 0 refunds in full")
+	}
 	rec, err := x.item(a, in.Item)
 	if err != nil {
 		return billingv1.RefundResult{}, err
