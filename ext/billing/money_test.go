@@ -112,7 +112,16 @@ func TestChangesAddUp(t *testing.T) {
 			id := fmt.Sprint("s", w%2)
 			for range 8 {
 				e.set(e.sub(id, []string{"sub_pro", "sub_team"}[r.IntN(2)], 1+r.IntN(3), []string{paymentsv1.Active, paymentsv1.Ended}[r.IntN(2)]))
-				e.changed(t, id)
+				// a webhook that keeps meeting the other's stores is refused, and the processor sends it again
+				var err error
+				for range 20 {
+					if _, err = e.webhook(t, "fake", paymentsv1.Event{Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: id}}); err == nil {
+						break
+					}
+				}
+				if err != nil {
+					t.Error(err)
+				}
 			}
 		})
 	}
