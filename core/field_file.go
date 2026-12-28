@@ -348,7 +348,8 @@ func (f *FileField) Intercept(
 	switch actionName {
 	case InterceptorActionCreateExecute, InterceptorActionUpdateExecute:
 		oldValue := f.getLatestOldValue(app, record)
-		record.SetRaw(overwrittenFilesPrefix+f.Name, nil) // PocketOne: reset from a previous save
+		// PocketOne: reset from a previous save
+		record.SetRaw(overwrittenFilesPrefix+f.Name, nil)
 
 		err := f.processFilesToUpload(app.Context(), app, record)
 		if err != nil {
