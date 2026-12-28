@@ -236,6 +236,7 @@ a:hover { text-decoration-thickness: 2px; }
 .demo-bar { background: #16202a; color: #f2f5f7; }
 .demo-bar a { color: #ffd75e; }
 .demo-bar :focus-visible { outline-color: #ffd75e; }
+.demo-bar li { text-align: center; }
 .demo-bar ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15rem 1.1rem; }
 .demo-bar code { font-family: var(--mono); font-size: 0.95em; color: #ffffff; user-select: all; }
 .demo-bar code + code { margin-left: 0.35em; }

@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- [PocketPress](starters/pocketpress/README.md): a link to a page, the home page included, has the page's first picture in its preview on X, Discord and Slack.
+
 ## 0.4.0 (2026-12-27)
 
 ### Upgrading
