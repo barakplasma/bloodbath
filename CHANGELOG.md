@@ -92,6 +92,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.
 - The `pocketone` Agent Skill lists every extension and contract. It was missing 32 contracts, among them `billing/v1`, `cache/v1`, `kv/v1` and all the AI ones, and its description now names those features. Update with `/plugin marketplace update pocketone` or `npx skills update pocketone`.
 - `bulkmail: {enabled: false}`, `cache: {enabled: false}` and `llm: {enabled: false}` turn the extension off. They were accepted and ignored.
+- **Security:** saves that replace the same record's file at the same time no longer leave the replaced files in storage. Anyone allowed to update a file field could fill the disk this way. Files already left behind stay there. Saving a new file to a record that was deleted during the upload now returns an error; it used to succeed and leave the file behind.
 
 ## v0.0.1-alpha.17 (2026-12-24)
 

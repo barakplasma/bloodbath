@@ -67,3 +67,7 @@ Bug fixes to upstream behavior, each tested and meant for upstream; drop each on
   delivered them in any order (`TestRealtimeBroadcastKeepsOrderPerClient`, `TestSendOrdered`).
 - `tools/subscriptions/client.go` `DefaultClient`: `Discard` ends pending sends and waits for them before it closes
   the channel, instead of closing it under them and recovering their panic (`TestDiscardWhileSending`).
+- `core/db.go` `update`, `core/field_file.go`: the file names an update replaces are read in the same transaction as the
+  `UPDATE`, not before the upload, so parallel saves of one record delete every file they replace
+  (`TestFileFieldParallelReplace`, `TestFileFieldStaleUnrelatedSave`, `TestFileFieldReplaceOnDeletedRecord`,
+  `TestFileFieldReplaceInHookTransaction`, `TestFileFieldReplaceWithHookWrite`, `TestFileFieldReplaceCustomType`).
