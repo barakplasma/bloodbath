@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.4.0 (2026-12-27)
+
 ### Upgrading
 
 - In Go, `pages.RegisterCommand` is gone. Register `pages.New` with `extkit.Setup`, then call `clicmdv1.Mount(app, app.RootCmd)` for the `pages` commands.

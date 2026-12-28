@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.1 (2026-12-27)
+
 ### Added
 
 - Settings > Mail > Amazon SES in [Superdash](../superdash/README.md): a setup checklist with the SNS endpoint to copy and **Send test bounce**, and the setting for allowed SNS topics.

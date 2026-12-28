@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.0 (2026-12-27)
+
 ### Upgrading
 
 - `pocketone cache` is `pocketone extensions cache`, and `pocketone cache clear` is `pocketone extensions cache clear`. `pocketone cache clear` now empties the app's cache buckets.

@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.2
+version: 0.2.0
 title: "Remotes"
 group: binary
 summary: "Named remotes and saved logins for the pocketone command."

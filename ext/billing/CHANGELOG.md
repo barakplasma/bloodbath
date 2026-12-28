@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.1 (2026-12-27)
+
 ### Added
 
 - **Billing > Overview, Customers, SKUs and Events** and **Settings > Billing > Checkout** in [Superdash](../superdash/README.md).

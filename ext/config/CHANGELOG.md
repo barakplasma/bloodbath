@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.2 (2026-12-27)
+
 ### Added
 
 - In Go, `config.Options.Dir` is the folder `pocketone.yaml` and `.env` are looked for in. It's the working directory by default.

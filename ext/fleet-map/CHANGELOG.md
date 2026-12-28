@@ -6,6 +6,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-27)
+
 ### Added
 
 - New extension: **Fleet** in PocketBase's dashboard and **Fleet > Map** in [Superdash](../superdash/README.md), a map of a fleet's edges with their requests drawn over it as they happen. Click an edge for its requests, errors, visitors' countries, busiest hosts and busiest IP addresses.
+

@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.7 (2026-12-27)
+
 ### Added
 
 - An instance's `extensions: { quickjs: { strict: false } }` runs its hook files without strict mode; `isolate_config: { quickjs: { strict: false } }` does it for every instance.

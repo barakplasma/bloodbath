@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.0
+version: 0.2.0
 title: "Litestream"
 group: binary
 summary: "Point-in-time restore of your database, to any second of the last 72 hours. On by default."

@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.0.7 (2026-12-27)
+
 ### Added
 
 - Node's `fs` module, `node:wasi` and the web file system, new in `ext/jsvm`, reach only the app's folder, through the same `os.Root` as `$os`.
