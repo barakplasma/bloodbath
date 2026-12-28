@@ -6,6 +6,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- Changing the embedding model while documents were being added or embedded, or when the change failed part way, could leave documents that were never embedded with the new model. A model you set is also no longer replaced by the automatic choice. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- Words in a web page with a link, bold or other tag inside them were split (`un believ able`), and a space was added before punctuation after a tag. **Refresh** a source to read its pages again. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- Markdown headings such as `## C#` and indented ones, and code blocks fenced with more than three marks, were read wrong, and some links to a section didn't match the id Pages gives its heading. **Refresh** a source to split its documents again. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A document with thousands of headings of the same name took seconds to split. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+
 ## 0.2.1 (2026-12-27)
 
 ### Added

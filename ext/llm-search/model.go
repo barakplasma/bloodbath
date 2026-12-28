@@ -38,8 +38,13 @@ func (s *service) currentModel(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	s.work.Lock()
+	defer s.work.Unlock()
 	if err := ctx.Err(); err != nil {
 		return "", err
+	}
+	if known, err := s.knownModel(); err != nil || known != "" {
+		return known, err // chosen while this was picking
 	}
 	if err := kvv1.SetObject(s.app, modelKey, m); err != nil {
 		return "", err
@@ -108,17 +113,30 @@ func (s *service) SetModel(ctx context.Context, a extkit.Auth, in searchv1.Model
 	} else if _, _, ok := llmcalltypesv1.SplitModel(m); !ok {
 		return searchv1.Status{}, badRequest("name the model as provider/model")
 	}
-	if known, err := s.knownModel(); err != nil || m != known { // choosing one again repairs a value that can't be read
-		if err := kvv1.SetObject(s.app, modelKey, m); err != nil {
-			return searchv1.Status{}, err
-		}
-		// every chunk whose vector came from another model is embedded again; keywords still find it meanwhile
-		if _, err := s.app.DB().Update(DocumentsCollection, dbx.Params{"status": StatusQueued, "error": ""},
-			dbx.NewExp("chunks > 0")).Execute(); err != nil {
-			return searchv1.Status{}, err
-		}
-		s.bumpAll()
-		s.kickWorker()
+	if err := s.switchModel(m); err != nil {
+		return searchv1.Status{}, err
 	}
 	return s.Status(ctx, a)
+}
+
+// switchModel makes m the app's model and queues every document, under s.work: whoever writes a document's vectors or
+// status holds it too, and reads the model again first.
+func (s *service) switchModel(m string) error {
+	s.work.Lock()
+	defer s.work.Unlock()
+	if known, err := s.knownModel(); err == nil && m == known { // choosing one again repairs a value that can't be read
+		return nil
+	}
+	// every chunk whose vector came from another model is embedded again; keywords still find it meanwhile. Queued
+	// first: if storing the model then fails, the documents only turn ready again, and a retry does all of it
+	if _, err := s.app.DB().Update(DocumentsCollection, dbx.Params{"status": StatusQueued, "error": ""},
+		dbx.NewExp("chunks > 0")).Execute(); err != nil {
+		return err
+	}
+	if err := kvv1.SetObject(s.app, modelKey, m); err != nil {
+		return err
+	}
+	s.bumpAll()
+	s.kickWorker()
+	return nil
 }

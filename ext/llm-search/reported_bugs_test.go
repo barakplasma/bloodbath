@@ -11,8 +11,7 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Search bugs 8 to 15 of pull request 23, reported by barakplasma. 8 to 12 are that pull request's model_test.go. Each
-// test asserts the right behavior, so it fails until its bug is fixed.
+// Search bugs 8 to 15 of pull request 23, reported by barakplasma. 8 to 12 are that pull request's model_test.go.
 
 func setModel(t *testing.T, s searchv1.Search, m string) {
 	t.Helper()
@@ -133,6 +132,9 @@ func TestReported13InlineTagsKeepWords(t *testing.T) {
 		"<p>un<b>believ</b>able</p>":           "unbelievable",
 		`<p>see <a href="x">go.dev</a>.</p>`:   "see go.dev.",
 		"<p>call <code>f</code>(<i>x</i>)</p>": "call f(x)",
+		"<header>Site</header><p>a</p>":        "Site\n\na",
+		"<p>a<br>b <i> c</i><img src=x>d</p>":  "a\nb c d",
+		"<p>x<b> </b>y</p>":                    "x y",
 		"<p>two <b>bold</b> words</p><p>x</p>": "two bold words\n\nx",
 	} {
 		if got := strings.TrimSpace(htmlToMarkdown(page)); got != want {
@@ -147,6 +149,9 @@ func TestReported14MarkdownHeadings(t *testing.T) {
 		{"closing marks need a space", "## C#\n\ntext", "C#", "c"},
 		{"indented heading", "  ## In\n\ntext", "In", "in"},
 		{"longer fence", "## Out\n\n````\n```\n## no\n```\n````", "Out", "out"},
+		{"a fence line with more on it stays inside", "## Out\n\n```\n```js\n## no\n```", "Out", "out"},
+		{"code marks in a line of text", "## Out\n\n```a``` b", "Out", "out"},
+		{"a link's address counts", "## See [it](/x)\n\ntext", "See [it](/x)", "see-itx"},
 		{"spaces around a dash", "## a - b\n\ntext", "a - b", "a---b"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

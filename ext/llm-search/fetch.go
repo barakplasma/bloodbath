@@ -9,6 +9,8 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 
@@ -131,6 +133,7 @@ func htmlToMarkdown(src string) string {
 	var b strings.Builder
 	var title string
 	skip, inTitle, inPre := 0, false, 0
+	space := false // white space came after what's written: an inline tag alone doesn't end a word
 	block := func(prefix string) {
 		s := b.String()
 		if s != "" && !strings.HasSuffix(s, "\n\n") {
@@ -156,6 +159,14 @@ func htmlToMarkdown(src string) string {
 			tag := string(name)
 			start := tt != html.EndTagToken
 			if skipElements[tag] {
+				if skip == 0 {
+					switch tag {
+					case "nav", "footer", "form":
+						block("")
+					case "button", "svg", "iframe": // drawn between the words around them
+						space = true
+					}
+				}
 				if tt == html.StartTagToken {
 					skip++
 				} else if tt == html.EndTagToken && skip > 0 {
@@ -175,7 +186,9 @@ func htmlToMarkdown(src string) string {
 				} else {
 					b.WriteString("\n\n")
 				}
-			case "p", "div", "section", "article", "main", "table", "tr", "blockquote", "ul", "ol", "dl", "dt", "dd":
+			case "p", "div", "section", "article", "main", "table", "tr", "blockquote", "ul", "ol", "dl", "dt", "dd",
+				"address", "aside", "body", "caption", "center", "details", "dialog", "fieldset", "figcaption", "figure",
+				"header", "hgroup", "hr", "legend", "menu", "option", "search", "summary", "tbody", "tfoot", "thead":
 				block("")
 			case "li":
 				if start {
@@ -183,6 +196,8 @@ func htmlToMarkdown(src string) string {
 				}
 			case "br":
 				b.WriteString("\n")
+			case "img", "input", "select", "textarea", "video", "audio", "canvas", "object", "embed":
+				space = true
 			case "pre":
 				if start {
 					inPre++
@@ -209,15 +224,18 @@ func htmlToMarkdown(src string) string {
 				b.WriteString(t)
 				continue
 			}
-			t = strings.Join(strings.Fields(t), " ")
-			if t == "" {
+			words := strings.Join(strings.Fields(t), " ")
+			if words == "" {
+				space = space || t != ""
 				continue
 			}
-			s := b.String()
-			if s != "" && !strings.HasSuffix(s, " ") && !strings.HasSuffix(s, "\n") && !strings.HasSuffix(s, "# ") && !strings.HasSuffix(s, "- ") {
+			first, _ := utf8.DecodeRuneInString(t)
+			last, _ := utf8.DecodeLastRuneInString(t)
+			if s := b.String(); (space || unicode.IsSpace(first)) && s != "" && !strings.HasSuffix(s, " ") && !strings.HasSuffix(s, "\n") {
 				b.WriteString(" ")
 			}
-			b.WriteString(t)
+			space = unicode.IsSpace(last)
+			b.WriteString(words)
 		}
 	}
 }

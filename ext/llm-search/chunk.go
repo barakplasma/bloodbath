@@ -74,7 +74,27 @@ func split(kind, text string) []piece {
 	return pack("", paragraphs(lines, 0, len(lines)))
 }
 
-var headingRe = regexp.MustCompile(`^(#{1,6})\s+(.+?)\s*#*\s*$`)
+// headingRe is an ATX heading by CommonMark's rules: up to three spaces before it, and closing #s only after a space.
+var headingRe = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$`)
+
+// nextFence is the fence a line leaves open: the marks that opened the code block it's in, "" outside one. fence is
+// the one open before the line. A block ends at a line of only the same mark, at least as many as opened it. Any
+// indent counts, since a block in a list is indented.
+func nextFence(fence, line string) string {
+	t := strings.TrimSpace(line)
+	if t == "" || (t[0] != '`' && t[0] != '~') {
+		return fence
+	}
+	rest := strings.TrimLeft(t, t[:1])
+	marks := t[:len(t)-len(rest)]
+	switch {
+	case fence == "" && len(marks) >= 3 && (marks[0] == '~' || !strings.Contains(rest, "`")):
+		return marks
+	case fence != "" && rest == "" && strings.HasPrefix(marks, fence):
+		return ""
+	}
+	return fence
+}
 
 // splitMarkdown cuts at headings; each chunk carries its heading path ("Title › Section").
 func splitMarkdown(lines []string) []piece {
@@ -109,7 +129,7 @@ func splitMarkdown(lines []string) []piece {
 		return strings.Join(parts, " › ")
 	}
 	start, fence := from, ""
-	anchor, seen := "", map[string]bool{}
+	anchor, seen := "", map[string]int{}
 	flush := func(end int) {
 		for _, p := range pack(heading(), paragraphs(lines, start, end)) {
 			p.Anchor = anchor
@@ -117,15 +137,8 @@ func splitMarkdown(lines []string) []piece {
 		}
 	}
 	for i := from; i < len(lines); i++ {
-		t := strings.TrimSpace(lines[i])
-		if fence != "" {
-			if strings.HasPrefix(t, fence) {
-				fence = ""
-			}
-			continue
-		}
-		if strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") {
-			fence = t[:3]
+		was := fence
+		if fence = nextFence(fence, lines[i]); fence != "" || was != "" {
 			continue
 		}
 		m := headingRe.FindStringSubmatch(lines[i])
@@ -134,7 +147,7 @@ func splitMarkdown(lines []string) []piece {
 		}
 		flush(i)
 		level := len(m[1])
-		if id := headingID(headingText(m[2]), seen); level > 1 {
+		if id := headingID(m[2], seen); level > 1 {
 			anchor = id
 		} else {
 			anchor = ""
@@ -166,11 +179,7 @@ func paragraphs(lines []string, from, to int) []para {
 	for i := from; i < to; i++ {
 		l := lines[i]
 		t := strings.TrimSpace(l)
-		if fence == "" && (strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~")) {
-			fence = t[:3]
-		} else if fence != "" && strings.HasPrefix(t, fence) {
-			fence = ""
-		} else if fence == "" && t == "" {
+		if fence = nextFence(fence, l); fence == "" && t == "" {
 			end(i)
 			continue
 		}
@@ -262,52 +271,24 @@ func embedText(p piece) string {
 }
 
 var (
-	mdImageRe = regexp.MustCompile(`!\[([^\]]*)\]\([^)]*\)`)
-	mdLinkRe  = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
-	mdTagRe   = regexp.MustCompile(`(?s)<[^>]+>`)
+	idStrip  = regexp.MustCompile(`[^a-z0-9\-_ ]`)
+	idSpaces = regexp.MustCompile(` +`)
 )
 
-// headingText is a heading's plain text, as a Markdown renderer sees it for the heading's id: links and images as
-// their text, no tags, code marks or bold.
-func headingText(s string) string {
-	s = mdImageRe.ReplaceAllString(s, "$1")
-	s = mdLinkRe.ReplaceAllString(s, "$1")
-	s = mdTagRe.ReplaceAllString(s, "")
-	return strings.TrimSpace(strings.NewReplacer("`", "", "**", "", "__", "").Replace(s))
-}
-
-// headingID is goldmark's automatic heading id (what PocketOne's Pages and most Markdown sites render): ASCII letters,
-// digits and _ lowercased; a run of spaces and - becomes one -; the rest (non-ASCII too) drops; a repeat on the page
-// gets -1, -2, ...
-func headingID(text string, seen map[string]bool) string {
-	var b strings.Builder
-	for i := 0; i < len(text); i++ {
-		c := text[i]
-		switch {
-		case c >= 0x80:
-		case c >= 'A' && c <= 'Z':
-			b.WriteByte(c + 'a' - 'A')
-		case c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '_':
-			b.WriteByte(c)
-		case c == ' ' || c == '\t' || c == '-':
-			if !strings.HasSuffix(b.String(), "-") {
-				b.WriteByte('-')
-			}
-		}
-	}
-	id := b.String()
+// headingID is the id PocketOne's Pages gives a heading (headingIDs in ext/pages/markdown.go), from its Markdown
+// source: lowercase, a-z 0-9 - _ and spaces kept, spaces to -, and a repeat on the page gets -1, -2, ... seen counts
+// the repeats.
+func headingID(source string, seen map[string]int) string {
+	id := idStrip.ReplaceAllString(strings.ToLower(source), "")
+	id = strings.Trim(idSpaces.ReplaceAllString(id, "-"), "-")
 	if id == "" {
-		id = "heading"
+		id = "section"
 	}
-	if !seen[id] {
-		seen[id] = true
+	n, repeat := seen[id]
+	if !repeat {
+		seen[id] = 0
 		return id
 	}
-	for i := 1; ; i++ {
-		n := id + "-" + strconv.Itoa(i)
-		if !seen[n] {
-			seen[n] = true
-			return n
-		}
-	}
+	seen[id] = n + 1
+	return id + "-" + strconv.Itoa(n+1)
 }
