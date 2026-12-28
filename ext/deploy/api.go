@@ -159,6 +159,9 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		b := body(http.StatusInsufficientStorage, ns.Error())
 		b["needed"], b["free"], b["keepFree"] = ns.Needed, ns.Free, ns.KeepFree
 		writeJSON(w, http.StatusInsufficientStorage, b)
+	case errors.Is(err, fsv1.ErrBusy):
+		w.Header().Set("Retry-After", "5")
+		writeJSON(w, http.StatusServiceUnavailable, body(http.StatusServiceUnavailable, "The app is being updated or restarted. Try again in a moment."))
 	case errors.Is(err, syscall.ENOSPC):
 		// something else filled the disk after the check
 		a.log.Error("deploy failed: disk full", "error", err)
@@ -589,8 +592,9 @@ func (a *API) commit(w http.ResponseWriter, r *http.Request) error {
 	}
 	wasRunning := false
 	restarted, startError := false, ""
-	if needsRestart && wantRestart && running && c.inst.Power {
-		wasRunning = true
+	if !running || needsRestart && wantRestart && c.inst.Power {
+		// an instance that isn't running stays stopped, and no request starts it on half a deploy
+		wasRunning = running
 		var startErr error
 		startErr, err = c.fs.Restart(ctx, func(context.Context) error {
 			var aerr error
@@ -600,7 +604,7 @@ func (a *API) commit(w http.ResponseWriter, r *http.Request) error {
 		if startErr != nil {
 			startError = startErr.Error()
 		} else if err == nil {
-			restarted = true
+			restarted = running
 		}
 	} else {
 		applied, err = c.store.apply(m, st)

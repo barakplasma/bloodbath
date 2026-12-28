@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -12,6 +13,7 @@ import (
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -558,57 +560,77 @@ type applyResult struct {
 }
 
 // apply renames staged files into the instance folder and moves stale files out. Every displaced file goes to a
-// backup dir first, so any failure is rolled back. Call it while the instance is stopped: it takes milliseconds.
+// backup dir first, so any failure is rolled back. It takes milliseconds, and the app may run meanwhile: every change
+// goes through instDir.
 func (s *Store) apply(m Manifest, st *staged) (*applyResult, error) {
+	defer os.RemoveAll(st.stagingDir)
+	if err := os.MkdirAll(s.instanceDir, 0o755); err != nil {
+		return nil, err
+	}
+	inst, err := openInstDir(s.instanceDir)
+	if err != nil {
+		return nil, err
+	}
+	defer inst.Close()
 	backupDir := filepath.Join(s.tmpDir(), tmpName("backup"))
-	var undo []func()
-	inst := func(rel string) string { return filepath.Join(s.instanceDir, filepath.FromSlash(rel)) }
+	defer os.RemoveAll(backupDir)
+	if err := os.MkdirAll(backupDir, 0o755); err != nil {
+		return nil, err
+	}
 
-	moveToBackup := func(rel string) error {
-		from, to := inst(rel), filepath.Join(backupDir, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+	var undo []func() error
+	// backups: each displaced path's name in backupDir. They're numbers: a path of the app's could lead through a link
+	// it put there.
+	backups := map[string]string{}
+
+	remake := func(in *os.Root, name, rel string, file bool) error {
+		if file {
+			return &ConflictError{rel + " is a file"}
+		}
+		return in.Mkdir(name, 0o755)
+	}
+	backUp := func(dir *os.Root, name, rel string) error {
+		backup := strconv.Itoa(len(undo))
+		to := filepath.Join(backupDir, backup)
+		if err := moveOut(dir, name, to); err != nil {
 			return err
 		}
-		if err := os.Rename(from, to); err != nil {
-			return err
-		}
-		undo = append(undo, func() {
-			_ = os.MkdirAll(filepath.Dir(from), 0o755)
-			_ = os.Rename(to, from)
+		backups[rel] = backup
+		undo = append(undo, func() error {
+			dir, name, err := inst.parent(rel, remake)
+			if err != nil {
+				return err
+			}
+			defer dir.Close()
+			return moveIn(to, dir, name)
 		})
 		return nil
 	}
-
-	// ensureParents makes sure every parent of rel is a real directory inside the instance folder
-	ensureParents := func(rel string) error {
-		segs := strings.Split(rel, "/")
-		segs = segs[:len(segs)-1]
-		for i := 1; i <= len(segs); i++ {
-			dirRel := strings.Join(segs[:i], "/")
-			fsPath := inst(dirRel)
-			fi, err := os.Lstat(fsPath)
-			if err != nil {
-				if err := os.Mkdir(fsPath, 0o755); err != nil {
-					return err
-				}
-				undo = append(undo, func() { _ = os.Remove(fsPath) })
-				continue
-			}
-			if fi.Mode()&fs.ModeSymlink != 0 {
-				return &ConflictError{dirRel + " is a symlink"}
-			}
-			if fi.IsDir() {
-				continue
-			}
-			// a file where a directory needs to be: stale (validateManifest forbids file+dir), so back it up
-			if err := moveToBackup(dirRel); err != nil {
-				return err
-			}
-			if err := os.Mkdir(fsPath, 0o755); err != nil {
-				return err
-			}
-			undo = append(undo, func() { _ = os.Remove(fsPath) })
+	backUpPath := func(rel string) error {
+		dir, name, err := inst.parent(rel, nil)
+		if err != nil {
+			return err
 		}
+		defer dir.Close()
+		return backUp(dir, name, rel)
+	}
+	mkdir := func(in *os.Root, name, rel string, file bool) error {
+		// a file where a directory needs to be: stale (validateManifest forbids file+dir), so back it up
+		if file {
+			if err := backUp(in, name, rel); err != nil {
+				return err
+			}
+		}
+		if err := in.Mkdir(name, 0o755); err != nil {
+			return err
+		}
+		undo = append(undo, func() error {
+			if dir, name, err := inst.parent(rel, nil); err == nil {
+				_ = dir.Remove(name) // stays if the app put something in it
+				_ = dir.Close()
+			}
+			return nil
+		})
 		return nil
 	}
 
@@ -626,70 +648,103 @@ func (s *Store) apply(m Manifest, st *staged) (*applyResult, error) {
 			list = append(list, d)
 		}
 		slices.SortFunc(list, func(a, b string) int { return strings.Count(b, "/") - strings.Count(a, "/") })
-		for _, d := range list {
-			fsPath := inst(d)
-			if os.Remove(fsPath) == nil { // only succeeds when empty
-				undo = append(undo, func() { _ = os.MkdirAll(fsPath, 0o755) })
+		for _, rel := range list {
+			dir, name, err := inst.parent(rel, nil)
+			if err != nil {
+				continue
 			}
+			// a folder is only removed when it's empty
+			if fi, err := dir.Lstat(name); err == nil && fi.IsDir() && dir.Remove(name) == nil {
+				undo = append(undo, func() error {
+					dir, name, err := inst.parent(rel, remake)
+					if err != nil {
+						return err
+					}
+					defer dir.Close()
+					if err := dir.Mkdir(name, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+						return err
+					}
+					return nil
+				})
+			}
+			_ = dir.Close()
 		}
 	}
 
-	run := func() error {
-		if err := os.MkdirAll(s.instanceDir, 0o755); err != nil {
+	write := func(rel string) error {
+		dir, name, err := inst.parent(rel, mkdir)
+		if err != nil {
 			return err
 		}
-		if st.replaceNodeModules {
-			if err := moveToBackup(fsv1.NodeModulesDir); err != nil {
+		defer dir.Close()
+		if fi, err := dir.Lstat(name); err == nil {
+			if fi.IsDir() {
+				return &ConflictError{rel + " is a directory on the server with files the deploy can't remove"}
+			}
+			if err := backUp(dir, name, rel); err != nil {
 				return err
 			}
 		}
+		src := filepath.Join(st.stagingDir, filepath.FromSlash(rel))
+		if err := moveIn(src, dir, name); err != nil {
+			return err
+		}
+		undo = append(undo, func() error {
+			dir, name, err := inst.parent(rel, nil)
+			if err == nil {
+				defer dir.Close()
+				err = moveOut(dir, name, src)
+			}
+			if errors.Is(err, fs.ErrNotExist) { // the app deleted it
+				return nil
+			}
+			return err
+		})
+		return nil
+	}
+
+	run := func() error {
+		if st.replaceNodeModules {
+			if err := backUpPath(fsv1.NodeModulesDir); err != nil {
+				return changeError(fsv1.NodeModulesDir, err)
+			}
+		}
 		for _, rel := range st.plan.toDelete {
-			if err := moveToBackup(rel); err != nil {
-				return err
+			if err := backUpPath(rel); err != nil {
+				return changeError(rel, err)
 			}
 		}
 		pruneEmptyDirs(st.plan.toDelete)
 		for _, rel := range st.plan.toWrite {
-			if err := ensureParents(rel); err != nil {
-				return err
+			if err := write(rel); err != nil {
+				return changeError(rel, err)
 			}
-			dest := inst(rel)
-			if fi, err := os.Lstat(dest); err == nil {
-				if fi.IsDir() {
-					return &ConflictError{rel + " is a directory on the server with files the deploy can't remove"}
-				}
-				if err := moveToBackup(rel); err != nil {
-					return err
-				}
-			}
-			src := filepath.Join(st.stagingDir, filepath.FromSlash(rel))
-			if err := os.Rename(src, dest); err != nil {
-				return err
-			}
-			undo = append(undo, func() { _ = os.Rename(dest, src) })
 		}
 		return nil
 	}
 
-	err := run()
-	if err != nil {
+	if err := run(); err != nil {
+		failed := 0
 		for i := len(undo) - 1; i >= 0; i-- {
-			undo[i]()
+			if undo[i]() != nil {
+				failed++
+			}
 		}
-	} else {
-		s.keepDisplaced(backupDir, st)
-	}
-	_ = os.RemoveAll(backupDir)
-	_ = os.RemoveAll(st.stagingDir)
-	if err != nil {
+		if failed > 0 {
+			undone := fmt.Sprintf("%d of the deploy's changes couldn't be undone.", failed)
+			var ce *ConflictError
+			if errors.As(err, &ce) {
+				return nil, &ConflictError{ce.msg + ". " + undone}
+			}
+			return nil, fmt.Errorf("%w. %s", err, undone)
+		}
 		return nil, err
 	}
+	s.keepDisplaced(backupDir, backups, st)
 
 	var total int64
 	for rel := range m {
-		if fi, err := os.Lstat(inst(rel)); err == nil {
-			total += fi.Size()
-		}
+		total += inst.size(rel)
 	}
 	return &applyResult{st.plan.toWrite, st.plan.toDelete, st.plan.unchanged, total, st.replaceNodeModules}, nil
 }

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"pocketone.dev/ext/multisite"
 )
 
@@ -31,7 +32,7 @@ func (rt *Runtime) WithInstanceStopped(ctx context.Context, id string, fn func(d
 	}
 	if _, busy := rt.held[id]; busy {
 		rt.mu.Unlock()
-		return fmt.Errorf("instance %q is already being updated", id)
+		return fmt.Errorf("instance %q is %w", id, errUpdating)
 	}
 	release := make(chan struct{})
 	rt.held[id] = release
@@ -46,6 +47,27 @@ func (rt *Runtime) WithInstanceStopped(ctx context.Context, id string, fn func(d
 		return err
 	}
 	return fn(rt.InstanceDir(id))
+}
+
+// errUpdating: another WithInstanceStopped holds the instance.
+var errUpdating = errors.New("already being updated")
+
+// waitHeld blocks while the instance is under maintenance (WithInstanceStopped), up to a minute.
+func (rt *Runtime) waitHeld(ctx context.Context, id string) error {
+	rt.mu.Lock()
+	release := rt.held[id]
+	rt.mu.Unlock()
+	if release == nil {
+		return nil
+	}
+	select {
+	case <-release:
+		return nil
+	case <-time.After(time.Minute):
+		return fmt.Errorf("instance %q: %w", id, fsv1.ErrBusy)
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // errHeld: the instance is under maintenance (WithInstanceStopped), so its container isn't started.

@@ -60,8 +60,8 @@ func TestLocalRestart(t *testing.T) {
 	if startErr, err := l.Restart(ctx, apply); startErr != nil || err != nil || stops != 1 || starts != 1 || applied != 1 {
 		t.Fatalf("running: %v %v %d %d %d", startErr, err, stops, starts, applied)
 	}
-	running = false
-	if _, err := l.Restart(ctx, apply); err != nil || stops != 1 || starts != 1 || applied != 2 {
+	running = false // held stopped, so no request starts it meanwhile, and not started after
+	if _, err := l.Restart(ctx, apply); err != nil || stops != 2 || starts != 1 || applied != 2 {
 		t.Fatalf("stopped: %v %d %d %d", err, stops, starts, applied)
 	}
 	if d, err := l.CacheDir(ctx, "deploy"); err != nil || d != filepath.Join(dir, "pb_cache", "deploy") {

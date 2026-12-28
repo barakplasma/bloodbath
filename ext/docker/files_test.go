@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"testing"
+	"time"
 
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"pocketone.dev/ext/extkit"
@@ -51,14 +52,33 @@ func TestFiles(t *testing.T) {
 		t.Fatalf("cache without host root: %s", d)
 	}
 
-	// not running: the change applies, nothing is held
+	// not running: held while the change applies, so no request starts it meanwhile, and not started after
+	idleHeld := false
 	if _, err := f.Restart(ctx, func(context.Context) error {
-		if rt.held["abc"] != nil {
-			t.Error("held while not running")
-		}
+		rt.mu.Lock()
+		_, idleHeld = rt.held["abc"]
+		rt.mu.Unlock()
 		return nil
-	}); err != nil {
-		t.Fatal(err)
+	}); err != nil || !idleHeld || rt.Running("abc") {
+		t.Fatalf("not running: held=%v err=%v", idleHeld, err)
+	}
+	if rt.held["abc"] != nil {
+		t.Fatal("still held after the change")
+	}
+	// already held by another change: waits for it
+	order := make(chan string, 2)
+	holding := make(chan struct{})
+	go func() {
+		_ = rt.WithInstanceStopped(ctx, "abc", func(string) error {
+			close(holding)
+			time.Sleep(50 * time.Millisecond)
+			order <- "other"
+			return nil
+		})
+	}()
+	<-holding
+	if _, err := f.Restart(ctx, func(context.Context) error { order <- "change"; return nil }); err != nil || <-order != "other" {
+		t.Fatalf("while held: %v", err)
 	}
 	// running: the instance is held while the change applies
 	rt.get("abc").running.Store(true)

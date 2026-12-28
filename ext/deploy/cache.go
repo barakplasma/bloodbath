@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	"slices"
 	"strings"
 	"time"
@@ -30,7 +31,7 @@ func blobPath(dir, hash string) string { return filepath.Join(dir, hash[:2], has
 func (s *Store) findBlob(hash string) (path string, size int64, ok bool) {
 	for _, dir := range []string{s.uploadsDir(), s.blobsDir()} {
 		p := blobPath(dir, hash)
-		if st, err := os.Stat(p); err == nil {
+		if st, err := os.Lstat(p); err == nil && st.Mode().IsRegular() {
 			return p, st.Size(), true
 		}
 	}
@@ -99,9 +100,15 @@ func (s *Store) makeRoom(write, total int64, free func() error) (done func(int64
 	return s.space.reserve(s.root, write, total)
 }
 
-// keepDisplaced moves the files a deploy replaced or deleted from its backup dir into the blob store, smallest first,
-// as many as the limit allows. It only renames, so it's quick and takes no space.
-func (s *Store) keepDisplaced(backupDir string, st *staged) {
+// keepDisplaced moves the files a deploy replaced or deleted from its backup dir (backups: each path's name there) into
+// the blob store, smallest first, as many as the limit allows. It only renames, so it's quick and takes no space.
+func (s *Store) keepDisplaced(backupDir string, backups map[string]string, st *staged) {
+	// a replaced node_modules is there as the app left it, links included
+	backup, err := openInstDir(backupDir)
+	if err != nil {
+		return
+	}
+	defer backup.Close()
 	type file struct {
 		rel string
 		currentFile
@@ -121,19 +128,37 @@ func (s *Store) keepDisplaced(backupDir string, st *staged) {
 		if kept+f.size > s.limits.blobBytes {
 			return
 		}
-		src := filepath.Join(backupDir, filepath.FromSlash(f.rel))
-		// changed since it was hashed: not the content its hash names
-		if fi, err := os.Lstat(src); err != nil || !fi.Mode().IsRegular() || fi.Size() != f.size || fi.ModTime().UnixNano() != f.mtime {
-			continue
+		at, ok := backups[f.rel]
+		if !ok { // in the replaced node_modules
+			at = backups[fsv1.NodeModulesDir] + strings.TrimPrefix(f.rel, fsv1.NodeModulesDir)
 		}
-		dest := blobPath(s.blobsDir(), f.hash)
-		if os.Chmod(src, 0o644) != nil || os.Chtimes(src, now, now) != nil || os.MkdirAll(filepath.Dir(dest), 0o755) != nil {
-			continue
-		}
-		if os.Rename(src, dest) == nil {
+		if s.keepFile(backup, at, f.currentFile, now) {
 			kept += f.size
 		}
 	}
+}
+
+func (s *Store) keepFile(backup *instDir, at string, f currentFile, now time.Time) bool {
+	dir, name, err := backup.parent(at, nil)
+	if err != nil {
+		return false
+	}
+	defer dir.Close()
+	dest := blobPath(s.blobsDir(), f.hash)
+	if os.MkdirAll(filepath.Dir(dest), 0o755) != nil {
+		return false
+	}
+	// checked only once it's out of the backup dir: the app may still have a folder of a replaced node_modules open
+	tmp := dest + ".tmp"
+	if moveOut(dir, name, tmp) != nil {
+		return false
+	}
+	// changed since it was hashed: not the content its hash names
+	if fi, err := os.Lstat(tmp); err != nil || !fi.Mode().IsRegular() || fi.Size() != f.size || fi.ModTime().UnixNano() != f.mtime {
+		_ = os.RemoveAll(tmp)
+		return false
+	}
+	return os.Chmod(tmp, 0o644) == nil && os.Chtimes(tmp, now, now) == nil && os.Rename(tmp, dest) == nil
 }
 
 type cachedFile struct {
@@ -182,7 +207,7 @@ func (s *Store) sweep(live map[string]bool) (waiting bool) {
 	_ = os.RemoveAll(filepath.Join(s.root, "manifests"))
 	for _, f := range cached(s.blobsDir()) {
 		if live[f.name] || strings.HasSuffix(f.name, ".tmp") {
-			_ = os.Remove(f.path)
+			_ = os.RemoveAll(f.path)
 		}
 	}
 	s.trimBlobs(s.limits.blobBytes, nil)
