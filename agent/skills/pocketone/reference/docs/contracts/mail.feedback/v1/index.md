@@ -7,7 +7,7 @@ hook. A suppression list adds the address, a CRM marks the contact. The contract
 reports arrive through [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1), another provider's through its own extension.
 
 `Status` is an operation: `GET /api/_c/mail.feedback/v1/status` (superusers, or a token with `mail_feedback` or
-`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone remote`. Every provider answers, one entry
+`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone mail feedback status`. Every provider answers, one entry
 each:
 
 ```json
@@ -57,7 +57,7 @@ Says whether the app's mail goes through this provider and whether its reports a
 | | |
 |---|---|
 | REST | `GET /api/_c/mail.feedback/v1/status` |
-| CLI | `pocketone remote mail feedback status` |
+| CLI | `pocketone mail feedback status` |
 | MCP | `mail_feedback_status` |
 | Token scope | `mail_feedback` |
 
@@ -257,7 +257,7 @@ type Status struct {
 	LastReport time.Time `json:"lastReport,omitzero"`
 	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
 	Summary string `json:"summary"`
-	// SetupURL is the dashboard page where it's set up and tested ("/_/ses/").
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/extensions/ses").
 	SetupURL string `json:"setupUrl"`
 }
 ```

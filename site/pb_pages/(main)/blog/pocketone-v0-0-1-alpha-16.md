@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.16: mail templates"
 description: PocketOne v0.0.1-alpha.16 adds mail templates for emails your code sends, adds `pocketone check` for moving an app over, fixes MCP tool calls that could exceed the auth token's scopes, and moves to PocketBase v0.43.3.
-date: 2026-12-20
+date: 2026-12-20T07:40:55-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-16-social.png

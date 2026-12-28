@@ -3,17 +3,6 @@
 
 Every section the `pocketone` binary understands, from `pocketone config --json`. Each extension owns its own section. `pocketone config check` checks a file. How the file works (where it's found, `.env` secrets) is on the [Config](https://pocketone.dev/docs/extensions/config) page.
 
-#### `access:`
-
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access → Permissions adds rows and switches these off.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access → Permissions. |
-
-Owned by [Access](https://pocketone.dev/docs/extensions/access).
-
 #### `api-tokens:`
 
 Turns the api-tokens extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-tokens`.
@@ -45,7 +34,7 @@ The single app, for every command that opens it: data dir, dev mode, encryption,
 | `encryption_env` | string |  | Name of the environment variable holding a 32-character key that encrypts the app settings. The --encryptionEnv flag wins. |
 | `query_timeout` | duration |  | Default timeout for SELECT queries, such as 30s. The --queryTimeout flag wins. |
 | `hooks_dir` | string |  | The JS hooks folder. Default: pb_hooks next to pb_data. The --hooksDir flag wins. |
-| `jsvm` | string |  | The JS engine for pb_hooks and pb_migrations: quickjs (PocketOne's, the default) or goja (PocketBase's own, for pure PocketBase compatibility: pages, $mcp, $apiTokens and JS contracts are off). The --jsvm flag wins. |
+| `jsvm` | string |  | The JS engine for pb_hooks and pb_migrations: quickjs (PocketOne's, the default) or goja (PocketBase's own, for pure PocketBase compatibility: pages, $mcp, $scopes and JS contracts are off). The --jsvm flag wins. |
 | `hooks_pool` | int |  | Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins. |
 | `migrations_dir` | string |  | The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins. |
 | `env_allow` | list of string |  | Names from the .env the app and its JS hooks may read. Default none. |
@@ -73,12 +62,12 @@ Owned by [Auto TLS](https://pocketone.dev/docs/extensions/autotls).
 
 #### `bulkmail:`
 
-Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.
+Bulk mail: the campaign footer. Mail → Settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. |
-| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
 
 Owned by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail).
 
@@ -169,6 +158,16 @@ The fleet: this edge's id and a fixed list of the other edges (id, internal_url,
 
 Owned by [Edge](https://pocketone.dev/docs/extensions/edge).
 
+#### `files:`
+
+Turns the files extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.files`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `firewall:`
 
 Peers allowed to connect, trusted proxies and client-IP headers, trusted clients, the rate-limit header prefix. Turns the firewall on.
@@ -231,7 +230,7 @@ Owned by [Litestream](https://pocketone.dev/docs/extensions/litestream).
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → AI → Providers.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in AI → Providers.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -401,7 +400,7 @@ Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `robots-txt:`
 
-The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Search engines → robots.txt are used instead.
+The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Extensions → robots.txt are used instead.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -413,6 +412,16 @@ The generated /robots.txt: on or off, and its Content-Signal line (user agents, 
 
 Owned by [robots.txt](https://pocketone.dev/docs/extensions/robots-txt).
 
+#### `roles:`
+
+Turns the roles extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.roles`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `s3redirect:`
 
 Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect and --s3RedirectTTL flags win.
@@ -423,6 +432,17 @@ Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect 
 | `ttl` | duration |  | How long each signed URL stays valid. Default 5m, max 7 days. Flag: --s3RedirectTTL. |
 
 Owned by [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect).
+
+#### `scopes:`
+
+Who holds which scopes: auth collections, and which of their records, by a filter. Superusers always hold everything. Settings → Extensions → Scopes adds rows and switches these off.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Scopes. |
+
+Owned by [Scopes](https://pocketone.dev/docs/extensions/scopes).
 
 #### `server:`
 

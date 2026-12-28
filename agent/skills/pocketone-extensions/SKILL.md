@@ -38,7 +38,7 @@ Read these before writing code (in a checkout they are `docs/contracts.md` and `
 
 A contract is a named, versioned promise (`remote/v1`): a Go interface in `ext/contracts/<id path>/vN/`
 (`mail.fallback/v1` lives in `ext/contracts/mail/fallback/v1/`). A **wire contract** marks methods
-as operations (`//op:`), and PocketOne turns those into an HTTP API at `/api/_c/<id>/<op>`, a `pocketone remote` command per
+as operations (`//op:`), and PocketOne turns those into an HTTP API at `/api/_c/<id>/<op>`, a `pocketone` command per
 operation, an MCP tool per JSON operation, Go and JS hooks, and a client. An **internal contract** has no operations: only code in the
 app calls it (`kv/v1`, `cache/v1`). Extensions never talk to each other directly; they meet through contracts.
 
@@ -117,7 +117,8 @@ ext/<name>/
   conformance_test.go  required
   modes_test.go        the feature on the real binary, in every mode it runs in
   example/main.go      required: the smallest program that shows it working
-  superdash.go         optional: provides superdash/, its pages in the dashboard (superdash.pages/v1)
+  ui/main.js           optional: its screens in PocketBase's dashboard
+  superdash.go         optional: provides superdash/, the same screens in Superdash (superdash.pages/v1)
   site/                optional: more docs pages, served under its pocketone.dev page
 ```
 
@@ -155,8 +156,10 @@ func (e *Extension) Register(app core.App, cfg extkit.Config) error {
 - **Per-instance keys** (bucket prefixes, rate-limit keys) from `extkit.AppID(app)`; never build paths from request
   input. One extension value serves many apps on a multisite host.
 - **A JS API** for `pb_hooks`: `BindJS(app, rt)` sets globals, and a `TypeScript()` method declares their types.
-- **Dashboard pages** are a folder of Pages files, `superdash/`, with a `+superdash.ts`, embedded
-  and provided through `superdash.pages/v1` in `Register`, from the extension's own `superdash.go`. Never use `se.UIExtensions`, which adds to PocketBase's own dashboard. The guide's
+- **Dashboard pages** go in both dashboards, PocketBase's and Superdash. PocketBase's takes a `ui/main.js`, added with
+  `se.UIExtensions` in `OnServe`; it draws the form for `settings/v1` `Fields` by itself. Superdash takes a folder of Pages files,
+  `superdash/`, with a `+superdash.ts`, provided through `superdash.pages/v1` in `Register`, from `superdash.go`. In PocketBase's
+  dashboard use only what it gives an extension: no server routes under `/_/`, and no changes to its functions or screens. The guide's
   [Dashboard pages](reference/docs/writing-an-extension.md#dashboard-pages) and the `pocketone-superdash` skill have the details.
 - **MCP tools** are named `<name>_<verb>_<noun>` (`pb_` is reserved).
 - **Host extensions** (gates, TLS, middleware, runtimes, instance sources) are `multisite.Extension`s with `Name()`

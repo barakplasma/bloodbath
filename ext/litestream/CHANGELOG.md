@@ -7,19 +7,26 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.2.0 (2026-12-27)
+
 ### Upgrading
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the `litestream` command.
 
 ### Added
 
-- Backups > Point-in-time restore in [Superdash](../superdash/README.md): how far back the history goes, restoring to a moment, and where the history is kept. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC, and restoring asks on a page of its own first.
+- Backups > Point-in-time restore in [Superdash](../superdash/README.md): how far back the history goes, restoring to a moment, and where the history is kept. Times are in UTC, and restoring asks on a page of its own first.
 - The Point-in-time restore page is built from Superdash's components.
 - The page starts with the restore form. Where the history is kept is folded below it, and opens by itself when there's a problem with it.
 
 ### Changed
 
+- `litestream status` and `litestream restore` work on the app in this folder, running or not, and on a linked app with `--remote`. They need a login ([Remotes](../remotes/README.md)). A running app restarts to apply the restore; before, the command refused. `--at` also takes a local time or a duration (`-2h`).
 - `litestream: {enabled: false}` removes the `litestream` command too.
+
+### Fixed
+
+- Two processes serving the same data folder no longer both write its history, which could leave gaps in it. The second one starts keeping it when the first ends.
 
 ## 0.1.0 (2026-12-24)
 

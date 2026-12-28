@@ -182,6 +182,63 @@ func TestAuthHeader(t *testing.T) {
 	same(t, run(t, dir, Options{From: "0.42.0"}))
 }
 
+// Only code that reads the header is a finding, not code that sends one.
+func TestAuthHeaderSentIsFine(t *testing.T) {
+	same(t, run(t, app(t, map[string]string{
+		"pb_hooks/send.pb.js": `$http.send({ url: "https://api.example.com", headers: { "Authorization": "Bearer " + key } })
+$http.send({
+  url: "https://api.example.com",
+  headers: {
+    "content-type": "application/json", // comment
+    'authorization': "Bearer " + key,
+  },
+})
+req.header.set("Authorization", "Bearer " + key)
+headers["Authorization"] = "Bearer " + key
+headers.authorization = key
+`,
+	}), Options{}))
+	same(t, run(t, app(t, map[string]string{
+		"pb_hooks/read.pb.js": `const a = e.request.header.get("Authorization")
+const b = e.requestInfo().headers["authorization"]
+const c = e.requestInfo().headers.authorization
+if (headers["authorization"] === x) {}
+const { "authorization": d, "x-b": f } = e.requestInfo().headers
+const name = "Authorization"
+const h = ok ? "authorization" : "x-token"
+$http.send({ headers: { "Authorization": e.request.header.get("Authorization") } })
+`,
+	}), Options{}),
+		"auth-header-0.42 pb_hooks/read.pb.js:1",
+		"auth-header-0.42 pb_hooks/read.pb.js:2",
+		"auth-header-0.42 pb_hooks/read.pb.js:3",
+		"auth-header-0.42 pb_hooks/read.pb.js:4",
+		"auth-header-0.42 pb_hooks/read.pb.js:5",
+		"auth-header-0.42 pb_hooks/read.pb.js:6",
+		"auth-header-0.42 pb_hooks/read.pb.js:7",
+		"auth-header-0.42 pb_hooks/read.pb.js:8",
+	)
+}
+
+// A string added to a path isn't an absolute path; the string a path starts with is.
+func TestSandboxPathAddedToAFolder(t *testing.T) {
+	same(t, run(t, app(t, map[string]string{
+		"pb_hooks/paths.pb.js": `const a = $os.readFile(__hooks + "/data/graph.json")
+const b = __hooks +
+  "/data/graph.json"
+let c = __hooks
+c += "/data/graph.json"
+const d = $os.readFile("/data/graph.json")
+const e = "/pb_data" + "/data/x"
+const f = "/tmp/out"
+`,
+	}), Options{}),
+		"sandbox-path pb_hooks/paths.pb.js:6",
+		"sandbox-path pb_hooks/paths.pb.js:7",
+		"sandbox-path pb_hooks/paths.pb.js:8",
+	)
+}
+
 func TestRegexLiteralNotAComment(t *testing.T) {
 	dir := app(t, map[string]string{
 		"pb_hooks/re.pb.js": "const r = /\\/\\/'\"/g\nconst half = 4 / 2 // half\n$os.exec('x')\n",

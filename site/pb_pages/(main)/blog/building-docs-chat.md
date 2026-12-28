@@ -1,7 +1,7 @@
 ---
 title: "From Docs Chat to the ask starter kit"
 description: Docs Chat was my first app on $llm. What it taught me is now pocketone.dev's ask box and the ask starter kit, so an ask-your-docs app is one command away.
-date: 2026-11-22
+date: 2026-11-22T10:06:18-08:00
 author: Ben Allfree
 tags: examples, AI, Pages, llm
 image: /blog/img/building-docs-chat-social.png

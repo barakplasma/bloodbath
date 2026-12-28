@@ -1,5 +1,5 @@
 // Package clearv1 is the cache.clear/v1 contract: empty an app's cache buckets from outside the app's code, so its
-// admins (the dashboard, `pocketone remote cache clear`, an agent) can drop what cache/v1 keeps for it after a change
+// admins (the dashboard, `pocketone cache clear`, an agent) can drop what cache/v1 keeps for it after a change
 // that left stale entries behind.
 //
 // A wire contract at /api/_c/cache.clear/v1, beside cache/v1: whoever provides cache/v1 provides this too.

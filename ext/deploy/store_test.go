@@ -28,7 +28,7 @@ func newFixture(t *testing.T, platform ...string) *storeFixture {
 	if err := os.MkdirAll(f.inst, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	f.store = newStore(f.storeDir, f.inst, platform)
+	f.store = newStore(f.storeDir, f.inst, filepath.Join(f.inst, "pb_data"), platform)
 	return f
 }
 

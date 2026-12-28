@@ -53,7 +53,7 @@ func (b *Billing) Settings() (Settings, error) {
 
 // SaveSettings stores s after checking it.
 func (b *Billing) SaveSettings(s Settings) error {
-	for name, u := range map[string]string{"Success URL": s.SuccessURL, "Cancel URL": s.CancelURL} {
+	for name, u := range map[string]string{"After paying": s.SuccessURL, "After going back": s.CancelURL} {
 		if u == "" {
 			continue
 		}
@@ -96,32 +96,54 @@ func (b *Billing) checkoutProcessor(s Settings) (paymentsv1.Processor, bool) {
 type settingsSection struct{ b *Billing }
 
 func (s settingsSection) Info() settingsv1.Info {
-	opts := []settingsv1.Option{{Value: "", Label: "The only installed processor"}}
-	for _, p := range paymentsv1.Contract.All(s.b.app) {
-		opts = append(opts, settingsv1.Option{Value: p.Name(), Label: p.Name()})
-	}
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Billing",
 		Description: "Who buys, which processor takes checkouts, and where buyers land.",
-		Fields: []settingsv1.Field{
-			{Key: "checkoutProcessor", Label: "Checkout processor", Type: settingsv1.FieldSelect, Options: opts,
-				Help: "New checkouts go here. Items bought through other installed processors keep renewing there."},
-			{Key: "ownerCollection", Label: "Owner collection", Type: settingsv1.FieldText, Placeholder: "users",
-				Help: "The auth collection whose records buy."},
-			{Key: "payFirst", Label: "Signed-out checkout (pay first)", Type: settingsv1.FieldBool,
-				Help: "Visitors can buy before they have an account; the purchase goes to the owner with the checkout email, or to the account your app makes for a new buyer (OnOwnerNeeded)."},
-			{Key: "successUrl", Label: "Success URL", Type: settingsv1.FieldURL, Placeholder: "The Application URL"},
-			{Key: "cancelUrl", Label: "Cancel URL", Type: settingsv1.FieldURL, Placeholder: "The Application URL"},
-			{Key: "proration", Label: "Proration", Type: settingsv1.FieldSelect, Options: []settingsv1.Option{
+		Fields: append(s.processorField(),
+			settingsv1.Field{Key: "payFirst", Label: "Let visitors buy before they have an account", Type: settingsv1.FieldBool,
+				Help: "The purchase goes to the owner with the checkout email, or to the account your app makes for a new buyer (OnOwnerNeeded)."},
+			settingsv1.Field{Key: "successUrl", Label: "After paying", Type: settingsv1.FieldURL, Placeholder: "The Application URL",
+				Help: "Where the processor sends buyers who paid."},
+			settingsv1.Field{Key: "cancelUrl", Label: "After going back", Type: settingsv1.FieldURL, Placeholder: "The Application URL",
+				Help: "Where it sends buyers who didn't."},
+			settingsv1.Field{Key: "proration", Label: "When a quantity or plan changes", Type: settingsv1.FieldSelect, Options: []settingsv1.Option{
 				{Value: paymentsv1.ProrateNow, Label: "Charge or credit the difference now"},
-				{Value: paymentsv1.ProrateNextPeriod, Label: "On the next invoice"},
-				{Value: paymentsv1.ProrateNone, Label: "No proration"},
-			}, Help: "For quantity and plan changes, when the caller doesn't say."},
-			{Key: "reconcile", Label: "Reconcile daily", Type: settingsv1.FieldBool,
-				Help: "Re-read every item that hasn't ended from its processor once a day (04:17 UTC)."},
-		},
+				{Value: paymentsv1.ProrateNextPeriod, Label: "Put the difference on the next invoice"},
+				{Value: paymentsv1.ProrateNone, Label: "Charge the new amount from the next period"},
+			}, Help: "When the caller doesn't say."},
+			settingsv1.Field{Key: "ownerCollection", Label: "Who buys", Type: settingsv1.FieldText, Placeholder: "users",
+				Help: "The auth collection whose records buy."},
+			settingsv1.Field{Key: "reconcile", Label: "Compare with the processors every day", Type: settingsv1.FieldBool,
+				Help: "Reads every item that hasn't ended from its processor at 04:17 UTC and corrects those that are different there."},
+		),
 	}
+}
+
+// processorField picks the processor that takes checkouts. An only processor takes them by itself, so there's nothing
+// to pick.
+func (s settingsSection) processorField() []settingsv1.Field {
+	all := paymentsv1.Contract.All(s.b.app)
+	if cur, err := s.b.Settings(); len(all) < 2 && (err != nil || cur.CheckoutProcessor == "") {
+		return nil
+	}
+	none := "None: nobody can check out"
+	if len(all) == 1 {
+		none = "The only installed processor"
+	}
+	opts := []settingsv1.Option{{Value: "", Label: none}}
+	for _, p := range all {
+		label := p.Name()
+		if info, err := p.Info(context.Background()); err == nil {
+			label = info.Title
+			if !info.Configured {
+				label += " (not connected)"
+			}
+		}
+		opts = append(opts, settingsv1.Option{Value: p.Name(), Label: label})
+	}
+	return []settingsv1.Field{{Key: "checkoutProcessor", Label: "New checkouts go to", Type: settingsv1.FieldSelect, Options: opts,
+		Help: "Items bought through the others keep renewing there."}}
 }
 
 // Notices implements settingsv1.Noticer: each payment processor's settings show the webhook URL to give it.
@@ -132,8 +154,8 @@ func (s settingsSection) Notices(ctx context.Context) ([]settingsv1.Notice, erro
 	}
 	var out []settingsv1.Notice
 	for _, p := range l.Processors {
-		if page, ok := strings.CutPrefix(p.SetupURL, "/_/"); ok {
-			out = append(out, settingsv1.Notice{Page: settingsv1.PageOf(strings.TrimSuffix(page, "/")), Text: "Webhook URL:", Copy: p.WebhookURL})
+		if page, ok := strings.CutPrefix(p.SetupURL, "#/settings/"); ok {
+			out = append(out, settingsv1.Notice{Page: page, Text: "Webhook URL:", Copy: p.WebhookURL})
 		}
 	}
 	return out, nil

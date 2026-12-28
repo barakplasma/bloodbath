@@ -52,9 +52,9 @@ type Options struct {
 
 // Issued is a new token.
 type Issued struct {
-	Secret  string            // "pbt_...": the only time it's seen
+	Secret  string             // "pbt_...": the only time it's seen
 	Grant   granttypesv1.Grant // what it grants (TokenID identifies it for Revoke)
-	Expires time.Time         // zero: never
+	Expires time.Time          // zero: never
 }
 
 // Contract is api-tokens.issue/v1.

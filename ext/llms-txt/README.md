@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.2
+version: 0.0.3
 title: "llms.txt"
 group: binary
 summary: "A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add."
@@ -37,9 +37,9 @@ The module is `pocketone.dev/ext/llms-txt`.
 
 ## Configure
 
-**Settings > Search engines > llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
+**Settings > Extensions > llms.txt** shows the file as it's served, and has one field, the **preamble**: Markdown placed after the `# <app name>`
 heading and before the sections. Start it with your own `# ` heading to replace the app name (the name comes from
-**Settings > App > General**). It's kept in the [key-value store](../kv/README.md) as `_llms-txt/settings`, so it rides
+**Settings > Application**). It's kept in the [key-value store](../kv/README.md) as `_llms-txt/settings`, so it rides
 along in backups. The usual shape is a one-line summary as a quote, then a paragraph:
 
 ```markdown
@@ -113,7 +113,7 @@ The file is served as `text/plain` with a five-minute `Cache-Control`, for `GET`
 | [Settings](../settings/README.md) | Reads and saves the preamble (settings/v1). |
 | [Key-Value Store](../kv/README.md) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
 | [Multisite](../multisite/README.md) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
-| [Superdash](../superdash/README.md) | Settings > Search engines > llms.txt has the preamble, and shows the file as it's served. |
+| [Superdash](../superdash/README.md) | The settings are at Settings > Search engines > llms.txt there. |
 
 ### Add a section from Go
 

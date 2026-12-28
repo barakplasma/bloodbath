@@ -6,13 +6,15 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-27)
+
 ### Upgrading
 
 - `vacuum: {enabled: false}` in `pocketone.yaml` now turns the extension off, with **Compact now** and the schedule in the dashboard. To keep them without a schedule, remove the line.
 
 ### Added
 
-- Database > Size in [Superdash](../superdash/README.md): each database's size and the free space in it, the last and next run, the schedule, and **Compact now**, which runs it at once. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Database > Size in [Superdash](../superdash/README.md): each database's size and the free space in it, the last and next run, the schedule, and **Compact now**, which runs it at once.
 - The Size page is built from Superdash's components.
 - **Compact now** is at the top of the Size page, and the sizes, the last and next run and the schedule are below it.
 

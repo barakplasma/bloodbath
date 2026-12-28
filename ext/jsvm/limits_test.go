@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -140,6 +141,66 @@ func TestCopiesAreCounted(t *testing.T) {
 	}
 	if n := goMB(vm); n > 1 {
 		t.Errorf("%d MB still counted", n)
+	}
+}
+
+// QuickJS makes small objects in blocks it already has, so only some fail when memory is full: with more or fewer objects
+// before it, each case comes to one that does. What it was for isn't counted then.
+func TestFailedObjectsAreNotCounted(t *testing.T) {
+	vm, _, _ := limitsVM(t, VMConfig{})
+	if err := vm.Eval(`globalThis.buf = new Uint8Array(4 << 20)`, "buf.js"); err != nil {
+		t.Fatal(err)
+	}
+	for name, create := range map[string]func() JSValue{
+		"object": func() JSValue {
+			v, err := vm.toJS(reflect.ValueOf(&zlibHandle{&zlibStream{size: 4 << 20}}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return v
+		},
+		"function": func() JSValue {
+			h, err := vm.newHandle(entry{kind: kindNative, bytes: 4 << 20})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return C.avm_new_func(vm.a, h, 0)
+		},
+		"instance": func() JSValue {
+			_, cell, err := vm.newWasmInst(&wasmInfo{data: 4 << 20 / 24}, C.avm_undefined())
+			if err != nil {
+				return C.avm_exception()
+			}
+			return cell
+		},
+	} {
+		if err := vm.Do(func() {
+			limit := vm.cfg.MemoryLimit
+			before, handles, failed := vm.goBytes, vm.statHandles.Load(), false
+			vm.cfg.MemoryLimit = before + C.avm_heap_size(vm.a) + 1<<20
+			var fill []JSValue
+			for i := 0; i < 1000 && !failed; i++ {
+				v := create()
+				if failed = C.avm_is_exception(v) != 0; failed {
+					vm.free_(C.JS_GetException(vm.ctx))
+				}
+				vm.free_(v)
+				fill = append(fill, C.JS_NewObject(vm.ctx))
+			}
+			vm.cfg.MemoryLimit = limit
+			vm.charge(0)
+			for _, v := range fill {
+				vm.free_(v)
+			}
+			if !failed {
+				t.Errorf("%s: none failed", name)
+			}
+			if n, h := vm.goBytes-before, vm.statHandles.Load()-handles; n != 0 || h != 0 {
+				t.Errorf("%s: %d bytes and %d handles still counted", name, n, h)
+			}
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

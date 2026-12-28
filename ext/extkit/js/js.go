@@ -13,6 +13,9 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"regexp"
+	"strings"
+	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -236,3 +239,57 @@ type FileSystem interface {
 
 // ErrNoModule is what a [Moduler]'s load returns for a module it doesn't have.
 var ErrNoModule = errors.New("js: no such module")
+
+// Place is where in the app's code a NativeFunc was called: the file ("pb_hooks/scopes.pb.js") and the position in what
+// the engine runs of it. Both are "" when the engine doesn't say.
+func Place(c Call) (file, at string) {
+	v, err := c.Runtime().Eval("new Error().stack", placeName)
+	if err != nil {
+		return "", ""
+	}
+	for _, line := range strings.Split(v.String(), "\n") {
+		m := placeLine.FindStringSubmatch(line)
+		if m != nil && m[1] != placeName && m[1] != "native" {
+			return m[1], m[2]
+		}
+	}
+	return "", ""
+}
+
+const placeName = "extkit/js:place"
+
+var placeLine = regexp.MustCompile(`\(?([^\s()][^()]*?):(\d+(?::\d+)?)(?:\(\d+\))?\)?\s*$`)
+
+type reloads struct {
+	mu sync.Mutex
+	by map[string]int
+}
+
+func reloadsOf(app core.App) *reloads {
+	return app.Store().GetOrSet("extkit/js.reloads", func() any { return &reloads{by: map[string]int{}} }).(*reloads)
+}
+
+// Reloaded says that the page code in folder ("" for pb_pages itself, "_superdash" for a site in it) is about to run from
+// the start, the first time too. A change to a page doesn't restart the app, as one to a hook does. Pages calls it.
+func Reloaded(app core.App, folder string) {
+	r := reloadsOf(app)
+	r.mu.Lock()
+	r.by[folder]++
+	r.mu.Unlock()
+}
+
+// RunOf tells the runs of a file's code apart, for a file that [Place] gave: a page's changes each time its folder's code
+// runs from the start, and any other's never does.
+func RunOf(app core.App, file string) int {
+	if strings.HasPrefix(file, "pb_hooks/") {
+		return 0
+	}
+	folder, _, _ := strings.Cut(file, "/")
+	r := reloadsOf(app)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if n, ok := r.by[folder]; ok {
+		return n
+	}
+	return r.by[""]
+}

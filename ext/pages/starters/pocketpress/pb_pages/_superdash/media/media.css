@@ -1,0 +1,10 @@
+.press-upload{max-width:640px;margin:0 0 24px}
+.press-upload button{margin-top:10px}
+.press-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;list-style:none;margin:12px 0 20px;padding:0}
+.press-media li{margin:0;min-width:0}
+.press-media a{display:block;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--sunk);box-shadow:var(--shadow)}
+.press-media a:hover{border-color:var(--edge)}
+.press-media img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.press-media small{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.press-one img{display:block;max-width:100%;max-height:46vh;border-radius:8px;border:1px solid var(--line)}
+.press-small img{max-height:140px}

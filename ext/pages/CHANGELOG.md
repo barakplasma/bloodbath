@@ -7,12 +7,20 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- [PocketPress](starters/pocketpress/README.md): a link to a page, the home page included, has the page's first picture in its preview on X, Discord and Slack.
+- PocketPress's public demo sends pictures as they were uploaded, connects only MCP clients at known addresses, and forgets at each reset which dashboard a login chose.
+
+## 0.4.0 (2026-12-27)
+
 ### Upgrading
 
 - In Go, `pages.RegisterCommand` is gone. Register `pages.New` with `extkit.Setup`, then call `clicmdv1.Mount(app, app.RootCmd)` for the `pages` commands.
 
 ### Added
 
+- A starter kit, [PocketPress](starters/pocketpress/README.md): a blog and CMS whose admins, editors and authors write in PocketBase's dashboard or [Superdash](../superdash/README.md), and whose readers can comment. Agents can write, edit and publish its posts and pages over [MCP](../mcp/README.md), in Markdown, and other sites can read the published ones as Markdown or HTML. `pocketone pages create myblog --starter pocketpress` makes one.
 - Page code can `require()` a `.wasm` file: `require('markdown.wasm').run(text)` runs a WASI program ([WebAssembly](../jsvm/docs/webassembly/index.md)).
 - `ctx.pb()` sends uploaded files: `ctx.pb().collection('posts').create({ title, photo: ctx.req.files('photo') })`. A list can have the names of saved files and new files together.
 - For extensions: [`pages/v1`](../contracts/pages/v1/README.md) serves another site made of Pages files, joined from folders built into extensions and one in `pb_pages`. [Superdash](../superdash/README.md) uses it.

@@ -7,8 +7,8 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Bulk mail's unpublished API, at /api/_ext/bulkmail/: for its own dashboard pages, and nothing else.
-// It changes with them, with no promise to anyone else; what others call is bulkmail/v1.
+// Bulk mail's unpublished API, at /api/_ext/bulkmail/: what its own dashboard screens call and nothing else does.
+// It changes with ui/main.js, with no promise to anyone else; what others call is bulkmail/v1.
 
 // footerInput is a footer to preview and the postal address to show in it.
 type footerInput struct {
@@ -23,7 +23,7 @@ type footerPreview struct {
 	Error string `json:"error,omitempty"` // why the footer can't be saved (it's still rendered when it parses)
 }
 
-// templateInput is the mail template page's Preview and Send test: the template, the recipient to render for (a
+// templateInput is a mail template's Preview and Send test: the template, the recipient to render for (a
 // record {collection, id} or an address; empty: a stand-in), and where a test goes.
 type templateInput struct {
 	Template string         `json:"template"`
@@ -34,12 +34,12 @@ type templateInput struct {
 
 func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 	g := extkit.ExtRoutes(se, Name)
-	// Settings → Mail → Bulk mail' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
+	// The status line on Mail → Settings: whether bounces and complaints reach the app (campaigns wait for it). It's status,
 	// not a setting, so it isn't in the settings/v1 section.
 	g.GET("/reporting", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		return bm.Reporting(e.Request.Context()), nil
 	}))
-	// Settings → Mail → Bulk mail' footer preview, before the footer is saved. An empty footer renders the default.
+	// The footer preview on Mail → Settings, before the footer is saved. An empty footer renders the default.
 	g.POST("/preview-footer", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		var in footerInput
 		if err := e.BindBody(&in); err != nil {
@@ -52,7 +52,7 @@ func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 		}
 		return out, nil
 	}))
-	// the page that asks before a campaign starts or is canceled: how many people it's about
+	// what the question before a campaign starts or is canceled says: how many people it's about
 	g.GET("/reach", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		r, err := bm.reach(e.Request.URL.Query().Get("campaign"))
 		if err != nil {
@@ -60,7 +60,7 @@ func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 		}
 		return r, nil
 	}))
-	// the mail template page: Preview, Send test, and Cancel on a held or queued send
+	// a mail template's Preview, Send test, and Cancel on a held or queued send
 	g.POST("/templates/preview", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		var in templateInput
 		if err := e.BindBody(&in); err != nil {

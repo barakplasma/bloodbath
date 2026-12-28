@@ -44,5 +44,5 @@ The pictures in this section are of an app without other extensions. Yours also 
 - **Go to…**, at the top of the sidebar or with Cmd+K (Ctrl+K), finds any page or collection by name.
 - **Records, log entries and forms open in a panel** over their list. The button at the panel's top opens it as a page of
   its own.
-- **Light, Dark and Auto** are in the menu under your email, at the bottom of the sidebar. The choice is for this browser,
+- **Light, Dark and Auto** are in the menu under your name or email, at the bottom of the sidebar. The choice is for this browser,
   and Auto follows the computer.

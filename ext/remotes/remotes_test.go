@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/spf13/cobra"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
+	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
 	"strings"
 	"testing"
@@ -20,6 +22,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
+	"pocketone.dev/ext/scopes"
 )
 
 // serve runs app's router (OnServe included) on a local test server.
@@ -53,7 +56,7 @@ func newApp(t *testing.T) (*tests.TestApp, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	exts := []extkit.Extension{kv.New(), New(Config{}), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}
+	exts := []extkit.Extension{kv.New(), scopes.New(), New(Config{}), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}
 	// registered and sealed the way every app is (the standard set does this), so remote/v1's routes mount
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		t.Fatal(err)
@@ -78,7 +81,7 @@ func TestProjectFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.Resolve(""); err == nil || !strings.Contains(err.Error(), "remote add") {
+	if _, err := p.Resolve(""); err == nil || !strings.Contains(err.Error(), "link <url>") {
 		t.Fatalf("empty project: %v", err)
 	}
 	if _, err := p.Add("bad name", "x.test"); err == nil {
@@ -241,18 +244,19 @@ func TestNoWhoamiRemoteTakesTokenAsIs(t *testing.T) {
 func TestCommands(t *testing.T) {
 	dir := isolate(t)
 	_, url := newApp(t)
-	if out, err := runCmd(t, dir, "remote", "add", "prod", url); err != nil || !strings.Contains(out, "Added prod") {
+	if out, err := runCmd(t, dir, "remote", "add", "prod", url); err == nil || !strings.Contains(err.Error(), "link "+url+" --name prod") {
 		t.Fatalf("%v %s", err, out)
 	}
 	token, _ := apiToken(t, &remoteclient.Client{Remote: &remoteclient.Remote{URL: url}, HTTP: remoteclient.NewHTTPClient()})
+	runCmd(t, dir, "link", url, "--name", "prod", "--token", "pbt_"+strings.Repeat("z", 40)) // signing in fails; it's linked before that
 	if out, err := runCmd(t, dir, "login", "prod", "--token", token); err != nil || !strings.Contains(out, "Logged in") {
 		t.Fatalf("login: %v %s", err, out)
 	}
-	out, err := runCmd(t, dir, "remote", "list")
+	out, err := runCmd(t, dir, "link")
 	if err != nil || !strings.Contains(out, "test@example.com (token)") || !strings.Contains(out, "*") {
 		t.Fatalf("list: %v %s", err, out)
 	}
-	if out, err = runCmd(t, dir, "remote", "whoami"); err != nil || !strings.Contains(out, "test@example.com in _superusers, via token") {
+	if out, err = runCmd(t, dir, "whoami", "--remote"); err != nil || !strings.Contains(out, "test@example.com in _superusers, via token") {
 		t.Fatalf("whoami: %v %s", err, out)
 	}
 	if out, err = runCmd(t, dir, "link", url, "--name", "two", "--token", "pbt_"+strings.Repeat("z", 40)); err == nil {
@@ -274,20 +278,20 @@ func runCmd(t *testing.T, dir string, args ...string) (string, error) {
 	}
 	defer os.Chdir(old)
 	var out bytes.Buffer
-	for _, c := range Commands() {
-		if c.Name() != args[0] {
-			continue
-		}
-		c.SetOut(&out)
-		c.SetErr(&out)
-		c.SetIn(strings.NewReader(""))
-		c.SetArgs(args[1:])
-		c.SetContext(context.Background())
-		err := c.Execute()
-		return out.String(), err
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
 	}
-	t.Fatalf("no command %s", args[0])
-	return "", nil
+	defer app.Cleanup()
+	clicmdv1.Provide(app, Commands()...)
+	root := &cobra.Command{Use: "pocketone", SilenceErrors: true}
+	clicmdv1.Mount(app, root)
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetIn(strings.NewReader(""))
+	root.SetArgs(args)
+	err = root.Execute()
+	return out.String(), err
 }
 
 // A build shipped under another command name (extkit.Command) gets its own config folder; the variables stay
@@ -309,5 +313,85 @@ func TestConfigFolderFollowsCommandVariablesDont(t *testing.T) {
 	t.Setenv("P1_TOKEN", "t")
 	if tok, src := remoteclient.EnvToken(); tok != "t" || src != "P1_TOKEN" {
 		t.Fatal(tok, src)
+	}
+}
+
+// remotes.local.json is merged over remotes.json, and never saved into it.
+func TestLocalRemotes(t *testing.T) {
+	dir := isolate(t)
+	pdir := filepath.Join(dir, remoteclient.ProjectDir)
+	os.MkdirAll(pdir, 0o755)
+	os.WriteFile(filepath.Join(pdir, "remotes.json"), []byte(`{"default":"prod","remotes":{"prod":{"url":"https://prod.test"},"box":{"url":"https://shared.test"}}}`), 0o644)
+	os.WriteFile(filepath.Join(pdir, "remotes.local.json"), []byte(`{"remotes":{"__local__":{"url":"http://127.0.0.1:1"},"box":{"url":"http://box.test"},"mine":{"url":"http://mine.test"}}}`), 0o644)
+	p, err := remoteclient.LoadProject(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(p.Names(), " "); got != "box mine prod" {
+		t.Errorf("names: %s", got)
+	}
+	for name, url := range map[string]string{"": "https://prod.test", "box": "http://box.test", "mine": "http://mine.test"} {
+		if r, err := p.Resolve(name); err != nil || r.URL != url {
+			t.Errorf("%q: %+v, %v", name, r, err)
+		}
+	}
+	if _, err := p.Resolve(remoteclient.LocalName); err == nil {
+		t.Error("deployed to the folder it's in")
+	}
+	if err := p.Remove("mine"); err == nil {
+		t.Error("removed a remote of remotes.local.json")
+	}
+	if err := p.Save(); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(pdir, "remotes.json"))
+	if s := string(b); strings.Contains(s, "mine") || strings.Contains(s, "box.test") || !strings.Contains(s, "shared.test") {
+		t.Errorf("saved: %s", b)
+	}
+}
+
+// serve's link in an app folder doesn't move the project from the folder above.
+func TestLinkKeepsProjectRoot(t *testing.T) {
+	dir := isolate(t)
+	app := filepath.Join(dir, "app")
+	for path, body := range map[string]string{
+		filepath.Join(dir, remoteclient.ProjectDir, "remotes.json"):       `{}`,
+		filepath.Join(app, remoteclient.ProjectDir, "remotes.local.json"): `{"remotes":{"__local__":{"url":"http://127.0.0.1:1"}}}`,
+	} {
+		os.MkdirAll(filepath.Dir(path), 0o755)
+		os.WriteFile(path, []byte(body), 0o644)
+	}
+	if got := remoteclient.FindProjectRoot(app); got != dir {
+		t.Fatalf("root %s, want %s", got, dir)
+	}
+
+	// nor does it make the app's folder the project of a folder inside it; a remote of the user's own does
+	os.RemoveAll(filepath.Join(dir, remoteclient.ProjectDir))
+	site := filepath.Join(app, "site")
+	os.MkdirAll(site, 0o755)
+	if got := remoteclient.FindProjectRoot(site); got != site {
+		t.Errorf("with only serve's link above: root %s, want %s", got, site)
+	}
+	local := filepath.Join(app, remoteclient.ProjectDir, "remotes.local.json")
+	for _, body := range []string{`{"remotes":{"box":{"url":"http://box.test"}}}`, "{oops"} {
+		os.WriteFile(local, []byte(body), 0o644)
+		if got := remoteclient.FindProjectRoot(site); got != app {
+			t.Errorf("with %s above: root %s, want %s", body, got, app)
+		}
+	}
+}
+
+func TestNewForm(t *testing.T) {
+	for old, want := range map[string]string{
+		"":                          "link",
+		"rm prod":                   "unlink prod",
+		"default prod":              "link --default prod",
+		"whoami prod":               "whoami --remote=prod",
+		"litestream status -r prod": "litestream status --remote=prod",
+		"settings list":             "settings list --remote",
+	} {
+		if got := newForm(strings.Fields(old)); got != want {
+			t.Errorf("remote %s: %s, want %s", old, got, want)
+		}
 	}
 }

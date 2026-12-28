@@ -44,27 +44,28 @@ when it returns.
 ## The Billing pages
 
 The dashboard's **Billing** pages are for you and your support team. Open your app's dashboard at
-`https://<your app>/_/` as a superuser and click **Billing** in the sidebar:
+`https://<your app>/_/` as a superuser and click **Billing** in the header:
 
 - **Overview**: totals, what needs attention (failed payments, disputes, webhook errors this week), and the latest
   changes to items. Until something is sold, it lists the steps to set up billing.
 - **Customers**: every item, by status or a search, and **Grant a SKU**. A customer's page shows their entitlements and
-  every item. An item's actions are in the menu at the end of its row.
+  every item. Click an item to see its details and actions.
 - **SKUs**: your SKUs and their prices, checked at each processor.
-- **Events**: every webhook Billing received and what it did with it. **Errors** shows only those that failed.
+- **Events**: every webhook Billing received and what it did with it. **Errors only** shows those that failed. Click one for its
+  details.
 
-The processors and Billing's settings are on **Settings > Billing > Checkout**.
+The processors and Billing's settings are on **Billing → Settings**.
 
 On a subscription, a superuser can cancel (at the period end or now), resume, and set the quantity. On a paid item,
 **Sync** reads it from the processor again and **Refund** asks the processor to refund it in full: the order, or a
-subscription's latest payment. Each action says what it will do, and nothing changes until you confirm it. Some processors
-approve refunds themselves, so a refund can stay pending until they do; the item changes when their webhook arrives.
+subscription's latest payment. Each action says what it will do, with the amount for a refund, and nothing changes until
+you confirm it. Some processors approve refunds themselves, so a refund can stay pending until they do; the item changes when their webhook arrives.
 A partial refund is a call from code: `refund` with an `amount` in minor units (cents).
 
 ## Manual grants
 
 A grant gives a user a SKU without a payment: a comp, a partner, a support credit. Press **Grant a SKU** on
-**Billing > Customers** and enter the user's email or account id, or press it on their own page. Pick the SKU and
+**Billing > Customers** and choose the account, or press it on their own page. Pick the SKU and
 quantity, and add a note saying why. The next step says what they get, and **Grant** gives it to them.
 
 A search on **Billing > Customers** also finds accounts that have bought nothing.
@@ -84,7 +85,7 @@ billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
 
 With **Compare with the processors every day** on, Billing reads every item that hasn't ended from its processor once a
 day. It corrects those whose status, quantity, plan, dates, customer or email are different there, for example after a
-webhook was missed while your app was down. The setting is on **Settings > Billing > Checkout**.
+webhook was missed while your app was down. The setting is on **Billing → Settings**.
 
-To do it at once, press **Compare now** there, then **See what would change** or **Compare and correct**. From code, it's
-`POST /api/_c/billing/v1/reconcile`, and `{"dryRun": true}` changes nothing.
+To do it at once, press **Compare now** there, then **See what would change**. **Change them** then makes the changes.
+From code, it's `POST /api/_c/billing/v1/reconcile`, and `{"dryRun": true}` changes nothing.

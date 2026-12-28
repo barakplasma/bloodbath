@@ -39,6 +39,8 @@ func TestChecklistRoutes(t *testing.T) {
 	}()
 	auth := map[string]string{"Authorization": token}
 	for _, sc := range []tests.ApiScenario{
+		{Name: "script", Method: http.MethodGet, URL: "/_/extensions.js", ExpectedStatus: 200,
+			ExpectedContent: []string{"mount:settingsSection:ses"}, TestAppFactory: factory},
 		{Name: "setup", Method: http.MethodGet, URL: "/api/_ext/ses/setup", Headers: auth, ExpectedStatus: 200,
 			ExpectedContent: []string{`"id":"identity"`, `"endpoint":`}, TestAppFactory: factory},
 		{Name: "setup as guest", Method: http.MethodGet, URL: "/api/_ext/ses/setup", ExpectedStatus: 401,

@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.4 (2026-12-27)
+
 ### Added
 
 - `edge.Traffic` counts and samples the requests that enter an edge (Go). [Mothership](../mothership/README.md)'s client uses it and reports them.

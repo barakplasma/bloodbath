@@ -27,7 +27,7 @@ Before you start:
   Go build without the standard set adds it ([install](reference/docs/extensions/superdash/index.md#install)).
 - **Sign in at `/_/login`.** `/_/` is PocketBase's dashboard until the superuser chooses Superdash, and signing in there
   chooses it. Only superusers may sign in until the **Superdash** switch on an auth collection's Sign-in tab is on, or a
-  migration sets it: `$kv.set('_superdash/sign-in', [staff.id])`, the ids of every collection that may.
+  migration sets it: `$kv.set('_superdash/sign-in', [staff.id])`, the ids of every collection that may. It replaces the list, so keep the ids already in it.
 - **Read the Pages guide** if you don't know Pages: `pages.md` in the `pocketone` skill, or
   [pocketone.dev/docs/pages](https://pocketone.dev/docs/pages). Page code runs in the app's JS engine, not Node, and
   `ctx.pb()` and `ctx.app` return results directly, without `await`.
@@ -40,7 +40,7 @@ Before you start:
    dashboard's class names: they change.
 2. **Read and write with `ctx.pb()`.** It acts as the signed-in account, so API rules, validation and hooks all apply.
    `ctx.app` skips the rules: use it only for what the API can't do, and check yourself that the account may do it.
-3. **Only superusers get in unless you say otherwise.** `allow` in `+superdash.ts` opens the pages to others.
+3. **Only superusers get in unless you say otherwise.** `scopes` or `allow` in `+superdash.ts` opens the pages to others.
 4. **No inline scripts, no `style="..."`, nothing from another server.** The page's security policy blocks them.
    Scripts and styles are files in your folder.
 5. **A page works without JavaScript.** Changes are plain forms that post. Scripts only add to that.
@@ -203,6 +203,13 @@ export default {
   made of components, `path` is the page its title opens, and returning nothing leaves it out. With `todo: true` it's a line
   in the To do list instead: `title` is what to do, and `content` says why. Return it only while it needs doing. Keep the queries small.
 - **`menu` can be a function of `ctx`**, for tabs that depend on the account or the app's settings.
+- **`scopes: { 'blog:create': 'Write new posts' }`** declares what people can be allowed to do, for a superuser to put in roles
+  (Settings > Access > Roles). An account with any of them opens the folder's pages. Prefer it to `allow` when people have
+  different jobs. Names are lowercase words with `_` inside and `:` between them. Check each one where it matters:
+  `$scopes.can(ctx.auth, 'blog:create')` in code, `@request.auth.scopes ?= "blog:create"` in API rules.
+  A scope that hooks or API rules need without Superdash goes in `$scopes.declare({ 'blog:create': 'Write new posts' }, { group: 'Blog' })`
+  at the top level of a `pb_hooks` file, and the page then names it: `scopes: ['blog:create']`. Declare each name once: twice is an error.
+  Never check a role's name. These checks also hold back an API token or a connected app that was given only some scopes.
 - **`allow: (ctx) => boolean`** says who may open the pages and see the item. `ctx.auth` is the signed-in record.
   `allow: (ctx) => ctx.auth.isSuperuser() || ctx.auth.collection().name === 'staff'` lets superusers and staff in. Written
   without the first part, it would keep superusers out. Anyone else gets a 404. It covers the folder's pages. Static files

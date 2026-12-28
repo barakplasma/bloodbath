@@ -170,6 +170,17 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | `kind` | <code>string</code> | `kind` is `FilesystemKindStorage`, `FilesystemKindBackups` or a plugin's own kind. |
 | `filesystem?` | <code><a href="/docs/reference/javascript/pocketbase/filesystem#filesystemsystem">filesystem.System</a></code> | `filesystem` is the result. Left nil, the default one is created after the handlers. |
 
+## core.RequestAuthFieldEvent
+
+Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookevent">hook.Event</a></code> has.
+
+| Member | Type | |
+|---|---|---|
+| `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
+| `auth?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> | `auth` is the signed-in account. |
+| `field` | <code>string</code> | `field` is what follows "@request.auth.", with its modifier if any, e.g. "org.members.name" or "tags:each". |
+| `values` | <code>Array&lt;string&gt;</code> | `values` is the answer. Left nil, the record is read; empty, the field has no value. They're text: a number or true in a rule matches none of them. A hidden field is asked about too, so answer only what the account may know. |
+
 ## core.FilesystemDeleteEvent
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookevent">hook.Event</a></code>, <code><a href="/docs/reference/javascript/pocketbase/filesystem#filesystemdeleteevent">filesystem.DeleteEvent</a></code> has.

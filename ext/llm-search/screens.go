@@ -2,10 +2,12 @@ package llmsearch
 
 import (
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/url"
 	"strconv"
 	"strings"
@@ -18,14 +20,23 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Search's unpublished API, at /api/_ext/llm-search/: for its own dashboard pages (superdash/), and nothing else. It
-// changes with them, with no promise to anyone else; what others call is llm.search/v1.
+// Search's unpublished API, at /api/_ext/llm-search/: for its own screens in both dashboards (ui/ and
+// superdash/), and nothing else. It changes with them, with no promise to anyone else; what others call is llm.search/v1.
 
 const (
 	documentsPerPage = 100
 	// shownText is how much of a document its page shows; the rest is in the stored file.
 	shownText = 200_000
 )
+
+//go:embed ui
+var uiFiles embed.FS
+
+// UI is Search's pages in PocketBase's dashboard (main.js).
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
+}
 
 // documentPage is one page of a bucket's documents.
 type documentPage struct {
@@ -45,6 +56,7 @@ type documentText struct {
 }
 
 func (s *service) bindScreens(se *core.ServeEvent) {
+	se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 	g := extkit.ExtRoutes(se, Name)
 	g.GET("/documents", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		q := e.Request.URL.Query()

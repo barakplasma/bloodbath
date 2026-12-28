@@ -58,7 +58,9 @@ type LinuxSign struct {
 var Section = extkit.NewSection(Name, Config{}, "How `pocketone desktop build` names and sizes the desktop app built from this folder.")
 
 // Extension provides the `desktop build` command.
-type Extension struct{}
+type Extension struct {
+	Dir string // the app's folder; default the working directory
+}
 
 // New is the extension.
 func New() *Extension { return &Extension{} }
@@ -72,7 +74,7 @@ func (*Extension) Contracts() extkit.Contracts {
 }
 
 // Register implements extkit.Extension.
-func (*Extension) Register(app core.App, _ extkit.Config) error {
+func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	clicmdv1.Contract.Provide(app, clicmdv1.Command{Path: "desktop", Short: "Builds this folder's app as a native desktop app"})
 	clicmdv1.Contract.Provide(app, clicmdv1.Command{
 		Path:  "desktop build",
@@ -100,7 +102,7 @@ nothing else and works offline once the image is here). --local builds with your
 		},
 		Run: func(c *clicmdv1.Ctx, _ []string) error {
 			fs := c.Flags()
-			o := BuildOptions{Log: c.Out}
+			o := BuildOptions{Dir: x.Dir, Log: c.Out}
 			o.Config, _ = Section.Get()
 			o.All, _ = fs.GetBool("all")
 			o.Targets, _ = fs.GetStringSlice("target")

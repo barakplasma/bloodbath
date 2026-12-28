@@ -5,8 +5,8 @@
 //	POST /api/_c/llm.search/v1/add      {"bucket": "docs", "name": "install.md", "text": "# Install\n..."}
 //	POST /api/_c/llm.search/v1/search   {"buckets": ["docs"], "query": "how do I install it"}
 //
-// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). With
-// Superdash in the build, AI → Search has pages for all of it.
+// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). The
+// dashboard has pages for all of it, in AI → Search.
 package main
 
 import (

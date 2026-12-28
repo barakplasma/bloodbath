@@ -10,8 +10,8 @@ this too.
 ## Use
 
 ```sh
-pocketone remote cache clear --bucket pages.render   # one bucket
-pocketone remote cache clear                          # every bucket of the app
+pocketone cache clear --bucket pages.render   # one bucket
+pocketone cache clear                          # every bucket of the app
 curl -X POST -H "Authorization: <token with cache>" -d '{"bucket":"pages.render"}' https://your.app/api/_c/cache.clear/v1
 ```
 
@@ -33,7 +33,7 @@ Empties one of the app's cache buckets, or every bucket it has.
 | | |
 |---|---|
 | REST | `POST /api/_c/cache.clear/v1` |
-| CLI | `pocketone remote cache clear --bucket <value>` |
+| CLI | `pocketone cache clear --bucket <value>` |
 | MCP | `cache_clear` |
 | Token scope | `cache_clear` |
 

@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.2.0
+version: 0.2.1
 title: "Billing"
 group: saas
 summary: "Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard."
@@ -27,7 +27,7 @@ subscription, order or manual grant), `_billing_events` (every webhook) and `_bi
 
 ## Configure
 
-Open **Settings > Billing > Checkout** in the dashboard. It lists the installed processors and links to each one's page,
+Open **Billing → Settings** in the dashboard. It lists the installed processors and links to each one's page,
 where its keys are.
 
 | Setting | What it does |
@@ -37,7 +37,7 @@ where its keys are.
 | After paying, After going back | Where the processor sends buyers back. Both default to the Application URL. |
 | When a quantity or plan changes | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | Compare with the processors every day | Reads every item that hasn't ended from its processor at 04:17 UTC and corrects those that are different there. **Compare now** does it at once, and can show what would change first. |
-| Who buys (under **More options**) | The auth collection whose records buy (`users`). |
+| Who buys | The auth collection whose records buy (`users`). |
 
 Copy each processor's webhook address from its settings page into the processor's dashboard. Webhook and checkout-page URLs
 start with the app's [API URL](../api-url/README.md), else the Application URL.
@@ -104,19 +104,20 @@ In the dashboard, superusers have these pages:
 | Page | What it does |
 |---|---|
 | Billing > Overview | The steps to set up billing. Once something is sold: how many items are active, trialing, cancelling or paid, what needs attention (failed payments, disputes, webhook errors this week) and the latest changes. |
-| Billing > Customers | Search by email, SKU, account, subscription or customer id, and grant a SKU. A customer's page lists their entitlements and items, with cancel, resume, change quantity, sync, refund and revoke in each item's menu. Each action says what it will do before it does it. |
+| Billing > Customers | Search by email, SKU, account, subscription or customer id, and grant a SKU. A customer's page lists their entitlements and items, with cancel, resume, change quantity, sync, refund and revoke on each item. Each action says what it will do before it does it. |
 | Billing > SKUs | Add, edit and delete SKUs, add their prices, and see each price checked at its processor. |
 | Billing > Events | Every webhook, all or errors only, with a search, and what Billing did with it. |
-| Settings > Billing > Checkout | The processors and the settings above. |
+| Billing → Settings | The processors and the settings above. |
 
 ## Integrations
 
 | Extension | How they fit |
 |---|---|
-| [Settings](../settings/README.md) | Billing's settings, on Settings > Billing > Checkout, and the webhook address on each processor's page. Without it, Checkout shows only the processors and a link to compare with them. |
+| [Settings](../settings/README.md) | Billing's settings, on Billing → Settings, and the webhook address on each processor's page. Without it, that page shows only the processors and a link to compare with them. |
 | [KV](../kv/README.md) | Required: the settings are stored there. |
 | [Contracts](../contracts/README.md) | billing/v1 is what apps call; payments/v1 is what processors provide. |
-| [Superdash](../superdash/README.md) | The pages above. |
+| [Superdash](../superdash/README.md) | The same pages are under Billing there, and the settings at Settings > Billing > Checkout. |
+| [Roles](../roles/README.md) | A role can let people manage anyone's subscriptions (`billing@all`), refund payments (`billing:refunds`), or give and take away purchases (`billing:admin`). |
 
 ## Example
 

@@ -70,10 +70,10 @@ func TestSetCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(filepath.Join(dir, "x.bin"), []byte("12345"), 0o644)
-	if out := run(t, cmds, "cache"); !strings.Contains(out, "agent") || !strings.Contains(out, "5 B") {
+	if out := run(t, cmds, "extensions", "cache"); !strings.Contains(out, "agent") || !strings.Contains(out, "5 B") {
 		t.Fatalf("cache: %s", out)
 	}
-	if out := run(t, cmds, "cache", "clear"); !strings.Contains(out, "cleared pb_cache/agent") {
+	if out := run(t, cmds, "extensions", "cache", "clear"); !strings.Contains(out, "cleared pb_cache/agent") {
 		t.Fatalf("cache clear: %s", out)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "x.bin")); !os.IsNotExist(err) {

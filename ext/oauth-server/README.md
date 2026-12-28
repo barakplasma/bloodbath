@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.0
+version: 0.2.0
 title: "OAuth Server"
 group: binary
 summary: "An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens."
@@ -87,13 +87,14 @@ provider callback URL stay stable.
 
 ### Scopes
 
-A client may ask for any scope registered with [API tokens](../api-tokens/README.md#scopes), including your own from
-`$apiTokens.registerScope`. `offline_access` is accepted (refresh tokens are always issued).
+A client may ask for any of the app's [scopes](../scopes/README.md), including your own from
+`$scopes.declare`. `offline_access` is accepted (refresh tokens are always issued).
 
 The consent page lets the user decide: **Full access** (no scopes: the account's full rights) or **Only these**, with a
 box for each scope. The scopes the client asked for start ticked; the others the account may hold are there to tick,
 except ones that only reach contract APIs under `/api/_c/` (like `deploy`), which appear only when asked for. With no scopes
-asked, **Full access** starts selected. The token gets exactly what was ticked, and the token response's `scope` says
+asked, **Full access** starts selected. Scopes the account doesn't hold aren't shown. When a client asks for nothing but
+those, neither choice starts selected, and with no other scopes to choose from, the page asks for another account. The token gets exactly what was ticked, and the token response's `scope` says
 which.
 
 ### Your own sign-in pages
@@ -169,13 +170,27 @@ pocketone oauth clients rm <client_id>
 Redirect URIs must be `https`, `http` on a loopback address, or an app's custom scheme. Loopback URIs match any port
 (RFC 8252); others must match exactly.
 
+### When a request fails
+
+If a request has a problem (an unknown scope, no PKCE) or the person clicks **Deny**, what happens depends on who set up
+the client:
+
+- A client added with `oauth clients add`, the CLI, or one with a trusted metadata document gets the browser back at its
+  redirect URI with `error`, `error_description` and `state` (RFC 6749).
+- A client that registered itself chose its own redirect URI, so the browser stays on your app: a page says what went
+  wrong and has a **Go to** link that names the address and carries the same parameters to the client (RFC 9700,
+  section 4.11.2).
+  Only **Allow** sends the browser to such a client.
+
+An unknown client, or a redirect URI the client didn't register, always gets an error page with no link.
+
 ### In the logs
 
 - `oauth-server: this collection may sign in but can't own API tokens; add it to apitokens.Config.Collections`, once per
   collection, when API tokens is narrowed in a Go build. The page then says signing in with that account type "isn't set
   up on this server yet".
 - `oauth-server: auth methods` (error) when a collection's sign-in methods can't be read.
-- `oauth-server: cleanup` (warning) when the half-hourly removal of expired codes fails.
+- `oauth-server: cleanup` (warning) when the removal of expired codes (every 10 minutes) fails.
 
 ## Integrations
 
@@ -184,6 +199,7 @@ Redirect URIs must be `https`, `http` on a loopback address, or an app's custom 
 | Extension | How they fit |
 |---|---|
 | [API Tokens](../api-tokens/README.md) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
+| [Scopes](../scopes/README.md) | Has the scopes. People can limit a client to some of the ones they hold, such as those their [roles](../roles/README.md) give them. |
 | [Remotes](../remotes/README.md) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
 | [MCP](../mcp/README.md) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
 | [Deploy](../deploy/README.md) | `pocketone login` gives the deploy commands a token for the account that signed in. |
@@ -197,8 +213,8 @@ An `account` parameter on `/api/_c/oauth/v1/authorize` or `/api/_c/oauth/v1/devi
 client needs a token from (`_superusers`, or a user collection). The sign-in page then shows only that form, with no
 links to the others. A browser signed in as another account type isn't taken to consent: it gets that form, with a
 line saying who's signed in and what the client needs. No other account type is issued a token. An account type that
-can't sign in here is an `invalid_request` error (sent back to the client, or the device request's 400). Without
-`account`, the user chooses, as before.
+can't sign in here is an `invalid_request` error (see [When a request fails](#when-a-request-fails); for a device
+request, a 400). Without `account`, the user chooses, as before.
 
 ### Audience (RFC 8707)
 
@@ -212,7 +228,7 @@ deploy token can't drive MCP. Refreshed tokens keep it.
   `EnableDynamicRegistration()` turns on `POST /api/_c/oauth/v1/register`; `SetAccessTTL("/mcp", 0)` sets the lifetime of
   tokens bound to a resource (0: never expire). `FindClient`, `ListClients`, `AddClient` and `RemoveClient` manage
   clients.
-- **Scopes.** Register a scope with API tokens (Go or `$apiTokens.registerScope`) and clients can ask for it; nothing else
+- **Scopes.** Declare a scope (Go or `$scopes.declare`) and clients can ask for it; nothing else
   is needed.
 - **Render the pages yourself.** `Config.Render(e, page, data)` renders any page (return `handled=false` to fall
   back), with `PageData`. It wins over ejected templates.
@@ -275,6 +291,22 @@ func main() {
 | `GET/POST /api/_c/oauth/v1/provider/callback` | Where OAuth2 providers send the browser back after sign-in. |
 | `POST /api/_c/oauth/v1/register` | Dynamic client registration (RFC 7591), when `DynamicRegistration` is on or an extension called `EnableDynamicRegistration()` (MCP does). Public clients by default. |
 
+### Limits
+
+The device and register endpoints answer callers who haven't signed in, so what they save is limited:
+
+| | Per client IP, in 10 minutes | In total | Longest values |
+|---|---|---|---|
+| `device` | 30 codes | 1,000 unexpired codes | `scope` 3,000 characters |
+| `register` | 60 clients | 1,000 clients nobody has approved yet; another one removes the oldest | 4,096 characters of redirect URIs per client |
+
+A request over the per-IP limit gets a 429, and a device request over the total a 503, both with `Retry-After` and the
+error `temporarily_unavailable`. A client someone has approved is kept, and so is one added with `oauth clients add`.
+A `resource` may be 500 characters long on every endpoint.
+
+The client IP is PocketBase's: behind a proxy, list the header it sends as a trusted proxy header in the app's
+settings (**Settings → App → Requests**), or everyone behind it shares one limit. The addresses of one IPv6 /64 count as one client.
+
 Protected resource metadata (RFC 9728) belongs to the resource: MCP serves `/.well-known/oauth-protected-resource`.
 
 ## Clients
@@ -330,6 +362,8 @@ see `PageData` in [pages.go](pages.go)). Each page includes the others by name (
 - Every POST form must include `{{template "hidden" .}}` and a `step` button.
 - Steps: `password`, `request_otp`, `otp`, `oauth2:<provider>`, `use:<collection>` (switch forms; `use:` is the
   default user form), `allow`, `deny`, `switch`.
+- The done and error pages may have a `{{.ReturnURL}}`, the link back to a client that registered itself; show
+  `{{.ClientHost}}` with it.
 - Sign-in forms post `collection`; the MFA and code pages also post `mfa_id` / `otp_id`.
 - Consent posts `access` = `full`, or `limited` with a `grant` field per ticked scope (from `data.scopeChoices`:
   `name`, `description`, `checked`). A consent form without `access` grants what the client asked for.

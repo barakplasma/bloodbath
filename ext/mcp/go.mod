@@ -11,6 +11,7 @@ require (
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -43,6 +44,7 @@ require (
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.80.1 // indirect
@@ -120,3 +122,7 @@ replace pocketone.dev/ext/settings => ../settings
 replace pocketone.dev/ext/kv => ../kv
 
 replace pocketone.dev/ext/superdash => ../superdash
+
+replace pocketone.dev/ext/scopes => ../scopes
+
+replace pocketone.dev/ext/roles => ../roles

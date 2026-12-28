@@ -24,14 +24,14 @@ The module is `pocketone.dev/ext/creem`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Creem**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Creem**.
 
 | Setting | Where to find it |
 |---|---|
 | API key | **Developers** in Creem's dashboard. With **Test Mode** on, the key starts `creem_test_` and uses Creem's test API. |
 | Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
 
-Press **Test the key** to check it, then **Save**.
+Press **Test** to check it, then **Save**.
 
 ## Webhooks
 

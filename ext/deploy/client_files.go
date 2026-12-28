@@ -6,12 +6,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	remotev1 "pocketone.dev/ext/contracts/remote/v1"
 	"pocketone.dev/ext/extkit"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -112,6 +115,11 @@ func Pull(ctx context.Context, c *Client, opts PullOptions) (int, error) {
 	if log == nil {
 		log = func(string) {}
 	}
+	for _, p := range opts.Paths {
+		if p = strings.Trim(p, "/"); fsv1.LooksLikeData(filepath.Join(opts.Dir, filepath.FromSlash(p))) || inDataFolder(opts.Dir, p) {
+			return 0, fmt.Errorf("%s is in this project's data folder, which pull never changes", p)
+		}
+	}
 	// the remote's tree once, then the files that differ in bundles: a few requests whatever the app's size
 	if n, err := pullByTree(ctx, c, opts, log); !errors.Is(err, errPullFileByFile) {
 		return n, err
@@ -164,12 +172,18 @@ func Pull(ctx context.Context, c *Client, opts PullOptions) (int, error) {
 		if truncated {
 			log(fmt.Sprintf("%s: the listing was truncated; pull subfolders separately", p))
 		}
+		listed := map[string]bool{}
+		for _, e := range entries {
+			listed[e.Path] = !e.IsDirectory
+		}
+		data := dataFolders(func(p string) bool { return listed[p] }, slices.Collect(maps.Keys(listed)))
 		for _, e := range entries {
 			if e.IsDirectory || seen[e.Path] {
 				continue
 			}
 			seen[e.Path] = true
-			if e.Path == "pb_data" || strings.HasPrefix(e.Path, "pb_data/") { // an older remote still lists it
+			// an older remote may list its data folder
+			if !fsv1.IsReachable(e.Path) || underAny(data, e.Path) || inDataFolder(opts.Dir, e.Path) {
 				continue
 			}
 			dest := filepath.Join(opts.Dir, filepath.FromSlash(e.Path))

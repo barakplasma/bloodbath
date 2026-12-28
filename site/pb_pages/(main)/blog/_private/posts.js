@@ -1,6 +1,7 @@
 /**
  * Blog helpers. Every `*.md` file next to `blog/index.ejs` is a post; its
- * frontmatter (title, description, date, author, tags) drives the listing.
+ * frontmatter (title, description, date with its time, author, tags) drives the
+ * listing.
  * Drop in a new file and it shows up. No build, no registry.
  */
 // ctx.pagesDir is the pb_pages folder; hosts on an older ext/pages lack it, and there pb_pages sits next to pb_hooks
@@ -21,20 +22,17 @@ const MONTHS = [
   'December',
 ]
 
-/** "2026-11-08" (or a Date from YAML) -> "November 8, 2026" */
-const formatDate = (value) => {
-  if (!value) return ''
-  const iso = value instanceof Date ? value.toISOString() : String(value).trim()
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (!m) return iso
-  return `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`
-}
+// A post's date is when it was published, with its UTC offset: 2026-12-27T21:33:54-08:00. The day shown is the one
+// written there, whatever the server's time zone; the order is the moment in time.
 
-/** ISO date string for sorting and <time datetime>. */
-const isoDate = (value) =>
-  value instanceof Date
-    ? value.toISOString().slice(0, 10)
-    : String(value || '').slice(0, 10)
+/** "2026-11-08T05:30:24-08:00" -> "2026-11-08", for <time datetime> */
+const isoDate = (value) => String(value || '').slice(0, 10)
+
+/** "2026-11-08T05:30:24-08:00" -> "November 8, 2026" */
+const formatDate = (value) => {
+  const [year, month, day] = isoDate(value).split('-').map(Number)
+  return `${MONTHS[month - 1]} ${day}, ${year}`
+}
 
 /** "a, b" -> ['a', 'b'] */
 const splitTags = (value) =>
@@ -84,16 +82,15 @@ const list = (ctx) =>
         title: attrs.title || name,
         description: attrs.description || '',
         author: attrs.author || '',
+        published: Date.parse(attrs.date),
         date: isoDate(attrs.date),
         dateLabel: formatDate(attrs.date),
         tags: splitTags(attrs.tags),
         minutes: readingTime(body),
       }
     })
-    .sort((a, b) =>
-      a.date === b.date
-        ? a.title.localeCompare(b.title)
-        : b.date.localeCompare(a.date)
+    .sort(
+      (a, b) => b.published - a.published || a.title.localeCompare(b.title)
     )
 
-module.exports = { list, formatDate, isoDate, splitTags }
+module.exports = { list }

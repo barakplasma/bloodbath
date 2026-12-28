@@ -14,5 +14,5 @@
 {{else}}<a class="button" href="/_/login/otp">Email me a one-time password</a>{{end}}{{end}}
 {{template "providers" .}}
 {{if .Second}}{{if not (or .Password .OTP .Providers)}}<p class="err" role="alert">The app has no second way to sign in turned on.</p>{{end}}
-<p class="links"><a href="{{.Again}}">Start over</a></p>{{end}}
+<p class="links"><a href="{{.Again}}">Start over</a></p>{{else if .Classic}}<p class="links"><a href="/_/?classic=choose">Use the classic superadmin</a></p>{{end}}
 {{template "foot" .}}

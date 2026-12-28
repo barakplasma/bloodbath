@@ -1,0 +1,197 @@
+/* The fleet map (main.js), in the dashboard's colors. The tiles are inverted in dark mode. */
+.fleet-map {
+    display: flex;
+    flex: 1 0 auto;
+    height: calc(100vh - 260px);
+    min-height: 420px;
+    margin: 0 0 12px;
+    border: 1px solid var(--surfaceAlt3Color);
+    border-radius: var(--borderRadius);
+    overflow: hidden;
+}
+.fleet-view {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+.fleet-tiles {
+    height: 100%;
+    background: var(--surfaceAlt2Color);
+    z-index: 0;
+    font: inherit;
+}
+[data-color-scheme="dark"] .fleet-tiles .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.75);
+}
+.fleet-tiles .leaflet-bar a {
+    background: var(--surfaceColor);
+    color: var(--surfaceTxtColor);
+    border-color: var(--surfaceAlt3Color);
+}
+.fleet-tiles .leaflet-bar a:hover {
+    background: var(--surfaceAlt2Color);
+}
+.fleet-tiles .leaflet-bar a.leaflet-disabled {
+    color: var(--surfaceTxtHintColor);
+}
+.fleet-tiles .leaflet-control-attribution {
+    background: color-mix(in srgb, var(--surfaceColor), transparent 18%);
+    color: var(--surfaceTxtHintColor);
+}
+.fleet-tiles .leaflet-control-attribution a {
+    color: inherit;
+}
+.fleet-tiles .leaflet-tooltip {
+    background: var(--surfaceColor);
+    border-color: var(--surfaceAlt3Color);
+    color: var(--surfaceTxtColor);
+}
+.fleet-tiles .leaflet-tooltip-top::before {
+    border-top-color: var(--surfaceColor);
+}
+.fleet-shots {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+.fleet-legend {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 2;
+    max-width: min(560px, calc(100% - 24px));
+    padding: 8px 12px;
+    border: 1px solid var(--surfaceAlt3Color);
+    border-radius: var(--borderRadius);
+    background: color-mix(in srgb, var(--surfaceColor), transparent 8%);
+    font-size: var(--smFontSize);
+}
+.fleet-counts,
+.fleet-countries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+}
+
+.fleet-dot {
+    --state: var(--successColor);
+}
+.fleet-dot.risk {
+    --state: var(--warningColor);
+}
+.fleet-dot.down {
+    --state: var(--dangerColor);
+}
+path.fleet-dot {
+    fill: var(--state);
+    stroke: var(--surfaceColor);
+    outline: 0;
+}
+path.fleet-dot.selected,
+path.fleet-dot:focus-visible {
+    stroke: var(--surfaceTxtColor);
+    stroke-width: 3;
+}
+i.fleet-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--state);
+}
+path.fleet-hot {
+    fill: var(--infoColor);
+    stroke: var(--infoColor);
+}
+path.fleet-hot.most {
+    fill: var(--warningColor);
+    stroke: var(--warningColor);
+}
+
+.fleet-side {
+    flex: none;
+    width: 0;
+    overflow: hidden;
+    transition: width var(--animationSpeed);
+}
+.fleet-map.open .fleet-side {
+    width: 440px;
+    border-left: 1px solid var(--surfaceAlt3Color);
+}
+.fleet-edge {
+    width: 440px;
+    height: 100%;
+    overflow-y: auto;
+    padding: 14px 16px;
+}
+.fleet-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.fleet-traffic strong + strong {
+    margin-left: 12px;
+}
+.fleet-heat {
+    height: 220px;
+    border-radius: var(--borderRadius);
+}
+.fleet-edge td {
+    overflow-wrap: anywhere;
+}
+.fleet-spark {
+    display: block;
+    height: 40px;
+}
+.fleet-spark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.fleet-spark polyline {
+    fill: none;
+    stroke: var(--successColor);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+}
+.fleet-spark .errors {
+    stroke: var(--dangerColor);
+}
+
+@media (max-width: 760px) {
+    .fleet-map {
+        display: block;
+        height: auto;
+        min-height: 0;
+    }
+    .fleet-view > .fleet-tiles,
+    .fleet-shots {
+        height: 55vh;
+    }
+    .fleet-legend {
+        position: static;
+        max-width: none;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+    .fleet-side {
+        width: auto;
+        display: none;
+    }
+    .fleet-map.open .fleet-side {
+        display: block;
+        width: auto;
+        border: 0;
+        border-top: 1px solid var(--surfaceAlt3Color);
+    }
+    .fleet-edge {
+        width: auto;
+        height: auto;
+    }
+}

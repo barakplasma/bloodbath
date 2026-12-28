@@ -72,7 +72,6 @@ the old store aren't copied.
 | Extension | |
 |---|---|
 | [kv](../../../../ext/kv/README.md) | provides (default) |
-| [access](../../../../ext/access/README.md) | requires |
 | [api-url](../../../../ext/api-url/README.md) | requires |
 | [billing](../../../../ext/billing/README.md) | requires |
 | [bulkmail](../../../../ext/bulkmail/README.md) | requires |
@@ -83,6 +82,7 @@ the old store aren't copied.
 | [oauth-server](../../../../ext/oauth-server/README.md) | requires |
 | [paddle](../../../../ext/paddle/README.md) | requires |
 | [robots-txt](../../../../ext/robots-txt/README.md) | requires |
+| [scopes](../../../../ext/scopes/README.md) | requires |
 | [ses](../../../../ext/ses/README.md) | requires |
 | [sitemap-xml](../../../../ext/sitemap-xml/README.md) | requires |
 | [stripe](../../../../ext/stripe/README.md) | requires |

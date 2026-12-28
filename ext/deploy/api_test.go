@@ -81,6 +81,7 @@ type fakeInstances struct {
 	stops    int
 	starts   int
 	startErr error
+	stopErr  error
 }
 
 func (f *fakeInstances) Running(id string) bool {
@@ -100,8 +101,11 @@ func (f *fakeInstances) WithInstanceStopped(_ context.Context, id string, fn fun
 	f.mu.Lock()
 	f.stops++
 	f.running[id] = false
-	dir := f.dirs[id]
+	dir, err := f.dirs[id], f.stopErr
 	f.mu.Unlock()
+	if err != nil {
+		return err
+	}
 	return fn(dir)
 }
 
@@ -565,6 +569,30 @@ func TestAPIFiles(t *testing.T) {
 	f.be.pats["ph_pat_ro"] = fakeTok{UserID: "user1", Scopes: []string{"read"}}
 	if r = f.do("PUT", Prefix+"/files/raw?path=pb_hooks/x.js", []byte("x"), withToken("ph_pat_ro")); r.status != 403 {
 		t.Fatal(r.status)
+	}
+}
+
+// A commit holds an instance that isn't running, so a request can't start it on half a deploy, and leaves it stopped.
+func TestAPICommitHoldsIdleInstance(t *testing.T) {
+	f := newAPIFixture(t)
+	f.mgr.running["inst1"] = false
+	r := f.deploy(map[string]string{"pb_migrations/1_a.js": "a"}, map[string]any{"restart": true})
+	if r.status != 200 || r.body["wasRunning"] != false || r.body["restarted"] != false || r.body["restartNeeded"] != nil {
+		t.Fatalf("%d %s", r.status, r.raw)
+	}
+	if f.mgr.stops != 1 || f.mgr.starts != 0 || f.read("pb_migrations/1_a.js") != "a" {
+		t.Fatalf("held %d times, started %d times", f.mgr.stops, f.mgr.starts)
+	}
+}
+
+// A commit that can't get hold of the instance answers 503, so the client tries again, and changes nothing.
+func TestAPICommitBusyInstance(t *testing.T) {
+	f := newAPIFixture(t)
+	f.mgr.running["inst1"] = false
+	f.mgr.stopErr = fmt.Errorf("instance: %w", fsv1.ErrBusy)
+	r := f.deploy(map[string]string{"pb_hooks/a.pb.js": "a"}, nil)
+	if r.status != 503 || !strings.Contains(r.body["message"].(string), "Try again") || f.read("pb_hooks/a.pb.js") != "" {
+		t.Fatalf("%d %s", r.status, r.raw)
 	}
 }
 

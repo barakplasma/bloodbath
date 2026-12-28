@@ -36,12 +36,13 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 
 | Extension | Adds |
 |---|---|
-| [API Tokens](https://pocketone.dev/docs/reference/javascript/api-tokens) | `tokens`, `$apiTokens` |
 | [Bulk Mail](https://pocketone.dev/docs/reference/javascript/bulkmail) | `bulkmail`, `$bulkmail` |
 | [Key-Value Store](https://pocketone.dev/docs/reference/javascript/kv) | `$kv` |
 | [LLM](https://pocketone.dev/docs/reference/javascript/llm) | `$llm` |
 | [MCP](https://pocketone.dev/docs/reference/javascript/mcp) | `mcp`, `$mcp` |
 | [Pages](https://pocketone.dev/docs/reference/javascript/pages) | `pages`, `JSX` |
+| [Roles](https://pocketone.dev/docs/reference/javascript/roles) | `roles`, `$roles` |
+| [Scopes](https://pocketone.dev/docs/reference/javascript/scopes) | `scopes`, `$scopes` |
 | [Superdash](https://pocketone.dev/docs/reference/javascript/superdash) | `superdash` |
 | [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
 | [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt) | `$robotsTxt` |

@@ -2,6 +2,7 @@ package docker
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
@@ -27,7 +28,16 @@ func (rt *Runtime) Files(dir *multisite.Directory, host *extkit.Scope) fsv1.File
 				},
 				IsRunning: func() bool { return rt.Running(id) },
 				Stopped: func(ctx context.Context, fn func(context.Context) error) error {
-					return rt.WithInstanceStopped(ctx, id, func(string) error { return fn(ctx) })
+					for {
+						// another change may hold it
+						if err := rt.waitHeld(ctx, id); err != nil {
+							return err
+						}
+						err := rt.WithInstanceStopped(ctx, id, func(string) error { return fn(ctx) })
+						if !errors.Is(err, errUpdating) {
+							return err
+						}
+					}
 				},
 			}
 		},

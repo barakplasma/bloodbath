@@ -1,7 +1,7 @@
 ---
 title: Faster WASM modules
 description: With one client, WASM modules in PocketOne now answer 1.6 to 13 times as many requests as before. This post covers why they were slow and what I changed.
-date: 2026-12-23
+date: 2026-12-23T16:32:28-08:00
 author: Ben Allfree
 tags: WASM, performance
 image: /blog/img/faster-wasm-modules-social.png

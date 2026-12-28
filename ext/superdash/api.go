@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"sync"
+	"sync/atomic"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
@@ -19,11 +20,12 @@ import (
 
 // dash is the extension on one app.
 type dash struct {
-	app     core.App
-	cfg     Config
-	builtin *template.Template // the built-in template set, for an app without templates/v1
-	api     api
-	site    pagesv1.Site // its pages, made when the app starts serving
+	declared atomic.Bool // the pages' scopes, since the start
+	app      core.App
+	cfg      Config
+	builtin  *template.Template // the built-in template set, for an app without templates/v1
+	api      api
+	site     pagesv1.Site // its pages, made when the app starts serving
 }
 
 // api calls the app's own REST API in-process, through a handler built from its router.

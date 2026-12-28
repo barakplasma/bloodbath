@@ -33,6 +33,7 @@ folder must not exist yet.
 | [htmx](/docs/starters/htmx) | A realtime demo with [htmx](https://htmx.org/) and the built-in `realtime` plugin. |
 | [Minimal](/docs/starters/minimal) | A single `index.ets` page: a Tailwind (CDN) splash screen with no layout, no config and no build step. |
 | [MVP.css](/docs/starters/mvp) | One page styled with [MVP.css](https://andybrewer.github.io/mvp/): classless CSS that makes plain semantic HTML look good, for a minimal, responsive, mobile-friendly site with no build step. |
+| [PocketPress](/docs/starters/pocketpress) | A blog and CMS starter kit: a public site in three themes, and a dashboard where staff accounts write posts and pages, with roles, drafts, review, previews and a picture library. |
 | [TSX](/docs/starters/tsx) | Server-rendered components: a `+layout.tsx`, an `index.tsx` page built from a `_private/Feature.tsx` component, and `index.ts` beside it, which loads the page's data. |
 
 Everything in the [Pages docs](/docs/pages) applies to an app made from a kit; each kit's page lists its

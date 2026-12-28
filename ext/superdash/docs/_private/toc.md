@@ -2,7 +2,7 @@
 - [Open it and sign in](../open.md)
 - [Switch back to classic](../switch-back.md)
 
-# Use it
+# For superadmins
 
 - [Records](../records.md)
 - [Collections and rules](../collections.md)
@@ -10,6 +10,8 @@
 - [Logs, backups and jobs](../operations.md)
 - [Settings](../settings.md)
 
-# Extend it
+# For end-user admins
 
+- [Let your users in](../your-users.md)
+- [Roles](/docs/superdash/roles)
 - [Add your own pages](../your-pages.md)

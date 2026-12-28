@@ -14,15 +14,15 @@ one. This extension receives those reports, so your app knows which addresses to
 [Bulk mail](/docs/bulk-mail), an address that bounced for good or complained is never sent another campaign.
 
 Every PocketOne app has it; it waits until your app sends through SES. Sending itself goes
-through SES's SMTP server, set on **Settings > Mail > Sender and server** ([Setting up email with AWS SES](/docs/guides/ses)).
+through SES's SMTP server, set on **Settings → Mail settings** ([Setting up email with AWS SES](/docs/guides/ses)).
 
 ## Connect SES
 
-Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Mail > Amazon SES**. It lists the steps, with
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings → Extensions → Amazon SES**. It lists the steps, with
 the next one open. Click **Mark as done** on the ones you do in the AWS console; your app sees the others itself.
 
 1. In **SES**, verify the domain you send from and request production access.
-2. In your app, set SES's SMTP server on **Settings > Mail > Sender and server**.
+2. In your app, set SES's SMTP server on **Settings → Mail settings**.
 3. In **SNS**, create a topic. In **SES**, open your sending identity, and under **Notifications** set that topic for
    **Bounce** and **Complaint** feedback. Turn on **Include original email headers**, so each report says which message
    and campaign it was about.
@@ -34,7 +34,7 @@ the next one open. Click **Mark as done** on the ones you do in the AWS console;
 
 AWS has to reach the endpoint, so this works on your live app, not on `localhost`. The endpoint starts with your
 **Application URL**. If that's a separate site AWS can't reach your app through, set your app's address on
-**Settings > API URL** first.
+**Settings → Extensions → API URL** first.
 
 Bulk mail holds campaigns until this works (see [Bulk mail](/docs/bulk-mail)). A real bounce or complaint counts too.
 If you change the SMTP server, test again.

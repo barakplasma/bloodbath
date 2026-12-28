@@ -36,7 +36,7 @@ Says who compacts the app's databases, whether and how often, and how the last r
 | | |
 |---|---|
 | REST | `GET /api/_c/vacuum/v1` |
-| CLI | `pocketone remote vacuum status` |
+| CLI | `pocketone vacuum status` |
 | MCP | `vacuum_status` |
 | Token scope | `vacuum` |
 

@@ -6,9 +6,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-27)
+
 ### Added
 
-- Settings > App > API URL in [Superdash](../superdash/README.md): the form for the setting. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Settings > App > API URL in [Superdash](../superdash/README.md): the form for the setting.
 
 ## 0.0.1 (2026-12-24)
 

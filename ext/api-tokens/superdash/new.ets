@@ -30,7 +30,7 @@
 <div class="scope" title="<%= r.name %>">
 <div class="about"><label for="<%= id %>"><%= r.title %></label>
 <% for (const [s, only] of [[r.R, 'read'], [r.W, 'full']]) { if (!s) continue -%>
-<p<% if (both) { %> class="<%= only %>"<% } %>><small><%= s.description %><% if (s.collections?.length) { %> (only accounts in <%= s.collections.join(', ') %>)<% } %></small></p>
+<p<% if (both) { %> class="<%= only %>"<% } %>><small><%= s.description === r.title ? '' : s.description %><% if (s.collections?.length) { %> (only accounts in <%= s.collections.join(', ') %>)<% } %></small></p>
 <% } -%>
 <% if (last.values) { -%>
 <div class="only"><%- ui.input({ label: `Only these (${last.values.description || 'values'})`, name: 'only.' + last.name, value: form.only[last.name], placeholder: 'Every one. Or list some, separated by commas', autocomplete: 'off' }) %></div>

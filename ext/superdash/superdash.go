@@ -9,6 +9,7 @@ package superdash
 
 import (
 	"embed"
+	"encoding/json"
 	"html/template"
 	"io/fs"
 	"math"
@@ -23,6 +24,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -94,7 +96,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	// without Pages, PocketBase's own dashboard stays at /_/; the sign-in page is a template
 	// set a project can eject
-	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("pages/v1", "superdash.pages/v1", "templates/v1")}
+	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("pages/v1", "superdash.pages/v1", "templates/v1", "roles/v1")}
 }
 
 // Register implements [extkit.Extension].
@@ -114,9 +116,12 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 	templatesv1.Add(app, TemplateSet, files)
 
 	d := &dash{app: app, cfg: cfg, builtin: builtin}
-	app.OnRecordAfterDeleteSuccess(core.CollectionNameSuperusers).BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordAfterDeleteSuccess().BindFunc(func(e *core.RecordEvent) error {
+		if !e.Record.Collection().IsAuth() {
+			return e.Next()
+		}
 		if err := kvv1.Delete(e.App, prefsName(e.Record)); err != nil {
-			e.App.Logger().Error("superdash: deleting a superuser's preferences", "error", err)
+			e.App.Logger().Error("superdash: deleting an account's preferences", "error", err)
 		}
 		return e.Next()
 	})
@@ -141,6 +146,7 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority - 1, Func: d.serve, // it sets its own body limit
 		})
 		d.routes(se.Router)
+		d.stockRoutes(se)
 		stock, err := stockExtension()
 		if err != nil {
 			return err
@@ -189,13 +195,20 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	if !e.Auth.IsSuperuser() {
 		e.Request.Body = http.MaxBytesReader(e.Response, e.Request.Body, apis.DefaultMaxBodySize)
 	}
-	if !d.site.Static(path) {
+	return d.open(e, "")
+}
+
+// open answers e with one of the dashboard's pages or files. classic is only for the page of that name (pages/classic.ts).
+func (d *dash) open(e *core.RequestEvent, classic string) error {
+	if !d.site.Static(e.Request.URL.Path) {
 		nonce := pageHeaders(e)
 		allowPanels(e)
 		page := map[string]any{
 			"nonce": nonce, "folders": d.folders(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
-			"version": version(), "signsIn": d.allows, "setSignIn": func(c *core.Collection, on bool) error { return SetSignIn(e.App, c, on) },
-			"lucide": strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
+			"version": version(), "classic": classic, "account": d.shownAs(e.Auth), "signsIn": d.allows, "setSignIn": func(c *core.Collection, on bool) error { return SetSignIn(e.App, c, on) },
+			"can":     func(scopes []string) (bool, error) { return scopesv1.Can(e.App, e.Auth, scopes...) },
+			"declare": func(named string) string { return d.declare(e, named) },
+			"lucide":  strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
 				found, total := findIcons(search, limit)
 				names := make([]any, len(found))
 				for i, icon := range found {
@@ -207,6 +220,25 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		e.Set("superdash", page) // for pages/_private/superdash.ts
 	}
 	return d.site.Serve(e)
+}
+
+// declare declares the scopes that the app's pages describe in their +superdash.ts: scopesv1.DeclareApp, on every page,
+// since the files can change. It says what's wrong with them, if anything. What a page calls its item in the sidebar can
+// depend on who is looking, so after the first time only a superuser's count.
+func (d *dash) declare(e *core.RequestEvent, named string) string {
+	if d.declared.Swap(true) && !e.Auth.IsSuperuser() {
+		return ""
+	}
+	var scopes []scopesv1.Scope
+	err := json.Unmarshal([]byte(named), &scopes)
+	if err == nil {
+		err = scopesv1.DeclareApp(e.App, Name, scopes...)
+	}
+	if err != nil {
+		e.App.Logger().Error("superdash: the pages' scopes weren't declared", "error", err)
+		return "Superdash can't declare the scopes of this app's pages: " + err.Error() + "."
+	}
+	return ""
 }
 
 // loadSession signs the request in from the session cookie. It runs before PocketBase reads the Authorization header,
@@ -283,6 +315,7 @@ type PageData struct {
 	Providers []Provider // OAuth2
 	Second    bool       // the first of two steps is done
 	Again     string     // where to start over
+	Classic   bool       // the build has PocketBase's own dashboard to go to
 
 	// the pages of the links in emails, and first setup ("message", "reset-password", "change-email", "setup")
 	Token  string // the link's

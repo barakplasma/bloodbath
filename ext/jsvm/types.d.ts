@@ -1382,6 +1382,7 @@ declare function migrate(
 /** @group PocketBase */declare function onRecordValidate(handler: (e: core.RecordEvent) => void, ...tags: string[]): void
 /** @group PocketBase */declare function onRecordViewRequest(handler: (e: core.RecordRequestEvent) => void, ...tags: string[]): void
 /** @group PocketBase */declare function onRecordsListRequest(handler: (e: core.RecordsListRequestEvent) => void, ...tags: string[]): void
+/** @group PocketBase */declare function onRequestAuthField(handler: (e: core.RequestAuthFieldEvent) => void): void
 /** @group PocketBase */declare function onSettingsListRequest(handler: (e: core.SettingsListRequestEvent) => void): void
 /** @group PocketBase */declare function onSettingsReload(handler: (e: core.SettingsReloadEvent) => void): void
 /** @group PocketBase */declare function onSettingsUpdateRequest(handler: (e: core.SettingsUpdateRequestEvent) => void): void
@@ -5713,6 +5714,12 @@ declare namespace core {
    */
   onFilesystemCreate(): (hook.Hook<FilesystemCreateEvent | undefined>)
   /**
+   * PocketOne: OnRequestAuthField hook is triggered when an API rule or filter reads a field of the signed-in account
+   * (@request.auth.*) other than the ones it always has, such as its id, collection and email. A handler may answer with values of its
+   * own (see [RequestAuthFieldEvent]); otherwise the account's record is read.
+   */
+  onRequestAuthField(): (hook.Hook<RequestAuthFieldEvent | undefined>)
+  /**
    * onFilesystemNewWriter is an internal hook for app.NewFilesystem()
    * instances that is triggered on every storage filesystem writer initialization
    * (aka. whenever attempting to create a new file).
@@ -6745,6 +6752,12 @@ declare namespace core {
    * PocketOne: see [App.OnFilesystemCreate].
    */
   onFilesystemCreate(): (hook.Hook<FilesystemCreateEvent | undefined>)
+ }
+ interface BaseApp {
+  /**
+   * PocketOne: see [App.OnRequestAuthField].
+   */
+  onRequestAuthField(): (hook.Hook<RequestAuthFieldEvent | undefined>)
  }
  interface BaseApp {
   onRealtimeConnectRequest(): (hook.Hook<RealtimeConnectRequestEvent | undefined>)
@@ -8237,13 +8250,37 @@ declare namespace core {
    */
   filesystem?: filesystem.System
  }
- type _t023 = hook.Event&filesystem.DeleteEvent
- interface FilesystemDeleteEvent extends _t023 {
+ /**
+  * PocketOne: RequestAuthFieldEvent is triggered when an API rule or filter reads @request.auth.<Field>.
+  * A handler may set Values to answer instead of the account's record. A rule can then only ask whether one of them is
+  * what it names, with "?=", and each "?=" is a question of its own: `F ?= "a" && F ?= "b"` is true for an account with
+  * both. Any other operator fails the rule, as an error does. So an answer with fewer values never passes a rule that
+  * one with more doesn't.
+  */
+ type _t023 = hook.Event
+ interface RequestAuthFieldEvent extends _t023 {
+  app: App
+  /**
+   * Auth is the signed-in account.
+   */
+  auth?: Record
+  /**
+   * Field is what follows "@request.auth.", with its modifier if any, e.g. "org.members.name" or "tags:each".
+   */
+  field: string
+  /**
+   * Values is the answer. Left nil, the record is read; empty, the field has no value. They're text: a number
+   * or true in a rule matches none of them. A hidden field is asked about too, so answer only what the account may know.
+   */
+  values: Array<string>
+ }
+ type _t024 = hook.Event&filesystem.DeleteEvent
+ interface FilesystemDeleteEvent extends _t024 {
   deleteEvent: filesystem.DeleteEvent
   app: App
  }
- type _t024 = hook.Event&baseModelEventData
- interface ModelEvent extends _t024 {
+ type _t025 = hook.Event&baseModelEventData
+ interface ModelEvent extends _t025 {
   app: App
   /**
    * Could be any of the ModelEventType* constants, like:
@@ -8254,13 +8291,13 @@ declare namespace core {
    */
   type: string
  }
- type _t025 = ModelEvent
- interface ModelErrorEvent extends _t025 {
+ type _t026 = ModelEvent
+ interface ModelErrorEvent extends _t026 {
   modelEvent: ModelEvent
   error: Error
  }
- type _t026 = hook.Event&baseRecordEventData
- interface RecordEvent extends _t026 {
+ type _t027 = hook.Event&baseRecordEventData
+ interface RecordEvent extends _t027 {
   app: App
   /**
    * Could be any of the ModelEventType* constants, like:
@@ -8271,13 +8308,13 @@ declare namespace core {
    */
   type: string
  }
- type _t027 = RecordEvent
- interface RecordErrorEvent extends _t027 {
+ type _t028 = RecordEvent
+ interface RecordErrorEvent extends _t028 {
   recordEvent: RecordEvent
   error: Error
  }
- type _t028 = hook.Event&baseCollectionEventData
- interface CollectionEvent extends _t028 {
+ type _t029 = hook.Event&baseCollectionEventData
+ interface CollectionEvent extends _t029 {
   app: App
   /**
    * Could be any of the ModelEventType* constants, like:
@@ -8288,18 +8325,18 @@ declare namespace core {
    */
   type: string
  }
- type _t029 = CollectionEvent
- interface CollectionErrorEvent extends _t029 {
+ type _t030 = CollectionEvent
+ interface CollectionErrorEvent extends _t030 {
   collectionEvent: CollectionEvent
   error: Error
  }
- type _t030 = hook.Event&RequestEvent&baseRecordEventData
- interface FileTokenRequestEvent extends _t030 {
+ type _t031 = hook.Event&RequestEvent&baseRecordEventData
+ interface FileTokenRequestEvent extends _t031 {
   requestEvent: RequestEvent
   token: string
  }
- type _t031 = hook.Event&RequestEvent&baseCollectionEventData
- interface FileDownloadRequestEvent extends _t031 {
+ type _t032 = hook.Event&RequestEvent&baseCollectionEventData
+ interface FileDownloadRequestEvent extends _t032 {
   requestEvent: RequestEvent
   record?: Record
   fileField?: FileField
@@ -8314,24 +8351,24 @@ declare namespace core {
    */
   thumbError: Error
  }
- type _t032 = hook.Event&RequestEvent
- interface CollectionsListRequestEvent extends _t032 {
+ type _t033 = hook.Event&RequestEvent
+ interface CollectionsListRequestEvent extends _t033 {
   requestEvent: RequestEvent
   collections: Array<(Collection | undefined)>
   result?: search.Result
  }
- type _t033 = hook.Event&RequestEvent
- interface CollectionsImportRequestEvent extends _t033 {
+ type _t034 = hook.Event&RequestEvent
+ interface CollectionsImportRequestEvent extends _t034 {
   requestEvent: RequestEvent
   collectionsData: Array<_TygojaDict>
   deleteMissing: boolean
  }
- type _t034 = hook.Event&RequestEvent&baseCollectionEventData
- interface CollectionRequestEvent extends _t034 {
+ type _t035 = hook.Event&RequestEvent&baseCollectionEventData
+ interface CollectionRequestEvent extends _t035 {
   requestEvent: RequestEvent
  }
- type _t035 = hook.Event&RequestEvent
- interface RealtimeConnectRequestEvent extends _t035 {
+ type _t036 = hook.Event&RequestEvent
+ interface RealtimeConnectRequestEvent extends _t036 {
   requestEvent: RequestEvent
   client: subscriptions.Client
   /**
@@ -8356,20 +8393,20 @@ declare namespace core {
    */
   maxTimeout: time.Duration
  }
- type _t036 = hook.Event&RequestEvent
- interface RealtimeMessageEvent extends _t036 {
+ type _t037 = hook.Event&RequestEvent
+ interface RealtimeMessageEvent extends _t037 {
   requestEvent: RequestEvent
   client: subscriptions.Client
   message?: subscriptions.Message
  }
- type _t037 = hook.Event&RequestEvent
- interface RealtimeSubscribeRequestEvent extends _t037 {
+ type _t038 = hook.Event&RequestEvent
+ interface RealtimeSubscribeRequestEvent extends _t038 {
   requestEvent: RequestEvent
   client: subscriptions.Client
   subscriptions: Array<string>
  }
- type _t038 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordsListRequestEvent extends _t038 {
+ type _t039 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordsListRequestEvent extends _t039 {
   requestEvent: RequestEvent
   /**
    * @todo consider removing and maybe add as generic to the search.Result?
@@ -8377,46 +8414,46 @@ declare namespace core {
   records: Array<(Record | undefined)>
   result?: search.Result
  }
- type _t039 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestEvent extends _t039 {
+ type _t040 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordRequestEvent extends _t040 {
   requestEvent: RequestEvent
   record?: Record
  }
- type _t040 = hook.Event&baseRecordEventData
- interface RecordEnrichEvent extends _t040 {
+ type _t041 = hook.Event&baseRecordEventData
+ interface RecordEnrichEvent extends _t041 {
   app: App
   requestInfo?: RequestInfo
  }
- type _t041 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordCreateOTPRequestEvent extends _t041 {
+ type _t042 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordCreateOTPRequestEvent extends _t042 {
   requestEvent: RequestEvent
   record?: Record
   password: string
  }
- type _t042 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthWithOTPRequestEvent extends _t042 {
+ type _t043 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthWithOTPRequestEvent extends _t043 {
   requestEvent: RequestEvent
   record?: Record
   otp?: OTP
  }
- type _t043 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthRequestEvent extends _t043 {
+ type _t044 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthRequestEvent extends _t044 {
   requestEvent: RequestEvent
   record?: Record
   token: string
   meta: any
   authMethod: string
  }
- type _t044 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthWithPasswordRequestEvent extends _t044 {
+ type _t045 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthWithPasswordRequestEvent extends _t045 {
   requestEvent: RequestEvent
   record?: Record
   identity: string
   identityField: string
   password: string
  }
- type _t045 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthWithOAuth2RequestEvent extends _t045 {
+ type _t046 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthWithOAuth2RequestEvent extends _t046 {
   requestEvent: RequestEvent
   providerName: string
   providerClient: auth.Provider
@@ -8425,39 +8462,39 @@ declare namespace core {
   createData: _TygojaDict
   isNewRecord: boolean
  }
- type _t046 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthRefreshRequestEvent extends _t046 {
-  requestEvent: RequestEvent
-  record?: Record
- }
  type _t047 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestPasswordResetRequestEvent extends _t047 {
+ interface RecordAuthRefreshRequestEvent extends _t047 {
   requestEvent: RequestEvent
   record?: Record
  }
  type _t048 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordConfirmPasswordResetRequestEvent extends _t048 {
+ interface RecordRequestPasswordResetRequestEvent extends _t048 {
   requestEvent: RequestEvent
   record?: Record
  }
  type _t049 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestVerificationRequestEvent extends _t049 {
+ interface RecordConfirmPasswordResetRequestEvent extends _t049 {
   requestEvent: RequestEvent
   record?: Record
  }
  type _t050 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordConfirmVerificationRequestEvent extends _t050 {
+ interface RecordRequestVerificationRequestEvent extends _t050 {
   requestEvent: RequestEvent
   record?: Record
  }
  type _t051 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestEmailChangeRequestEvent extends _t051 {
+ interface RecordConfirmVerificationRequestEvent extends _t051 {
+  requestEvent: RequestEvent
+  record?: Record
+ }
+ type _t052 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordRequestEmailChangeRequestEvent extends _t052 {
   requestEvent: RequestEvent
   record?: Record
   newEmail: string
  }
- type _t052 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordConfirmEmailChangeRequestEvent extends _t052 {
+ type _t053 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordConfirmEmailChangeRequestEvent extends _t053 {
   requestEvent: RequestEvent
   record?: Record
   newEmail: string
@@ -8465,8 +8502,8 @@ declare namespace core {
  /**
   * ExternalAuth defines a Record proxy for working with the externalAuths collection.
   */
- type _t053 = Record
- interface ExternalAuth extends _t053 {
+ type _t054 = Record
+ interface ExternalAuth extends _t054 {
  }
  interface newExternalAuth {
   /**
@@ -11009,8 +11046,8 @@ declare namespace core {
  interface onlyFieldType {
   type: string
  }
- type _t054 = Field
- interface fieldWithType extends _t054 {
+ type _t055 = Field
+ interface fieldWithType extends _t055 {
   type: string
  }
  interface fieldWithType {
@@ -11042,8 +11079,8 @@ declare namespace core {
    */
   scan(value: any): void
  }
- type _t055 = BaseModel
- interface Log extends _t055 {
+ type _t056 = BaseModel
+ interface Log extends _t056 {
   created: types.DateTime
   data: types.JSONMap<any>
   message: string
@@ -11104,8 +11141,8 @@ declare namespace core {
  /**
   * MFA defines a Record proxy for working with the mfas collection.
   */
- type _t056 = Record
- interface MFA extends _t056 {
+ type _t057 = Record
+ interface MFA extends _t057 {
  }
  interface newMFA {
   /**
@@ -11327,8 +11364,8 @@ declare namespace core {
  /**
   * OTP defines a Record proxy for working with the otps collection.
   */
- type _t057 = Record
- interface OTP extends _t057 {
+ type _t058 = Record
+ interface OTP extends _t058 {
  }
  interface newOTP {
   /**
@@ -11564,8 +11601,8 @@ declare namespace core {
  }
  interface runner {
  }
- type _t058 = BaseModel
- interface Record extends _t058 {
+ type _t059 = BaseModel
+ interface Record extends _t059 {
  }
  interface newRecord {
   /**
@@ -12046,8 +12083,8 @@ declare namespace core {
   * BaseRecordProxy implements the [RecordProxy] interface and it is intended
   * to be used as embed to custom user provided Record proxy structs.
   */
- type _t059 = Record
- interface BaseRecordProxy extends _t059 {
+ type _t060 = Record
+ interface BaseRecordProxy extends _t060 {
  }
  interface BaseRecordProxy {
   /**
@@ -12301,8 +12338,8 @@ declare namespace core {
  /**
   * Settings defines the PocketBase app settings.
   */
- type _t060 = settings
- interface Settings extends _t060 {
+ type _t061 = settings
+ interface Settings extends _t061 {
  }
  interface Settings {
   /**
@@ -12617,8 +12654,8 @@ declare namespace core {
    */
   string(): string
  }
- type _t061 = BaseModel
- interface Param extends _t061 {
+ type _t062 = BaseModel
+ interface Param extends _t062 {
   created: types.DateTime
   updated: types.DateTime
   value: types.JSONRaw
@@ -13158,14 +13195,14 @@ declare namespace dbx {
  /**
   * MssqlBuilder is the builder for SQL Server databases.
   */
- type _t062 = BaseBuilder
- interface MssqlBuilder extends _t062 {
+ type _t063 = BaseBuilder
+ interface MssqlBuilder extends _t063 {
  }
  /**
   * MssqlQueryBuilder is the query builder for SQL Server databases.
   */
- type _t063 = BaseQueryBuilder
- interface MssqlQueryBuilder extends _t063 {
+ type _t064 = BaseQueryBuilder
+ interface MssqlQueryBuilder extends _t064 {
  }
  interface newMssqlBuilder {
   /**
@@ -13236,8 +13273,8 @@ declare namespace dbx {
  /**
   * MysqlBuilder is the builder for MySQL databases.
   */
- type _t064 = BaseBuilder
- interface MysqlBuilder extends _t064 {
+ type _t065 = BaseBuilder
+ interface MysqlBuilder extends _t065 {
  }
  interface newMysqlBuilder {
   /**
@@ -13312,14 +13349,14 @@ declare namespace dbx {
  /**
   * OciBuilder is the builder for Oracle databases.
   */
- type _t065 = BaseBuilder
- interface OciBuilder extends _t065 {
+ type _t066 = BaseBuilder
+ interface OciBuilder extends _t066 {
  }
  /**
   * OciQueryBuilder is the query builder for Oracle databases.
   */
- type _t066 = BaseQueryBuilder
- interface OciQueryBuilder extends _t066 {
+ type _t067 = BaseQueryBuilder
+ interface OciQueryBuilder extends _t067 {
  }
  interface newOciBuilder {
   /**
@@ -13382,8 +13419,8 @@ declare namespace dbx {
  /**
   * PgsqlBuilder is the builder for PostgreSQL databases.
   */
- type _t067 = BaseBuilder
- interface PgsqlBuilder extends _t067 {
+ type _t068 = BaseBuilder
+ interface PgsqlBuilder extends _t068 {
  }
  interface newPgsqlBuilder {
   /**
@@ -13450,8 +13487,8 @@ declare namespace dbx {
  /**
   * SqliteQueryBuilder is the query builder for SQLite databases.
   */
- type _t068 = BaseQueryBuilder
- interface SqliteQueryBuilder extends _t068 {
+ type _t069 = BaseQueryBuilder
+ interface SqliteQueryBuilder extends _t069 {
  }
  interface SqliteQueryBuilder {
   /**
@@ -13472,8 +13509,8 @@ declare namespace dbx {
  /**
   * SqliteBuilder is the builder for SQLite databases.
   */
- type _t069 = BaseBuilder
- interface SqliteBuilder extends _t069 {
+ type _t070 = BaseBuilder
+ interface SqliteBuilder extends _t070 {
  }
  interface newSqliteBuilder {
   /**
@@ -13572,8 +13609,8 @@ declare namespace dbx {
  /**
   * StandardBuilder is the builder that is used by DB for an unknown driver.
   */
- type _t070 = BaseBuilder
- interface StandardBuilder extends _t070 {
+ type _t071 = BaseBuilder
+ interface StandardBuilder extends _t071 {
  }
  interface newStandardBuilder {
   /**
@@ -13639,8 +13676,8 @@ declare namespace dbx {
   * DB enhances sql.DB by providing a set of DB-agnostic query building methods.
   * DB allows easier query building and population of data into Go variables.
   */
- type _t071 = Builder
- interface DB extends _t071 {
+ type _t072 = Builder
+ interface DB extends _t072 {
   /**
    * FieldMapper maps struct fields to DB columns. Defaults to DefaultFieldMapFunc.
    */
@@ -14476,8 +14513,8 @@ declare namespace dbx {
   * Rows enhances sql.Rows by providing additional data query methods.
   * Rows can be obtained by calling Query.Rows(). It is mainly used to populate data row by row.
   */
- type _t072 = sql.Rows
- interface Rows extends _t072 {
+ type _t073 = sql.Rows
+ interface Rows extends _t073 {
  }
  interface Rows {
   /**
@@ -14852,8 +14889,8 @@ declare namespace dbx {
   }): string }
  interface structInfo {
  }
- type _t073 = structInfo
- interface structValue extends _t073 {
+ type _t074 = structInfo
+ interface structValue extends _t074 {
  }
  interface fieldInfo {
  }
@@ -14892,8 +14929,8 @@ declare namespace dbx {
  /**
   * Tx enhances sql.Tx with additional querying methods.
   */
- type _t074 = Builder
- interface Tx extends _t074 {
+ type _t075 = Builder
+ interface Tx extends _t075 {
  }
  interface Tx {
   /**
@@ -15687,8 +15724,8 @@ declare namespace filesystem {
    */
   open(): io.ReadSeekCloser
  }
- type _t075 = bytes.Reader
- interface bytesReadSeekCloser extends _t075 {
+ type _t076 = bytes.Reader
+ interface bytesReadSeekCloser extends _t076 {
  }
  interface bytesReadSeekCloser {
   /**
@@ -15706,13 +15743,13 @@ declare namespace filesystem {
    */
   open(): io.ReadSeekCloser
  }
- type _t076 = hook.Event
- interface DeleteEvent extends _t076 {
+ type _t077 = hook.Event
+ interface DeleteEvent extends _t077 {
   filesystem?: System
   fileKey: string
  }
- type _t077 = hook.Event
- interface NewWriterEvent extends _t077 {
+ type _t078 = hook.Event
+ interface NewWriterEvent extends _t078 {
   filesystem?: System
   fileKey: string
   options?: blob.WriterOptions
@@ -16454,8 +16491,8 @@ declare namespace hook {
   * TaggedHook defines a proxy hook which register handlers that are triggered only
   * if the TaggedHook.tags are empty or includes at least one of the event data tag(s).
   */
- type _t078<T> = mainHook<T>
- interface TaggedHook<T> extends _t078<T> {
+ type _t079<T> = mainHook<T>
+ interface TaggedHook<T> extends _t079<T> {
  }
  interface TaggedHook<T> {
   /**
@@ -16489,8 +16526,8 @@ declare namespace hook {
  /**
   * wrapped local Hook embedded struct to limit the public API surface.
   */
- type _t079<T> = Hook<T>
- interface mainHook<T> extends _t079<T> {
+ type _t080<T> = Hook<T>
+ interface mainHook<T> extends _t080<T> {
  }
 }
 declare namespace http {
@@ -17980,8 +18017,8 @@ declare namespace jwt {
   * NumericDate represents a JSON numeric date value, as referenced at
   * https://datatracker.ietf.org/doc/html/rfc7519#section-2.
   */
- type _t080 = time.Time
- interface NumericDate extends _t080 {
+ type _t081 = time.Time
+ interface NumericDate extends _t081 {
  }
  interface NumericDate {
   /**
@@ -18981,8 +19018,8 @@ declare namespace os {
   * than ReadFrom. This is used to permit ReadFrom to call io.Copy
   * without leading to a recursive call to ReadFrom.
   */
- type _t081 = noReadFrom&File
- interface fileWithoutReadFrom extends _t081 {
+ type _t082 = noReadFrom&File
+ interface fileWithoutReadFrom extends _t082 {
  }
  interface File {
   /**
@@ -19026,8 +19063,8 @@ declare namespace os {
   * than WriteTo. This is used to permit WriteTo to call io.Copy
   * without leading to a recursive call to WriteTo.
   */
- type _t082 = noWriteTo&File
- interface fileWithoutWriteTo extends _t082 {
+ type _t083 = noWriteTo&File
+ interface fileWithoutWriteTo extends _t083 {
  }
  interface File {
   /**
@@ -19974,8 +20011,8 @@ declare namespace os {
   * 
   * The methods of File are safe for concurrent use.
   */
- type _t083 = file
- interface File extends _t083 {
+ type _t084 = file
+ interface File extends _t084 {
  }
  /**
   * A FileInfo describes a file and is returned by [Stat] and [Lstat].
@@ -20045,8 +20082,8 @@ declare namespace pocketbase {
   * It implements [CoreApp] via embedding and all of the app interface methods
   * could be accessed directly through the instance (eg. PocketBase.DataDir()).
   */
- type _t084 = CoreApp
- interface PocketBase extends _t084 {
+ type _t085 = CoreApp
+ interface PocketBase extends _t085 {
   /**
    * RootCmd is the main console command
    */
@@ -20159,8 +20196,8 @@ declare namespace router {
   * 
   * NB! It is expected that the Response and Request fields are always set.
   */
- type _t085 = hook.Event
- interface Event extends _t085 {
+ type _t086 = hook.Event
+ interface Event extends _t086 {
   response: http.ResponseWriter
   request?: http.Request
  }
@@ -20399,8 +20436,8 @@ declare namespace router {
   * 	http.ListenAndServe("localhost:8090", mux)
   * ```
   */
- type _t086<T> = RouterGroup<T>
- interface Router<T> extends _t086<T> {
+ type _t087<T> = RouterGroup<T>
+ interface Router<T> extends _t087<T> {
  }
  interface Router<T> {
   /**
@@ -20661,6 +20698,11 @@ declare namespace search {
    * and combining the result of both resolved operands/sides in a single expression.
    */
   afterBuild: (expr: dbx.Expression) => dbx.Expression
+  /**
+   * PocketOne: OneOf, when not nil, is what the field is, instead of Identifier: a list that is known already. Only
+   * "?=" can be used on it.
+   */
+  oneOf: Array<string>
  }
 }
 declare namespace security {

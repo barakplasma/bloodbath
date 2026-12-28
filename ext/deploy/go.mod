@@ -17,6 +17,7 @@ require (
 	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -126,3 +127,7 @@ replace pocketone.dev/ext/settings => ../settings
 replace pocketone.dev/ext/kv => ../kv
 
 replace pocketone.dev/ext/superdash => ../superdash
+
+replace pocketone.dev/ext/scopes => ../scopes
+
+replace pocketone.dev/ext/roles => ../roles

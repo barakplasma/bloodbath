@@ -16,6 +16,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
+	"pocketone.dev/ext/scopes"
 )
 
 // remoteApp is a test app with remotes and tokens, sealed, served; restart is counted instead of done.
@@ -28,7 +29,7 @@ func remoteApp(t *testing.T) (*tests.TestApp, string, *atomic.Int32) {
 	t.Cleanup(app.Cleanup)
 	var restarts atomic.Int32
 	cfg := Config{Restart: func(core.App) error { restarts.Add(1); return nil }}
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), New(cfg), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), New(cfg), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := apitokens.EnsureSchema(app); err != nil {
@@ -74,7 +75,7 @@ func TestRemoteWhoami(t *testing.T) {
 	if err != nil || w.Via != "token" || w.Auth == nil || w.Auth.Email != "test@example.com" || len(w.Scopes) != 1 {
 		t.Fatalf("scoped token: %+v %v", w, err)
 	}
-	if len(w.Extensions) != 4 || !slices.Contains(w.Extensions, "oauth-server") || !slices.Contains(w.Contracts, "api-tokens/v1") {
+	if len(w.Extensions) != 5 || !slices.Contains(w.Extensions, "oauth-server") || !slices.Contains(w.Contracts, "api-tokens/v1") {
 		t.Fatalf("signed in: extensions %v contracts %v", w.Extensions, w.Contracts)
 	}
 }
@@ -147,7 +148,7 @@ func TestRemoteRestartWaitsForWriters(t *testing.T) {
 	fsv1.Contract.ProvideDefault(app, selfFiles{local})
 	var restarts atomic.Int32
 	cfg := Config{Restart: func(core.App) error { restarts.Add(1); return nil }}
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), New(cfg), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), scopes.New(), New(cfg), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := apitokens.EnsureSchema(app); err != nil {

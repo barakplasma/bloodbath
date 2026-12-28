@@ -4,7 +4,7 @@ go 1.27
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/config => ../config
 
@@ -31,13 +31,13 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 require (
 	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )
@@ -72,6 +72,7 @@ require (
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.80.1 // indirect
@@ -115,11 +116,15 @@ replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
 
+replace pocketone.dev/ext/roles => ../roles
+
 replace pocketone.dev/ext/llm-search => ../llm-search
 
 replace pocketone.dev/ext/llms-txt => ../llms-txt
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/files => ../files
 
 replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 

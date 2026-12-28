@@ -94,6 +94,7 @@ func (s *Server) AddClient(name string, redirectURIs []string, public, dynamic b
 	rec.Set("redirect_uris", redirectURIs)
 	rec.Set("public", public)
 	rec.Set("dynamic", dynamic)
+	rec.Set("unused", dynamic) // until someone approves it (markUsed)
 	secret := ""
 	if !public {
 		secret = "pbcs_" + security.RandomString(40)

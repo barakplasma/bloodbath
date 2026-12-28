@@ -490,23 +490,35 @@ func (cshim) avm_set_interrupt(a *AVM, v int32) { atomic.StoreInt32(&a.interrupt
 
 // ---- the Go-object classes ----
 
+// avm_new_object and avm_new_func make the JS object that owns handle h. When there's no memory for it they release h:
+// nothing else would, and what it's charged would stay counted.
 func (cshim) avm_new_object(a *AVM, h uint32) JSValue {
 	o := lib.XJS_NewObjectClass(a.tls, a.ctx.p, int32(a.obj_class))
-	if valTag(o) != lib.EJS_TAG_EXCEPTION {
-		lib.XJS_SetOpaque(a.tls, o, uintptr(h))
+	if valTag(o) == lib.EJS_TAG_EXCEPTION {
+		releaseHandle(a, h)
+		return o
 	}
+	lib.XJS_SetOpaque(a.tls, o, uintptr(h))
 	return o
 }
 
 func (cshim) avm_new_func(a *AVM, h uint32, ctor int32) JSValue {
 	o := lib.XJS_NewObjectClass(a.tls, a.ctx.p, int32(a.fn_class))
-	if valTag(o) != lib.EJS_TAG_EXCEPTION {
-		lib.XJS_SetOpaque(a.tls, o, uintptr(h))
-		if ctor != 0 {
-			lib.XJS_SetConstructorBit(a.tls, a.ctx.p, o, 1)
-		}
+	if valTag(o) == lib.EJS_TAG_EXCEPTION {
+		releaseHandle(a, h)
+		return o
+	}
+	lib.XJS_SetOpaque(a.tls, o, uintptr(h))
+	if ctor != 0 {
+		lib.XJS_SetConstructorBit(a.tls, a.ctx.p, o, 1)
 	}
 	return o
+}
+
+func releaseHandle(a *AVM, h uint32) {
+	if h != 0 {
+		avmGoFinalize(lib.XJS_GetRuntimeOpaque(a.tls, a.rt), h)
+	}
 }
 
 // avm_ctor_proto gives a Go constructor its own `prototype` object (inheriting proto, the Go objects' prototype) with

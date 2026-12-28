@@ -8,7 +8,7 @@
 - [Open it and sign in](/docs/superdash/open)
 - [Switch back to classic](/docs/superdash/switch-back)
 
-# Use it
+# For superadmins
 
 - [Records](/docs/superdash/records)
 - [Collections and rules](/docs/superdash/collections)
@@ -16,6 +16,8 @@
 - [Logs, backups and jobs](/docs/superdash/operations)
 - [Settings](/docs/superdash/settings)
 
-# Extend it
+# For end-user admins
 
+- [Let your users in](/docs/superdash/your-users)
+- [Roles](/docs/superdash/roles)
 - [Add your own pages](/docs/superdash/your-pages)

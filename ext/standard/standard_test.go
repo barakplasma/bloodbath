@@ -71,7 +71,7 @@ func do(t *testing.T, h http.Handler, method, path string) (int, string, http.He
 }
 
 func TestEveryAppHasTheStandardSet(t *testing.T) {
-	hooks := map[string]string{"probe.pb.js": `$app.store().set("js", typeof $mcp + "," + typeof $apiTokens + "," + typeof $bulkmail)`}
+	hooks := map[string]string{"probe.pb.js": `$app.store().set("js", typeof $mcp + "," + typeof $scopes + "," + typeof $bulkmail)`}
 	app, h := newApp(t, standard.New(), hooks)
 
 	if got := app.Store().Get("js"); got != "object,object,object" {
@@ -129,7 +129,7 @@ func TestKVOffTurnsItsUsersOff(t *testing.T) {
 	}
 	all := strings.Join(lines, "\n")
 	t.Log(all)
-	for _, name := range []string{"access", "api-url", "llms-txt", "robots-txt", "sitemap-xml", "bulkmail", "ses", "llm", "llm-search", "oauth-server"} {
+	for _, name := range []string{"scopes", "api-url", "llms-txt", "robots-txt", "sitemap-xml", "bulkmail", "ses", "llm", "llm-search", "oauth-server"} {
 		if strings.Contains(lines[0]+",", " "+name+",") {
 			t.Errorf("%s is on without kv/v1", name)
 		}

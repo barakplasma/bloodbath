@@ -37,7 +37,7 @@ var (
 // kickWorker starts the worker if it isn't running and tells it there's work. The worker is the app's background
 // work (extkit.Go): when the app stops, its context ends and the app's databases close only after it has returned.
 func (s *service) kickWorker() {
-	if !background {
+	if !background || extkit.OneCommand(s.app) { // what is queued is embedded when the app is served
 		return
 	}
 	s.mu.Lock()

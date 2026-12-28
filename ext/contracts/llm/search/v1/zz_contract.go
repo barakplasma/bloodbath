@@ -111,12 +111,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "delete",
-		Desc:   "Removes a bucket and everything in it.",
-		Method: "POST",
-		Path:   "delete",
-		In:     reflect.TypeOf(Ref{}),
-		Out:    extkit.OutJSON,
+		Name:        "delete",
+		Desc:        "Removes a bucket and everything in it.",
+		Method:      "POST",
+		Path:        "delete",
+		Destructive: true,
+		In:          reflect.TypeOf(Ref{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -183,12 +184,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "prune",
-		Desc:   "Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.",
-		Method: "POST",
-		Path:   "prune",
-		In:     reflect.TypeOf(PruneInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "prune",
+		Desc:        "Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.",
+		Method:      "POST",
+		Path:        "prune",
+		Destructive: true,
+		In:          reflect.TypeOf(PruneInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in PruneInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -198,12 +200,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "add_url",
-		Desc:   "Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current.",
-		Method: "POST",
-		Path:   "add-url",
-		In:     reflect.TypeOf(URLInput{}),
-		Out:    extkit.OutJSON,
+		Name:    "add_url",
+		Desc:    "Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current.",
+		Method:  "POST",
+		Path:    "add-url",
+		Serving: true,
+		In:      reflect.TypeOf(URLInput{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in URLInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -213,12 +216,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "add_folder",
-		Desc:   "Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. With URL, each result from it links to the page that file is published at.",
-		Method: "POST",
-		Path:   "add-folder",
-		In:     reflect.TypeOf(FolderInput{}),
-		Out:    extkit.OutJSON,
+		Name:    "add_folder",
+		Desc:    "Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. With URL, each result from it links to the page that file is published at.",
+		Method:  "POST",
+		Path:    "add-folder",
+		Serving: true,
+		In:      reflect.TypeOf(FolderInput{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in FolderInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -244,12 +248,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "follow",
-		Desc:   "Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted.",
-		Method: "POST",
-		Path:   "follow",
-		In:     reflect.TypeOf(FollowInput{}),
-		Out:    extkit.OutJSON,
+		Name:    "follow",
+		Desc:    "Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted.",
+		Method:  "POST",
+		Path:    "follow",
+		Serving: true,
+		In:      reflect.TypeOf(FollowInput{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in FollowInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -259,12 +264,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "refresh",
-		Desc:   "Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.",
-		Method: "POST",
-		Path:   "refresh",
-		In:     reflect.TypeOf(SourceRef{}),
-		Out:    extkit.OutJSON,
+		Name:    "refresh",
+		Desc:    "Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.",
+		Method:  "POST",
+		Path:    "refresh",
+		Serving: true,
+		In:      reflect.TypeOf(SourceRef{}),
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in SourceRef
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
@@ -274,12 +280,13 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "remove",
-		Desc:   "Takes sources out of a bucket, with their documents.",
-		Method: "POST",
-		Path:   "remove",
-		In:     reflect.TypeOf(RemoveInput{}),
-		Out:    extkit.OutJSON,
+		Name:        "remove",
+		Desc:        "Takes sources out of a bucket, with their documents.",
+		Method:      "POST",
+		Path:        "remove",
+		Destructive: true,
+		In:          reflect.TypeOf(RemoveInput{}),
+		Out:         extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in RemoveInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {

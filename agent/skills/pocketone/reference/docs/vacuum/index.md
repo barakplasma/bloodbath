@@ -10,7 +10,7 @@ It's off until you turn it on.
 ## Turn it on
 
 1. Open your app's dashboard at `https://<your app>/_/` and sign in as a superuser.
-2. Click **Database** in the sidebar, then the **Size** tab.
+2. Click **Settings**, then **Vacuum** under **Extensions**.
 3. Turn on **Compact the databases on a schedule**, pick **How often** (every day, every week or every 30 days), and
    click **Save**.
 
@@ -30,18 +30,18 @@ vacuum:
   every: 168h   # weekly; at least 1h
 ```
 
-The file only applies until someone saves **Database > Size** in the dashboard. After that, the saved settings are
+The file only applies until someone saves **Settings > Extensions > Vacuum** in the dashboard. After that, the saved settings are
 used.
 
 ## Check it from your terminal
 
 ```sh
-pocketone remote vacuum status
+pocketone vacuum status
 ```
 
 ## When your host compacts for you
 
-Some hosts compact their apps' databases themselves. Then **Database > Size** says so, shows the
+Some hosts compact their apps' databases themselves. Then **Settings > Extensions > Vacuum** says so, shows the
 host's schedule and last run, and has nothing to change.
 
 ## Reference

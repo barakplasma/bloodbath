@@ -25,9 +25,10 @@ import (
 // FileName is the config file looked for by default.
 const FileName = "pocketone.yaml"
 
-// Options says where the files are. Empty paths are looked up: pocketone.yaml in the working directory, then next
-// to the executable; .env beside the config file (or in the working directory when there is no config file).
+// Options says where the files are. Empty paths are looked up: pocketone.yaml in Dir, then next to the executable; .env
+// beside the config file (or in Dir when there is no config file).
 type Options struct {
+	Dir        string // the app's folder; default the working directory
 	ConfigPath string
 	EnvPath    string
 }
@@ -83,13 +84,13 @@ func Read(o Options) (*Config, error) {
 	c := &Config{sections: map[string]*yaml.Node{}, env: map[string]string{}}
 	c.Path = o.ConfigPath
 	if c.Path == "" {
-		c.Path = lookup(FileName)
+		c.Path = lookup(o.Dir, FileName)
 	} else if _, err := os.Stat(c.Path); err != nil {
 		return nil, fmt.Errorf("config: %w", err)
 	}
 	c.EnvPath = o.EnvPath
 	if c.EnvPath == "" {
-		dir := "."
+		dir := o.Dir
 		if c.Path != "" {
 			dir = filepath.Dir(c.Path)
 		}
@@ -289,9 +290,9 @@ func expandVars(s string, get func(string) (string, bool), missing *[]string) st
 	return b.String()
 }
 
-func lookup(name string) string {
-	if exists(name) {
-		return name
+func lookup(dir, name string) string {
+	if p := filepath.Join(dir, name); exists(p) {
+		return p
 	}
 	if exe, err := os.Executable(); err == nil {
 		if p := filepath.Join(filepath.Dir(exe), name); exists(p) {

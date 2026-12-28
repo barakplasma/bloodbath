@@ -13,12 +13,12 @@ import (
 
 	"pocketone.dev/ext/autotls"
 	"pocketone.dev/ext/config"
+	cachev1 "pocketone.dev/ext/contracts/cache/v1"
 	"pocketone.dev/ext/docker"
 	"pocketone.dev/ext/edge"
+	"pocketone.dev/ext/extkit"
 	_ "pocketone.dev/ext/firewall" // turns on with a firewall / rate_limits section
 	"pocketone.dev/ext/mailtrap"
-	cachev1 "pocketone.dev/ext/contracts/cache/v1"
-	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/mothership/client"
 	"pocketone.dev/ext/multisite"
 	"pocketone.dev/ext/pocker"

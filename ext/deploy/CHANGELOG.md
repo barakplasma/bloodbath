@@ -7,13 +7,18 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.3.0 (2026-12-27)
+
 ### Upgrading
 
 - In a Go build without the standard set, call `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get the deploy commands.
+- `pocketone logs` and `pocketone restart` are for the app in this folder. For the linked app, pass `--remote`, or `--remote=prod` instead of `prod`.
 - `pocketone pull` stops when it would overwrite files you edited here. In a script, or in a fresh checkout whose files differ from the app's, pass `--force` to overwrite them as before.
+- If your app runs with `--dir` set to a name that starts with `pb_`: stop `dev`, upgrade `pocketone` on your computer, then upgrade the server. An older `dev` that's running when the server is upgraded can delete the copy of that folder in your project.
 
 ### Changed
 
+- `deploy`, `dev` and `pull` take `--remote=<name>` as well as the name.
 - `pocketone pull` lists the files you edited since your last deploy, pull or `dev` and downloads nothing when it would overwrite them. `--force` overwrites them, and `--dry-run` marks them.
 - `deploy`, `dev`, `pull`, `logs` and `restart` print the app they're about to talk to, and who you're signed in as, on stderr: `→ prod  https://myapp.example.com (admin@example.com)`.
 - A deploy that would leave less than 512 MB free on the server's disk (5% of the disk, if that's less) is refused with an error that says how much space it needs and how much is free. Nothing is stored and the app stays as it was.
@@ -23,6 +28,17 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- A deploy changes only the app's code folders, also when the app changes its own folders while the deploy is applied. A deploy that can't go on because of that undoes its changes and answers 409.
+- `deploy`, `dev` and the files API answer 409 and name the path when the app changes a file or folder while they read it. Before, they answered 500.
+- A deploy of files more than 100 folders deep is refused. When the app has folders that deep itself, deploys and recursive file listings answer 409.
+- The files API answers 400 to a download of something that's neither a file nor a folder.
+- On a Pocker or Docker host, a request that comes in while a deploy changes the files of an app that isn't running waits for the deploy.
+- Deploy leaves the app's data folder alone when `--dir` gives it another name that starts with `pb_`, and on disks that ignore upper and lower case. Before, a deploy to an app started with `--dir=pb_prod` handled that folder as code and could delete the database.
+- `deploy`, `dev` and `pull` leave a data folder in your project alone, whatever its name: a folder with `data.db` and `auxiliary.db` in it is never sent, overwritten or deleted.
+- `pocketone deploy` stops, with `--force` too, when the server runs an older version that would delete its data folder. Upgrade the server first.
+- `deploy` leaves out the data folder of a package linked into `node_modules`.
+- An upload to the files API stops when a symbolic link is in the place of its temporary file.
+- When the app's data folder can't be read, the deploy API answers 503.
 - `pocketone pull pb_hooks` pulls that path from the default remote. Before, it failed looking for a remote named `pb_hooks`.
 - Uploads of a deploy that failed or was never finished are deleted 30 minutes after the app's last upload. Before, they stayed until a later deploy succeeded, or for good when the app's first deploy failed.
 - An uploaded file damaged on the server's disk is uploaded again, instead of failing every deploy that needs it.

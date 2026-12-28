@@ -1,7 +1,7 @@
 ---
 title: Faster JSON and JavaScript in your hooks
 description: JSON.stringify in a PocketOne hook now runs 19 times as fast as it did, JSON.parse about 4 times, and most other JavaScript about twice. Here's what changed, with charts, and where goja is still ahead.
-date: 2026-12-23
+date: 2026-12-23T01:16:57-08:00
 author: Ben Allfree
 tags: JSVM, performance, QuickJS
 image: /blog/img/faster-json-and-javascript-in-your-hooks-social.png

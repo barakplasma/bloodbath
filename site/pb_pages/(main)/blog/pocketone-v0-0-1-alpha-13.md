@@ -1,7 +1,7 @@
 ---
 title: "PocketOne alpha.13: cloud models in your app"
 description: PocketOne v0.0.1-alpha.13 replaces Agent with LLM, adds search buckets and a key-value store, and routes Pages by file extension.
-date: 2026-11-24
+date: 2026-11-24T11:38:15-08:00
 author: Ben Allfree
 tags: release
 image: /blog/img/pocketone-v0-0-1-alpha-13-social.png

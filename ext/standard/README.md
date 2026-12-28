@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.5
+version: 0.2.0
 title: "Standard Set"
 group: authors
 summary: "The extensions every PocketOne app has, as one set a host configures."
@@ -8,8 +8,8 @@ summary: "The extensions every PocketOne app has, as one set a host configures."
 
 # Standard Set
 
-The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
-a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), and a key-value store ($kv). Every
+The extensions every PocketOne app has: scopes (what the app's accounts and tokens may do, `$scopes`), roles (named sets of scopes, `$roles`), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
+a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, dashboard cache headers (UI Cache), a second dashboard (Superdash), a key-value store ($kv), and a read-only view of the app's files. Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
 
@@ -27,7 +27,7 @@ app := set.NewApp(pocketbase.Config{}, jsvm.Config{HooksDir: "pb_hooks"})
 app.Start()
 ```
 
-`NewApp` registers the members, loads `pb_hooks` with their JS APIs (`$mcp`, `$llmsTxt`, `$apiTokens`, `$bulkmail`, `$llm`) and resolves
+`NewApp` registers the members, loads `pb_hooks` with their JS APIs (`$mcp`, `$llmsTxt`, `$scopes`, `$bulkmail`, `$llm`) and resolves
 their contracts. On an app you built yourself, call `set.Register(app, jsvmConfig)` instead.
 
 To build the app from `pocketone.yaml`'s `app` section (data folder, dev mode, hooks and migrations folders, JS engine
@@ -68,7 +68,7 @@ fields they cover.
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, superdash, llm, llm-chat
+standard: on: scopes, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, uicache, kv, files, roles, superdash, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 

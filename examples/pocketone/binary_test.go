@@ -38,14 +38,14 @@ func serveOne(t *testing.T, in modetest.Inst, body func(t *testing.T, s *modetes
 // asked for over remote/v1.
 func TestSingleSite(t *testing.T) {
 	serveOne(t, modetest.Inst{Files: map[string]string{
-		"pb_hooks/probe.pb.js":    `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, tokens: typeof $apiTokens, bulkmail: typeof $bulkmail}))`,
+		"pb_hooks/probe.pb.js":    `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, scopes: typeof $scopes, bulkmail: typeof $bulkmail}))`,
 		"pb_pages/hello-page.ejs": `<p>pages <%= 1 + 1 %></p>`,
 		"pb_public/static.txt":    "static file",
 	}}, func(t *testing.T, s *modetest.Site) {
 		t.Run("startup lines", func(t *testing.T) {
 			log := s.Proc.Log.String()
 			for _, want := range []string{
-				"standard: on: settings, templates, cache, api-tokens, remotes, storage, s3redirect, litestream, deploy, uicache, kv, access, api-url, oauth-server, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, llm, llm-search, llm-chat",
+				"standard: on: settings, templates, cache, storage, s3redirect, litestream, uicache, kv, scopes, api-tokens, api-url, oauth-server, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, deploy, files, roles, llm, llm-search, llm-chat",
 				"dev mail trap is active", s.TrapURL(),
 				"litestream/v1 ← litestream", "oauth/v1 ← oauth-server", "deploy/v1 ← deploy",
 			} {
@@ -69,7 +69,7 @@ func TestSingleSite(t *testing.T) {
 		t.Run("hooks see the standard JS APIs", func(t *testing.T) {
 			var got map[string]string
 			s.MustJSON(http.MethodGet, "/probe", "", nil, 200, &got)
-			if got["mcp"] != "object" || got["tokens"] != "object" || got["bulkmail"] != "object" {
+			if got["mcp"] != "object" || got["scopes"] != "object" || got["bulkmail"] != "object" {
 				t.Fatalf("/probe: %v", got)
 			}
 		})
@@ -319,13 +319,14 @@ func TestCommandsFollowExtensions(t *testing.T) {
 		t.Errorf("every extension off: commands %v, want %v", got, want)
 	}
 	all := list("{}\n")
+	// one per contract an app may offer; they only exist with remotes on
+	ops := []string{"api-tokens", "bulkmail", "cache", "files", "llm", "mail", "settings", "status", "vacuum"}
 	for name, cmds := range map[string][]string{
-		"api-tokens": {"token", "oauth"}, // the OAuth server requires API tokens
-		"deploy":     {"clone", "deploy", "dev", "logs", "pull", "restart"},
+		"api-tokens": {"token", "oauth"},                 // the OAuth server requires API tokens
+		"deploy":     {"clone", "deploy", "dev", "pull"}, // logs and restart are remote/v1's then
 		"desktop":    {"desktop"},
-		"litestream": {"litestream"},
 		"pages":      {"pages"},
-		"remotes":    {"clone", "deploy", "dev", "link", "login", "logout", "logs", "pull", "remote", "restart"}, // deploy requires remote/v1
+		"remotes":    append(ops, "clone", "deploy", "dev", "link", "login", "logout", "logs", "pull", "restart", "unlink", "whoami"), // deploy requires remote/v1
 		"templates":  {"template"},
 	} {
 		want := slices.DeleteFunc(slices.Clone(all), func(c string) bool { return slices.Contains(cmds, c) })
@@ -361,7 +362,8 @@ func TestFlagScopes(t *testing.T) {
 		{nil, []string{"--config", "--env-file"}, []string{"--dir", "--hooksDir", "--litestream", "--autotls"}},
 		{[]string{"serve"}, []string{"--dir", "--hooksDir", "--publicDir", "--litestream", "--autotls", "--http", "--config"}, nil},
 		{[]string{"migrate"}, []string{"--dir", "--hooksDir", "--migrationsDir"}, []string{"--publicDir", "--litestream"}},
-		{[]string{"deploy"}, []string{"--config"}, []string{"--dir", "--hooksDir", "--litestream"}},
+		{[]string{"settings", "list"}, []string{"--dir", "--remote", "--config"}, []string{"--hooksDir", "--litestream"}},
+		{[]string{"deploy"}, []string{"--config", "--remote"}, []string{"--dir", "--hooksDir", "--litestream"}},
 	} {
 		out := help(c.args...)
 		for _, f := range c.has {
@@ -378,5 +380,36 @@ func TestFlagScopes(t *testing.T) {
 	out, err := modetest.Command(ctx, t, dir, modetest.Env(t), "deploy", "--litestream=false").CombinedOutput()
 	if err == nil || !strings.Contains(string(out), "unknown flag: --litestream") {
 		t.Fatalf("deploy --litestream=false: %v\n%s", err, out)
+	}
+}
+
+// In a folder inside an app, a command works on that app and makes no pb_data of its own. --dir still names another.
+func TestCommandInSubfolder(t *testing.T) {
+	bin := modetest.Bin(t)
+	app := t.TempDir()
+	lib := filepath.Join(app, "pb_hooks", "lib")
+	if err := os.MkdirAll(lib, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	upsert := func(args ...string) string {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, bin, append([]string{"superuser", "upsert", "admin@example.com", "password"}, args...)...)
+		cmd.Dir = lib
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return string(out)
+	}
+	has := func(path string) bool {
+		_, err := os.Stat(filepath.Join(path, "data.db"))
+		return err == nil
+	}
+	if out := upsert(); !strings.Contains(out, "→ the app in ") || !has(filepath.Join(app, "pb_data")) || has(filepath.Join(lib, "pb_data")) {
+		t.Fatalf("not the app above:\n%s", out)
+	}
+	if out := upsert("--dir=pb_data"); strings.Contains(out, "→ the app in ") || !has(filepath.Join(lib, "pb_data")) {
+		t.Fatalf("--dir ignored:\n%s", out)
 	}
 }

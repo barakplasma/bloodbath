@@ -11,9 +11,13 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+	"github.com/golang-jwt/jwt/v5"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -45,19 +49,30 @@ func (p *Pages) apiHandler() (http.Handler, error) {
 	return p.mux, p.muxErr
 }
 
-// authToken returns a token for the signed-in record ("" for guests), made once per request.
+// authToken returns a token for the signed-in record ("" for guests), made once per request. For a request limited to
+// some scopes it's one that only [request.apiSend] takes: a real one would be a session without the limit.
 func (r *request) authToken() (string, error) {
 	if r.auth == nil {
 		return "", nil
 	}
 	if r.token == "" || r.tokenFor != r.auth.Id {
-		t, err := r.auth.NewAuthToken()
+		newToken := r.auth.NewAuthToken
+		if _, limited := extkit.AuthLimit(r.auth); limited {
+			newToken = r.limitedToken
+		}
+		t, err := newToken()
 		if err != nil {
 			return "", err
 		}
 		r.token, r.tokenFor = t, r.auth.Id
 	}
 	return r.token, nil
+}
+
+// limitedToken looks like a session's token, as the SDK expects, and signs in nowhere.
+func (r *request) limitedToken() (string, error) {
+	return security.NewJWT(jwt.MapClaims{core.TokenClaimType: "limited", core.TokenClaimId: r.auth.Id, core.TokenClaimCollectionId: r.auth.Collection().Id},
+		security.RandomString(50), time.Hour)
 }
 
 // apiSend is the SDK's transport: same arguments and result shape as $http.send.
@@ -99,7 +114,7 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req := httptest.NewRequestWithContext(r.e.Request.Context(), method, u.RequestURI(), body)
+	req := httptest.NewRequestWithContext(extkit.WithAuthLimit(r.e.Request.Context(), r.auth), method, u.RequestURI(), body)
 	req.Host = r.e.Request.Host
 	req.RemoteAddr = r.e.Request.RemoteAddr
 	// the visitor's address, for the API's rate limits and superuser IPs
@@ -114,6 +129,14 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 				req.Header.Set(k, fmt.Sprint(v))
 			}
 		}
+	}
+
+	if _, limited := extkit.AuthLimit(r.auth); limited && r.token != "" && req.Header.Get("Authorization") == r.token {
+		session, err := r.auth.NewAuthToken()
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", session) // with the limit in the request's context
 	}
 
 	if contentType != "" {

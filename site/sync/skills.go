@@ -130,7 +130,7 @@ func skillContracts(root string, m *manifest) string {
 	}
 	slices.Sort(wire)
 	slices.Sort(internal)
-	return "- **Wire** (HTTP, `pocketone remote`, MCP): " + strings.Join(wire, ", ") + "\n" +
+	return "- **Wire** (HTTP, CLI, MCP): " + strings.Join(wire, ", ") + "\n" +
 		"- **Internal** (only code in the app): " + strings.Join(internal, ", ") + "\n"
 }
 

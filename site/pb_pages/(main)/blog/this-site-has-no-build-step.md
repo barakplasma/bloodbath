@@ -1,7 +1,7 @@
 ---
 title: This site has no build step anymore
 description: pocketpages.dev dropped Tailwind and daisyUI for one hand-written stylesheet. Modern CSS covers what we needed, and edit-reload is back.
-date: 2026-11-08
+date: 2026-11-08T05:30:24-08:00
 author: Ben Allfree
 tags: no-build, CSS, site
 image: /blog/img/this-site-has-no-build-step-social.png

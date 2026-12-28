@@ -7,12 +7,13 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 )
 
 func TestVerifyContract(t *testing.T) {
 	app, tk := newApp(t, Config{})
-	tk.MustRegisterScope(Scope{Name: "notes", Description: "Notes", Paths: []string{"/api/notes/"},
-		Values: &ScopeValues{Description: "a note id"}})
+	declare(t, app, scopesv1.Scope{Name: "notes", Description: "Notes", Paths: []string{"/api/notes/"},
+		Values: &scopesv1.Values{Description: "a note id"}})
 	su := superuser(t, app)
 	jwt, err := su.NewAuthToken()
 	if err != nil {

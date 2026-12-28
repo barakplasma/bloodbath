@@ -45,6 +45,9 @@ func TestContractOperationsAreTools(t *testing.T) {
 		if at, _ := props["at"].(map[string]any); at["format"] != "date-time" {
 			t.Fatalf("litestream_restore schema: %v", def["inputSchema"])
 		}
+		if hints, _ := def["annotations"].(map[string]any); hints["destructiveHint"] != true {
+			t.Fatalf("litestream_restore annotations: %v", hints)
+		}
 	}
 
 	out := h.callOK(su, "litestream_restore", map[string]any{"at": "2026-11-10T15:00:00Z"})

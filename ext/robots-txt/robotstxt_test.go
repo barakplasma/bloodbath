@@ -469,3 +469,12 @@ func TestContentSignalUserAgents(t *testing.T) {
 		t.Errorf("stored: %+v", s)
 	}
 }
+
+// The dashboard loads the preview of the file.
+func TestScreenIsInTheDashboard(t *testing.T) {
+	_, h := newApp(t, nil)
+	code, body, _ := get(t, h, http.MethodGet, "/_/extensions.js")
+	if code != http.StatusOK || !strings.Contains(body, "mount:settingsSection:robots-txt") {
+		t.Fatalf("%d, without the preview", code)
+	}
+}

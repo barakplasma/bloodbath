@@ -44,7 +44,7 @@ func TestOwnerAfterRestartInPlace(t *testing.T) {
 // restartInPlace claims dir and execs itself until it has done so `restarts` times; exit code 1 when a claim fails.
 func restartInPlace(dir string, restarts int) {
 	n, _ := strconv.Atoi(os.Getenv("LITESTREAM_TEST_OWNER_N"))
-	if owner, err := claimOwner(dir); err != nil || !owner {
+	if owner, err := claimOwner(dir, true); err != nil || !owner {
 		fmt.Printf("after %d restarts: owner %v, err %v\n", n, owner, err)
 		os.Exit(1)
 	}

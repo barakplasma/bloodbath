@@ -357,6 +357,9 @@ func (s *service) viewer(v *searchtypesv1.Viewer) (*viewerAuth, error) {
 	if err != nil || !r.Collection().IsAuth() {
 		return nil, badRequest("viewer: no auth record " + v.Collection + "/" + v.ID)
 	}
+	if v.Scopes != nil {
+		extkit.LimitAuth(r, v.Scopes)
+	}
 	return &viewerAuth{auth: r}, nil
 }
 

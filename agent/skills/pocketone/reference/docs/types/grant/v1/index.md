@@ -33,11 +33,13 @@ import granttypesv1 "pocketone.dev/ext/contracts/types/grant/v1"
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | contract |
 | [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | contract |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | contract |
+| [`scopes/v1`](https://pocketone.dev/docs/contracts/scopes/v1) | contract |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | extension |
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | extension |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | extension |
 | [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | extension |
 | [pocker](https://pocketone.dev/docs/extensions/pocker) | extension |
+| [scopes](https://pocketone.dev/docs/extensions/scopes) | extension |
 
 <!-- /types:index -->
 

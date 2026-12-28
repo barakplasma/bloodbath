@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.1
+version: 0.1.2
 title: "Cache"
 group: binary
 summary: "Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once."
@@ -74,7 +74,7 @@ Each bucket (`defaults` and `buckets.<name>`), its own budget:
 Sizes take `KiB`, `MiB`, `GiB` (or `KB`, `MB`, `GB`); durations take `s`, `m`, `h`.
 
 The disk tier is [`pb_cache`](https://pocketone.dev/docs/running#pb_cache): never backed up or deployed, and emptied when the
-process starts. `pocketone cache clear cache` empties it by hand.
+process starts. `pocketone extensions cache clear cache` empties it by hand.
 
 ## Use
 
@@ -82,8 +82,8 @@ Nothing to click. A bucket that's full moves its values to the disk tier when th
 back. The cache, disk tier included, starts empty with the process. On a multisite host, an instance that restarts or sleeps keeps its entries: the store
 belongs to the host.
 
-To empty an app's cache, as a superuser: `pocketone remote cache clear` (every bucket) or
-`pocketone remote cache clear --bucket pages.compiled` (one), through [cache.clear/v1](../contracts/cache/clear/v1/README.md).
+To empty an app's cache, as a superuser: `pocketone cache clear` (every bucket) or
+`pocketone cache clear --bucket pages.compiled` (one), through [cache.clear/v1](../contracts/cache/clear/v1/README.md).
 
 ## Integrations
 

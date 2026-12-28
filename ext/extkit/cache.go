@@ -14,7 +14,7 @@ import (
 //
 //   - Where: pb_cache/ sits next to pb_data (beside pb_hooks, pb_public, ...); each extension owns
 //     pb_cache/<ext-name>/. Extensions get the path from [CacheDir] or [HostCacheDir], never build it.
-//   - Disposable: anything in it may be deleted at any time (`pocketone cache clear`, an admin, a cleanup), and the
+//   - Disposable: anything in it may be deleted at any time (`pocketone extensions cache clear`, an admin, a cleanup), and the
 //     extension carries on: it rebuilds, re-downloads or re-reads what it needs.
 //   - Never backed up (it's outside pb_data) and never deployed or synced by ext/deploy; projects gitignore it.
 //   - Per app: each app has its own pb_cache, and one instance never sees another's. On a multisite host that set a

@@ -28,7 +28,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   draft release. Releasing publishes the newest one that passed.
   1. When the release adds something, write its **Highlights** under `## Unreleased` here. A release with a user-facing
      new feature also gets a blog post written from them: `site/pb_pages/(main)/blog/pocketone-vX-Y-Z.md` (front matter
-     `title`, `description`, `date`, `author`, `tags: release`, and `image`, a picture of its subject: see Link previews in [site/README.md](site/README.md#layout)), what's new and why it matters, the upgrade steps if any,
+     `title`, `description`, `date` (with its time: `2026-12-27T21:33:54-08:00`), `author`, `tags: release`, and `image`, a picture of its subject: see Link previews in [site/README.md](site/README.md#layout)), what's new and why it matters, the upgrade steps if any,
      and links to the docs and the release. A maintenance release (fixes only) gets no post. Push both to `main` and wait
      for the candidate that has them; the post goes live with that push.
   2. `examples/pocketone/release.sh --status` shows the candidate that is ready, the commits on `main` it leaves out, and
@@ -48,35 +48,60 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Added
+
+- **For extension authors:** part of an extension can be written in [Blood](https://github.com/anomalyco/blood), function by function, next to its Go code: see [Blood components](ext/extkit/blood/README.md). Builds stay pure Go.
+
+### Fixed
+
+- Concurrent requests to refresh a token or request an email change no longer race when the route first handles authenticated requests. Thanks to @xhmax1018 ([pull request 22](https://github.com/pocketonehq/pocketone/pull/22)).
+- The same race is fixed for custom routes that use `$apis.requireSuperuserOrOwnerAuth()` (`apis.RequireSuperuserOrOwnerAuth("")` in Go) with the default path parameter.
+
+## v0.0.1-alpha.18 (2026-12-27)
+
+### Highlights
+
+- **Node and web APIs in hooks.** Hooks and page code have `fetch`, streams, `crypto.subtle`, workers, `WebAssembly` and many of Node's built-in modules, so npm packages such as `pdfkit`, `axios` and `jsonwebtoken` run in them ([JS engine](ext/jsvm/CHANGELOG.md), [examples](https://pocketone.dev/blog/web-and-node-apis-in-your-hooks)).
+- **Files page (new).** Superusers can read the app's code and logs on the server and download them, from either dashboard, the command line or MCP ([Files](https://pocketone.dev/docs/files)).
+- **`--remote` in place of `pocketone remote`.** Commands run on the app in your folder, and `--remote` runs them on an app you linked. Each one prints which app it uses, and one that deletes data on a linked app asks first ([Remote CLI](https://pocketone.dev/docs/remote)).
+- **Superdash and roles (new).** Every app has a second dashboard, Superdash. PocketBase's dashboard stays the default, and the extensions' settings pages are in both. Your app's own users can sign in to either one if you let them, and roles such as Editor decide what they can do there ([Superdash](https://pocketone.dev/docs/superdash), [roles](https://pocketone.dev/docs/superdash/roles)).
+- **PocketPress (new).** A starter kit for a blog and CMS, with authors, editors, admins and comments. `pocketone pages create myblog --starter pocketpress` makes one ([PocketPress](https://pocketone.dev/docs/starters/pocketpress)).
+
 ### Upgrading
 
-- Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages are in [Superdash](ext/superdash/README.md): click **Try the new Superdash!** at the top of the dashboard. You can also change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
-- In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`superdash.pages/v1`](ext/contracts/superdash/pages/v1/README.md).
-- `setupUrl` in the models, payment processor and bounce reporting answers is now a path such as `/_/stripe/`, not `#/settings/extensions/stripe`.
+- **Commands run on the app in your folder, and `pocketone remote` is gone.** `pocketone remote settings list` is `pocketone settings list --remote`, and `-r prod` is `--remote=prod`. `pocketone logs` and `pocketone restart` need `--remote` to reach the linked app. The steps are in the changelogs of [Remotes](ext/remotes/CHANGELOG.md) and [Deploy](ext/deploy/CHANGELOG.md).
+- **Access is now Scopes:** rename `access:` to `scopes:` in `pocketone.yaml`. The app doesn't start until you do. What you saved in the dashboard is kept. [Its upgrade steps](ext/scopes/CHANGELOG.md) have the Go names.
+- **`$apiTokens` is now `$scopes`:** if your hooks or API rules use token scopes, follow [API Tokens' upgrade steps](ext/api-tokens/CHANGELOG.md).
 - **Key-Value Store:** only code in the app reaches it: its HTTP API, `pocketone remote kv`, MCP tools and token scopes are gone. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
-- **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml, Stripe and Superdash. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
+- **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Scopes, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml, Stripe and Superdash. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
 - The WASM extension (`ext/wasm`, `$wasm`) is gone. PocketOne's JS engine now has the standard `WebAssembly` API and Node's `node:wasi`, which run the same `.pb.wasm` files. Before upgrading an app that uses `$wasm`:
   1. Load each program from its file, `const markdown = require(__hooks + "/markdown.pb.wasm")` or `import * as markdown from "./markdown.pb.wasm"`, and replace `await $wasm.run.async("markdown", input)` with `markdown.runJSON(input)` when the input and the output are JSON, or `markdown.run(text)` when they're text; `$wasm.call.async("markdown", "fn", input)` becomes `markdown.runJSON(input, "fn")`. A failed call throws an `Error` with the program's stderr in its message; there's no `WasmError`. See [WebAssembly](ext/jsvm/wasm/docs/index.md).
   2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
   3. Remove a `wasm` section from `pocketone.yaml`; the app doesn't start with it.
   4. In Go, `set.WASM` is gone. The MCP tool `wasm_list_modules` is gone too.
-- **Commands go with their extension:** an extension turned off in `pocketone.yaml` no longer has its commands. `pages` and `litestream` used to stay, and `remote`, with everything under it, now needs [Remotes](ext/remotes/README.md) on. If a command you use is gone, turn its extension back on.
+- **Commands go with their extension:** an extension turned off in `pocketone.yaml` no longer has its commands. `pages` and `litestream` used to stay, and the commands for linked apps now need [Remotes](ext/remotes/README.md) on. If a command you use is gone, turn its extension back on.
 - `pocketone docker seed` and `docker update` are there only when `pocketone.yaml` has a `docker` section, which they need anyway. Run them in the folder that has the file, or pass `--config`.
 - In Go, an extension provides its commands through [`cli.commands/v1`](ext/contracts/cli/commands/v1/README.md) instead of `app.RootCmd`: `clicmdv1.Provide(app, cmd)` in `Register`. An app that registers extensions without the standard set calls `clicmdv1.Mount(app, app.RootCmd)` after `extkit.Setup` to get their commands.
-- In Go, an extension that replaces a command another extension provides, such as `deploy` or `remote whoami`, now needs the choice in `pocketone.yaml`: `providers: {cli.commands/v1: {"remote whoami": myextension}}`. The app doesn't start without it.
-- In Go, only `cli.commands/v1` commands under `remote` get a `--remote` flag by themselves. Another command that calls a remote adds the flag in its `Flags`.
+- In Go, an extension that replaces a command another extension provides, such as `deploy` or `settings list`, now needs the choice in `pocketone.yaml`: `providers: {cli.commands/v1: {"settings list": myextension}}`. The app doesn't start without it.
+- **Commands that delete data or can't be taken back ask first when you run them with `--remote`:** `litestream restore`, `bulkmail start` and `cancel`, `billing cancel`, `refund` and `revoke`, `llm search delete`, `remove` and `prune`, and `llm chat forget` and `forget-where`. Add `--yes` in scripts and CI, where they stop without it.
+- In Go, a `cli.commands/v1` command that calls an app sets `Remote: true` to get the `--remote` flag. One that deletes data or can't be taken back also sets `Destructive: true`, so it asks first.
 - `vacuum: {enabled: false}` turns [Vacuum](ext/vacuum/README.md) off, **Compact now** included. It used to mean no schedule; remove the line to keep that.
 
 ### Added
 
-- **For extension authors:** part of an extension can be written in [Blood](https://github.com/anomalyco/blood), function by function, next to its Go code: see [Blood components](ext/extkit/blood/README.md). Builds stay pure Go.
-- [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions. To let your app's own users sign in to it at `/_/login`, turn on **Superdash** on their collection's Sign-in tab. `superdash: {enabled: false}` turns it off.
+- **Files.** Superusers can look at the app's folder on the server from both dashboards: list folders, read code and logs as text, and download files, or folders as a ZIP. It's read-only, and `pb_data` shows names and sizes. `pocketone files` and the MCP tools do the same ([Files](ext/files/README.md)). `files: {enabled: false}` turns it off.
+- **Commands that download a file save it.** It goes to the current folder under the name the app gives it, or where `--output` (`-o`) says; `-o -` writes it to standard output.
+- **Go: `extkit.RawOut` has `Name` and `Size`,** for a contract operation that answers with a file to download.
+- Say what your app's code can do for people with `$scopes.declare`, and check it with `$scopes.can` and `@request.auth.scopes` in API rules ([Scopes](ext/scopes/README.md)). [Roles](ext/roles/README.md) put scopes together under a name, such as Editor, for a superuser to give to people. Both are in every app.
+- [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions, and the extensions' screens stay in PocketBase's dashboard too. To let your app's own users sign in to it at `/_/login`, turn on **Superdash** on their collection's Sign-in tab. `superdash: {enabled: false}` turns it off.
 - Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md). Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
 - The Desktop and Mail Trap extensions can be turned off: `desktop: {enabled: false}`, `mailtrap: {enabled: false}`.
 - pocketone.dev has a dark theme. It follows your system's setting, and the button in the header picks light or dark.
 
 ### Changed
 
+- **`serve`, `superuser` and the other commands that open your app also work in a folder inside it, such as `pb_hooks`.** Before, they made a new `pb_data` there. To make a new app in a folder inside another one, run `pocketone serve --dir=pb_data` there the first time.
+- MCP tools that delete data or can't be taken back, such as `litestream_restore` and `billing_refund`, now tell the client so. It can ask you before it calls one.
 - **No JS limits on your own app.** An app run by the `pocketone` binary has no limit on its hooks' memory, running time, `sleep()` or recursion below 40,000 calls, as with PocketBase. Before, JS stopped at 64 MiB, 5 seconds of computing or 30 seconds in all, and `sleep()` returned after 10 seconds. To keep the old limits, set `app: js_limits: {memory: 64MiB, task_time: 5s, task_wall: 30s, await_time: 15m}` in `pocketone.yaml`. Apps on an isolates host keep their limits.
 - Hooks written for PocketBase get the same sort order, error messages, `Buffer`, `require("util")` and bytes in JSON here. See [the JS engine's changes](ext/jsvm/CHANGELOG.md).
 - `enabled: false` in an extension's `pocketone.yaml` section now always means it isn't loaded. S3 Fallback, S3 Redirect and Litestream used to load and do nothing. `--litestream` and `--s3Redirect` still win over the file.
@@ -86,6 +111,49 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.
 - The `pocketone` Agent Skill lists every extension and contract. It was missing 32 contracts, among them `billing/v1`, `cache/v1`, `kv/v1` and all the AI ones, and its description now names those features. Update with `/plugin marketplace update pocketone` or `npx skills update pocketone`.
 - `bulkmail: {enabled: false}`, `cache: {enabled: false}` and `llm: {enabled: false}` turn the extension off. They were accepted and ignored.
+- **Security:** saves that replace the same record's file at the same time no longer leave the replaced files in storage. Anyone allowed to update a file field could fill the disk this way. Files already left behind stay there. Saving a new file to a record that was deleted during the upload now returns an error; it used to succeed and leave the file behind.
+
+### Extensions
+
+- [API Tokens](ext/api-tokens/CHANGELOG.md#050-2026-12-27) 0.4.0 → 0.5.0 (has upgrade steps)
+- [API URL](ext/api-url/CHANGELOG.md#002-2026-12-27) 0.0.1 → 0.0.2
+- [Billing](ext/billing/CHANGELOG.md#021-2026-12-27) 0.2.0 → 0.2.1
+- [Bulk Mail](ext/bulkmail/CHANGELOG.md#030-2026-12-27) 0.2.0 → 0.3.0 (has upgrade steps)
+- [Cache](ext/cache/CHANGELOG.md#012-2026-12-27) 0.1.1 → 0.1.2
+- [Check](ext/check/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [Config](ext/config/CHANGELOG.md#012-2026-12-27) 0.1.1 → 0.1.2
+- [Creem](ext/creem/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Deploy](ext/deploy/CHANGELOG.md#030-2026-12-27) 0.2.3 → 0.3.0 (has upgrade steps)
+- [Desktop](ext/desktop/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Edge](ext/edge/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Files](ext/files/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [Fleet Map](ext/fleet-map/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [JSVM](ext/jsvm/CHANGELOG.md#030-2026-12-27) 0.2.2 → 0.3.0 (has upgrade steps)
+- [Key-Value Store](ext/kv/CHANGELOG.md#010-2026-12-27) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Litestream](ext/litestream/CHANGELOG.md#020-2026-12-27) 0.1.0 → 0.2.0 (has upgrade steps)
+- [LLM](ext/llm/CHANGELOG.md#021-2026-12-27) 0.2.0 → 0.2.1
+- [LLM Search](ext/llm-search/CHANGELOG.md#021-2026-12-27) 0.2.0 → 0.2.1
+- [llms.txt](ext/llms-txt/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [Mail Relay](ext/mailrelay/CHANGELOG.md#002-2026-12-27) 0.0.1 → 0.0.2
+- [Mail Trap](ext/mailtrap/CHANGELOG.md#002-2026-12-27) 0.0.1 → 0.0.2
+- [MCP](ext/mcp/CHANGELOG.md#010-2026-12-27) 0.0.3 → 0.1.0 (has upgrade steps)
+- [Mothership](ext/mothership/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [OAuth Server](ext/oauth-server/CHANGELOG.md#020-2026-12-27) 0.1.0 → 0.2.0 (has upgrade steps)
+- [Paddle](ext/paddle/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Pages](ext/pages/CHANGELOG.md#040-2026-12-27) 0.3.0 → 0.4.0 (has upgrade steps)
+- [Pocker](ext/pocker/CHANGELOG.md#017-2026-12-27) 0.1.6 → 0.1.7
+- [Remotes](ext/remotes/CHANGELOG.md#020-2026-12-27) 0.1.2 → 0.2.0 (has upgrade steps)
+- [robots.txt](ext/robots-txt/CHANGELOG.md#011-2026-12-27) 0.1.0 → 0.1.1
+- [Roles](ext/roles/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [Sandbox](ext/sandbox/CHANGELOG.md#007-2026-12-27) 0.0.6 → 0.0.7
+- [Scopes](ext/scopes/CHANGELOG.md#010-2026-12-27) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Amazon SES](ext/ses/CHANGELOG.md#011-2026-12-27) 0.1.0 → 0.1.1
+- [sitemap.xml](ext/sitemap-xml/CHANGELOG.md#003-2026-12-27) 0.0.2 → 0.0.3
+- [Standard Set](ext/standard/CHANGELOG.md#020-2026-12-27) 0.1.5 → 0.2.0 (has upgrade steps)
+- [Stripe](ext/stripe/CHANGELOG.md#004-2026-12-27) 0.0.3 → 0.0.4
+- [Superdash](ext/superdash/CHANGELOG.md#001-2026-12-27) 0.0.1 (new)
+- [Templates](ext/templates/CHANGELOG.md#010-2026-12-27) 0.0.2 → 0.1.0 (has upgrade steps)
+- [Vacuum](ext/vacuum/CHANGELOG.md#010-2026-12-27) 0.0.4 → 0.1.0 (has upgrade steps)
 
 ## v0.0.1-alpha.17 (2026-12-24)
 
@@ -171,7 +239,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   at its next run until you do ([Bulk Mail](ext/bulkmail/CHANGELOG.md)).
 - **Contract token scopes are named for their contract.** Re-create API tokens that hold `chat`, `search`, `cache`, `suppression` or `fleet` (or their `:read` halves) with `llm_chat`, `llm_search`, `cache_clear`, `mail_suppression` or `instance_watch`. Unchanged: `remote`, `kv`, `bulkmail`, `restore`, `settings`, `vacuum`, `billing`, `llm`, `api_tokens_verify` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - A contract of your own: `//contract:scope` and `//op: ... scope=` are gone. Write `perm=<group>`, `read`, `owner=<field>` or `owned=<field>`, or `public proof=...` on the `//op:` line, then `go generate ./...` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
-- **Who may call a contract operation is the app's policy, in Settings → Access.** Superusers hold everything, as before. Anyone else holds what the policy's rows grant: Billing's default lets the owners collection manage their own billing, LLM's lets every account read its own usage. Billing's admin operations need `billing:admin` (refund: `billing:refunds`), LLM usage `llm:usage`; give them to a role with a row such as `users where role = 'billing_admin' => billing:refunds` ([Access](ext/access/README.md)).
+- **Who may call a contract operation is the app's policy, in Settings → Access.** Superusers hold everything, as before. Anyone else holds what the policy's rows grant: Billing's default lets the owners collection manage their own billing, LLM's lets every account read its own usage. Billing's admin operations need `billing:admin` (refund: `billing:refunds`), LLM usage `llm:usage`; give them to a role with a row such as `users where role = 'billing_admin' => billing:refunds` ([Access](ext/scopes/README.md)).
 - A contract of your own: delete `//contract:kind`, give each method clients may call an `//op:` line (a bare `//op:` is `POST <op name>`), then `go generate ./...` ([Operations](ext/contracts/ADDING.md#operations)).
 - A `pb_hooks` file binding `onLlmSearchAddURL` or `onLlmSearchDetectURL`: they're now `onLlmSearchAddUrl` and `onLlmSearchDetectUrl`.
 - A custom Go build passing its own fetch function to `app.ExpandRecord` / `app.ExpandRecords`: it now takes the relation field, `func(relField *core.RelationField, relIds []string) ([]*core.Record, error)`; the related collection is `relField.CollectionId` (PocketBase v0.43.1).
@@ -181,7 +249,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - **Mail templates** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): emails your code sends when something happens, such as a welcome email, with `$bulkmail.send("welcome", { to: user, key: user.id })`, `Send` in Go and bulkmail/v1 `send`. Mail → Templates writes, previews, tests, pauses them and lists their sends.
 - **Campaign runs** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): each send of a campaign is a run with its own recipients and progress, so a repeating campaign stays one campaign. The campaign page has tabs, and a campaign can be deleted.
 - [Check](ext/check/README.md), a standard extension: `pocketone check [folder]` lists what to change before an app runs on PocketOne and the newest PocketBase ([move checks](https://pocketone.dev/docs/move-checks)).
-- [Access](ext/access/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
+- [Access](ext/scopes/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
 - Any contract method marked `//op:` is an operation (HTTP, MCP tool, CLI, hooks); the rest stay in Go, so one contract can have both. Operations on a contract with many providers answer one entry per provider. `//contract:kind` is gone ([Operations](ext/contracts/ADDING.md#operations)).
 - mail.feedback/v1 `status` (`GET /api/_c/mail.feedback/v1/status`, MCP `mail_feedback_status`): whether each mail provider's bounces and complaints reach the app.
 - **Path parameters in contract operations:** a `{name}` segment in a GET or DELETE op's path (`//op: GET /{id}`) fills the input field of that name; the Go client, the CLI and MCP fill it from the input as before ([Adding a contract](ext/contracts/ADDING.md#operations)). A contract a host answers for its instances matches paths as an app does, so a GET op there also answers HEAD, and a wrong method gets 405.
@@ -191,7 +259,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 ### Changed
 
 - A contract scope covers its reads: a token with `bulkmail` (or `kv`, `settings`, `remote`, ...) may also call the operations its `:read` half allows, such as `bulkmail_count`. Before, it needed both.
-- Contract operations declare only scopes and owners, and the app's policy says who holds which scope ([Access](ext/access/README.md)): an operation on one owner's data needs a grant reaching every owner (`billing@all`) to act on someone else's. MCP lists each caller only the contract tools its grants allow, and an OAuth consent screen offers only the scopes the account holds.
+- Contract operations declare only scopes and owners, and the app's policy says who holds which scope ([Access](ext/scopes/README.md)): an operation on one owner's data needs a grant reaching every owner (`billing@all`) to act on someone else's. MCP lists each caller only the contract tools its grants allow, and an OAuth consent screen offers only the scopes the account holds.
 - MCP tool names: `cache_clear_clear` is `cache_clear`, `api-tokens_verify_verify` is `api_tokens_verify`, `llm_search_add_u_r_l` and `llm_search_detect_u_r_l` are `llm_search_add_url` and `llm_search_detect_url`.
 - **pocketone.dev docs moved.** Each extension's end-user docs now sit where its `docs/index.md` says (`path:`), as ordinary /docs pages: [Pages](https://pocketone.dev/docs/pages), [Billing](https://pocketone.dev/docs/billing), [AI in your app](https://pocketone.dev/docs/ai), [Bulk mail](https://pocketone.dev/docs/bulk-mail), [Point-in-time restore](https://pocketone.dev/docs/restore) and the rest. The Features walkthroughs are now their extensions' docs, the starter kits' pages come from `ext/pages/starters/<kit>/docs`, and Stripe, Paddle and Creem are listed in Billing's nav. Extension READMEs stay at `/docs/extensions/<name>`. Old `/docs/extensions/<name>/...` docs URLs and `/docs/features/<name>` aren't redirected. For extension authors: `docs/index.md` needs `path:`, and `docs/_private/toc.md` is now optional ([Writing an extension](https://pocketone.dev/docs/writing-an-extension)). The docs nav's Hooks and routes section is now **Server code** (Hooks, Custom routes, QuickJS, WASM modules), and the extension docs split into **Extensions** (using them) and **Build an extension**: How contracts work, Writing an extension and a new [Adding a contract](https://pocketone.dev/docs/contracts/adding) page, with each contract topic on one page. Every docs page now shows one sidebar, the one that lists it: the main nav links other sidebars only at their landing page, Writing an extension and How contracts work stay in the Extensions sidebar, Key-Value Store keeps the main one, and the custom domain, Google sign-in, Amazon SES and Google Workspace mail guides move from `/docs/pages/speedruns/` to `/docs/guides/` (old URLs aren't redirected). The docs sidebar no longer switches to a section's own sidebar: Pages, Billing, AI, WASM, the API references, Extensions and Contracts are groups in the one sidebar, opened with the arrow beside them, with their pages as smaller links under small headings. Docs links change only the page, so the sidebar keeps its place, Back included, and the groups you open are remembered.
 
@@ -204,7 +272,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Extensions
 
-- [Access](ext/access/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [Access](ext/scopes/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
 - [API Tokens](ext/api-tokens/CHANGELOG.md#031-2026-12-20) 0.3.0 → 0.3.1
 - Backups 0.0.1
 - [Billing](ext/billing/CHANGELOG.md#010-2026-12-20) 0.0.1 → 0.1.0 (has upgrade steps)

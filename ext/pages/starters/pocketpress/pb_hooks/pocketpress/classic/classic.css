@@ -1,0 +1,74 @@
+/* PocketPress in PocketBase's own dashboard. editor.css is written with Superdash's colors, so here they get this one's. */
+.press-editor,.press-cover,.press-dialog{
+--bg:var(--surfaceColor);--fg:var(--surfaceTxtColor);--card:var(--surfaceColor);--sunk:var(--surfaceAlt1Color);--hover:var(--surfaceAlt2Color);
+--line:var(--surfaceAlt2Color);--edge:var(--surfaceAlt4Color);--muted:var(--surfaceTxtHintColor);--faint:var(--surfaceTxtDisabledColor);
+--focus:var(--accentColor);--accent:var(--accentColor);--on-accent:var(--accentTxtColor);
+--info:var(--infoColor);--ok:var(--successColor);--warn:var(--warningColor);--err:var(--dangerColor);
+--r:6px;--pop:0 6px 24px #0000002e;color:var(--fg)}
+/* The editor's own buttons and inputs, which are plain ones */
+:is(.press-editor,.press-cover,.press-dialog) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:32px;padding:4px 10px;border:1px solid var(--edge);border-radius:var(--r);background:var(--card);color:var(--fg);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+:is(.press-editor,.press-cover,.press-dialog) button:hover{background:var(--hover)}
+:is(.press-editor,.press-cover,.press-dialog) button:disabled{opacity:.45;cursor:default}
+:is(.press-editor,.press-cover,.press-dialog) button.primary{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.press-editor :is(input,select){width:auto;height:auto;min-height:30px;padding:2px 8px;border:1px solid var(--edge);border-radius:var(--r);background:var(--card);color:var(--fg);font:inherit;font-size:13px}
+.press-link .press-field input{width:100%}
+.press-editor [hidden],.press-cover [hidden],.press-dialog [hidden]{display:none!important}
+.press-scroll button,.press-crumbs button,.press-acts button,.press-plain{border-color:transparent!important;background:none}
+:is(.press-scroll,.press-crumbs) button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.press-grid button{padding:0}
+.press-dialog{padding:0}
+.press-dialog::backdrop{background:#0006}
+.press-top{top:0}
+
+/* Writing: the text, and beside it what's set about it */
+.press-writing{display:block;max-width:1300px;width:100%;margin:0 auto;padding-bottom:20px}
+.press-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 30px;align-items:start}
+.press-field-box{margin-bottom:18px}
+.press-title{font-size:18px!important;font-weight:600}
+.press-words{padding:0!important;background:none!important}
+.page-press .page-header .label{align-self:center;flex:none;min-height:0}
+.press-buttons{position:sticky;bottom:calc(-1*var(--spacing));z-index:6;display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;padding:12px 0;background:var(--surfaceColor)}
+.press-field-box .press-cover{margin:8px 0 0;border-radius:0 0 var(--r) var(--r)}
+@media (max-width:1100px){.press-cols{grid-template-columns:minmax(0,1fr)}.press-beside{margin-top:20px}}
+.press-reading{max-width:72ch}
+.press-reading img{max-width:100%;border-radius:6px}
+
+.press-find{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.press-find>:first-child{flex:1;min-width:0;margin:0}
+.press-status{flex:none;width:190px;margin:0}
+
+.press-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.press-media li{margin:0}
+.press-media button{display:block;width:100%;padding:0;overflow:hidden;border:1px solid var(--surfaceAlt2Color);border-radius:8px;background:var(--surfaceAlt1Color);cursor:pointer}
+.press-media button:is(:hover,:focus-visible){border-color:var(--accentColor)}
+.press-media img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.press-media small{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--surfaceTxtHintColor)}
+.press-one img{display:block;max-width:100%;max-height:46vh;margin:0 auto;border-radius:8px}
+.press-one .txt-code{overflow-wrap:anywhere}
+
+.press-comments,.press-order{margin:0;padding:0;list-style:none}
+.press-comments li,.press-order li{margin:0}
+.press-comments li{padding:14px 0;border-bottom:1px solid var(--surfaceAlt2Color)}
+.press-comment{margin:0 0 4px;max-width:72ch;white-space:pre-line;overflow-wrap:anywhere}
+.press-do{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+.press-order li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--surfaceAlt2Color)}
+.press-order-page{flex:1;min-width:0;overflow-wrap:anywhere}
+.press-order .field{width:220px;margin:0}
+.press-order .press-shown{width:auto}
+@media (max-width:700px){.press-order li{flex-wrap:wrap}.press-order-page{flex-basis:100%}}
+
+.press-themes{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:0;border:0}
+.press-themes legend{margin-bottom:8px;font-weight:600}
+.press-theme{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--surfaceAlt4Color);border-radius:8px;cursor:pointer}
+.press-theme.on{border-color:var(--accentColor)}
+.press-theme input{width:auto}
+.press-look{flex:none;display:grid;place-content:center;width:72px;height:48px;border:1px solid var(--surfaceAlt4Color);border-radius:6px;font-size:20px;line-height:1}
+.press-look::before{content:"Aa"}
+.press-look::after{content:"";height:4px;margin-top:5px}
+.press-look.paper{background:#faf6ee;color:#2a231d;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:600}
+.press-look.paper::after{background:#8f2f22}
+.press-look.ink{background:#fff;color:#0a0a0a;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700}
+.press-look.ink::after{background:#0a0a0a}
+.press-look.bright{background:linear-gradient(#ffd43b 10px,#fffdf8 10px);color:#1b2a38;font-family:ui-rounded,Quicksand,Nunito,system-ui,sans-serif;font-weight:800}
+.press-look.bright::after{background:#c42f19;border-radius:2px}

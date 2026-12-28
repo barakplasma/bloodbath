@@ -6,7 +6,6 @@ require (
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
 	github.com/spf13/cobra v1.10.2
 	gopkg.in/yaml.v3 v3.0.1
-	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000
@@ -15,6 +14,7 @@ require (
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/files v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000
@@ -30,9 +30,11 @@ require (
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/roles v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/s3redirect v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/scopes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000
@@ -121,7 +123,7 @@ require (
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..
 
-replace pocketone.dev/ext/access => ../access
+replace pocketone.dev/ext/scopes => ../scopes
 
 replace pocketone.dev/ext/autotls => ../autotls
 
@@ -193,6 +195,8 @@ replace pocketone.dev/ext/uicache => ../uicache
 
 replace pocketone.dev/ext/llm-chat => ../llm-chat
 
+replace pocketone.dev/ext/roles => ../roles
+
 replace pocketone.dev/ext/kv => ../kv
 
 replace pocketone.dev/ext/llm-search => ../llm-search
@@ -202,6 +206,8 @@ replace pocketone.dev/ext/llms-txt => ../llms-txt
 replace pocketone.dev/ext/api-url => ../api-url
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/files => ../files
 
 replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 

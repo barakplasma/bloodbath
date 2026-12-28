@@ -28,6 +28,8 @@
     <%# Link previews on X, Discord, Slack and others. X shows no card without twitter:card; it reads the rest from the
       og: tags. A page's front matter `image:` (1200x630, a site path) replaces the default image. %>
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@benallfree" />
+    <meta name="twitter:creator" content="@benallfree" />
     <meta property="og:site_name" content="PocketOne" />
     <meta property="og:type" content="<%=ctx.req.url.pathname.startsWith('/blog/') ? 'article' : 'website'%>" />
     <meta property="og:image" content="https://pocketone.dev<%=asset(meta('image') || '/assets/social.png')%>" />
@@ -97,6 +99,9 @@
         </a>
         <a class="icon-link" href="https://discord.gg/nVTxCMEcGT" target="_blank" aria-label="Discord">
           <span class="icon" style="--icon: url(https://api.iconify.design/simple-icons/discord.svg)"></span>
+        </a>
+        <a class="icon-link icon-x" href="https://x.com/benallfree" target="_blank" aria-label="X">
+          <span class="icon" style="--icon: url(https://api.iconify.design/simple-icons/x.svg)"></span>
         </a>
       </div>
     </header>

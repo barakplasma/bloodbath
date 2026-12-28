@@ -34,12 +34,12 @@ type Remote interface {
 
 	// Restart restarts the app; requests in flight finish first.
 	//
-	//op: POST restart
+	//op: POST restart serving
 	Restart(ctx context.Context, a extkit.Auth) (RestartResult, error)
 
 	// Logs streams the app's log: the last entries, then new ones as they're written.
 	//
-	//op: GET logs
+	//op: GET logs serving
 	Logs(ctx context.Context, a extkit.Auth, in LogsInput) (extkit.Stream, error)
 }
 

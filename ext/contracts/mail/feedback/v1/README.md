@@ -11,7 +11,7 @@ hook. A suppression list adds the address, a CRM marks the contact. The contract
 reports arrive through [mail.feedback.ses/v1](../ses/v1/README.md), another provider's through its own extension.
 
 `Status` is an operation: `GET /api/_c/mail.feedback/v1/status` (superusers, or a token with `mail_feedback` or
-`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone remote`. Every provider answers, one entry
+`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone mail feedback status`. Every provider answers, one entry
 each:
 
 ```json

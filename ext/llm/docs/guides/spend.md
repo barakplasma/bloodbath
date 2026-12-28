@@ -13,7 +13,7 @@ model, whom it was for, what it used and what it cost. The limits count from it,
 
 **AI → Usage** has the totals and the calls:
 
-![AI → Usage over the last 30 days: dollars spent, calls and tokens above a bar for each day, then the totals for each model and the latest calls](usage.webp)
+![AI → Usage over the last 30 days: dollars spent, calls and tokens above a bar for each day, then the totals for each model](usage.webp)
 
 Pick a period, from today to the last 12 months. The box at the top has what was spent, how many calls were made (and how
 many were refused) and how many tokens they used. Click one of them to draw it in the chart, a bar for each day or month.
@@ -46,7 +46,7 @@ each returns its result and an error.
 
 ## What's left
 
-`remaining()` lists every limit in Settings → AI → Limits that counts the subject's calls, with how much is used and left in
+`remaining()` lists every limit in AI → Limits that counts the subject's calls, with how much is used and left in
 its current window, the tightest first:
 
 ```ts
@@ -163,10 +163,10 @@ ones that reached a provider.
 
 The same four operations are the `llm.ledger/v1` contract, at `/api/_c/llm.ledger/v1/remaining`, `spent`, `summary`
 and `calls`, with the options as query parameters (`?window=day`). `remaining` and `spent` need the `llm:usage` scope,
-which every account holds by default (Settings > Access > Permissions), and answer a caller about themselves, so a
+which every account holds by default (Settings > Access > Scopes), and answer a caller about themselves, so a
 frontend can show "4 left" with the user's own token; naming someone else's `subject` needs `llm:usage@all`, which
 superusers hold. `summary` and `calls` need the `llm` scope (or `llm:read`), which only superusers hold unless a row in
-Settings > Access > Permissions gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
+Settings > Access > Scopes gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
 
 ## The rows
 

@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	lookupv1 "pocketone.dev/ext/contracts/instance/lookup/v1"
 	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	runtimev1 "pocketone.dev/ext/contracts/runtime/v1"
@@ -609,20 +610,29 @@ func (m *Manager) InstanceDir(id string) (string, bool) {
 	return instanceDir(m.opts, inst), true
 }
 
+// errHeld: another WithInstanceStopped holds the instance.
+var errHeld = errors.New("already being updated")
+
 // WithInstanceStopped stops the instance's app (if running), holds its new requests, runs fn with the instance
 // folder, then releases the held requests; the next request starts a fresh app. Use it to change an instance's
 // files (deploys, restores) or to work on its databases while nothing has them open. Requests in flight when it
 // starts are cut off, like stopping a process.
 func (m *Manager) WithInstanceStopped(ctx context.Context, id string, fn func(dir string) error) error {
+	_, err := m.withInstanceStopped(ctx, id, fn)
+	return err
+}
+
+// withInstanceStopped is WithInstanceStopped, and reports whether it stopped an app.
+func (m *Manager) withInstanceStopped(ctx context.Context, id string, fn func(dir string) error) (stopped bool, err error) {
 	m.mu.Lock()
 	inst, ok := m.dir.Get(id)
 	if !ok {
 		m.mu.Unlock()
-		return fmt.Errorf("instance %q not found", id)
+		return false, fmt.Errorf("instance %q not found", id)
 	}
 	if _, busy := m.held[id]; busy {
 		m.mu.Unlock()
-		return fmt.Errorf("instance %q is already being updated", id)
+		return false, fmt.Errorf("instance %q is %w", id, errHeld)
 	}
 	held := make(chan struct{})
 	m.held[id] = held
@@ -647,12 +657,12 @@ func (m *Manager) WithInstanceStopped(ctx context.Context, id string, fn func(di
 				defer release()
 				slot.stop()
 			}()
-			return ctx.Err()
+			return false, ctx.Err()
 		}
 		slot.stop()
 	}
 	defer release()
-	return fn(instanceDir(m.opts, inst))
+	return slot != nil, fn(instanceDir(m.opts, inst))
 }
 
 // Ready reports whether the instance list has loaded (before that, requests get 503 "starting").
@@ -700,7 +710,7 @@ func (m *Manager) waitHeld(ctx context.Context, id string) error {
 	case <-ch:
 		return nil
 	case <-t.C:
-		return fmt.Errorf("instance %q still being updated", id)
+		return fmt.Errorf("instance %q: %w", id, fsv1.ErrBusy)
 	case <-ctx.Done():
 		return ctx.Err()
 	}

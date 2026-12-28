@@ -75,6 +75,7 @@ func main() {
 		problems = append(problems, checkChangelogs()...)
 		problems = append(problems, checkTablePrefixes()...)
 		problems = append(problems, checkScreens()...)
+		problems = append(problems, checkBothDashboards()...)
 		if len(problems) > 0 {
 			for _, p := range problems {
 				fmt.Println("::error::" + p)

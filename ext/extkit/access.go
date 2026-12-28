@@ -11,7 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Access in PocketOne: contracts speak only scopes and owners; the app's policy (access/v1, ext/access) says which
+// Access in PocketOne: contracts speak only scopes and owners; the app's policy (scopes/v1, ext/scopes) says which
 // principals hold which grants; [Run] enforces both before a provider sees the call.
 //
 //   - Every operation needs a scope (its contract's namespace, or "<namespace>:<perm>"), except a public one, which
@@ -94,8 +94,8 @@ func (g Grant) String() string {
 	return g.Scope
 }
 
-// covers reports whether holding scope x lets you use scope y: "*" covers all, x covers itself and its read half.
-func covers(x, y string) bool {
+// Covers reports whether holding scope x lets you use scope y: "*" covers all, x covers itself and its read half.
+func Covers(x, y string) bool {
 	return x == "*" || x == y || y == x+ReadSuffix
 }
 
@@ -106,7 +106,7 @@ type Grants []Grant
 // whether the grant that does reaches every owner.
 func (gs Grants) Allows(scope string, read bool) (ok, all bool) {
 	for _, g := range gs {
-		if covers(g.Scope, scope) || (read && covers(g.Scope, scope+ReadSuffix)) {
+		if Covers(g.Scope, scope) || (read && Covers(g.Scope, scope+ReadSuffix)) {
 			ok = true
 			all = all || g.All
 		}
@@ -135,9 +135,9 @@ func (gs Grants) Narrow(scopes []string) Grants {
 		s, _ = strings.CutSuffix(s, AllSuffix) // a token's scopes carry no reach: it comes from the principal
 		for _, g := range gs {
 			switch {
-			case covers(g.Scope, s):
+			case Covers(g.Scope, s):
 				out = append(out, Grant{Scope: s, All: g.All})
-			case covers(s, g.Scope):
+			case Covers(s, g.Scope):
 				out = append(out, g)
 			}
 		}
@@ -145,7 +145,7 @@ func (gs Grants) Narrow(scopes []string) Grants {
 	return out
 }
 
-// GrantSource answers what an app's policy grants a caller (before a token's scopes narrow it). access/v1's
+// GrantSource answers what an app's policy grants a caller (before a token's scopes narrow it). scopes/v1's
 // provider is one; superusers never reach it ("*@all" is fixed).
 type GrantSource interface {
 	Grants(ctx context.Context, a Auth) (Grants, error)
@@ -156,7 +156,7 @@ var (
 	grantResolver   func(app core.App) (GrantSource, bool)
 )
 
-// SetGrantResolver tells the access check where an app's policy is: access/v1 sets it to its provider. With none, only
+// SetGrantResolver tells the access check where an app's policy is: scopes/v1 sets it to its provider. With none, only
 // superusers hold anything.
 func SetGrantResolver(f func(app core.App) (GrantSource, bool)) {
 	grantResolverMu.Lock()

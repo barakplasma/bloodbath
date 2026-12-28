@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	apitokens "pocketone.dev/ext/api-tokens"
 	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
+	scopesv1 "pocketone.dev/ext/contracts/scopes/v1"
 	"pocketone.dev/ext/extkit/js"
 )
 
@@ -442,7 +442,7 @@ func TestSkillRoles(t *testing.T) {
 // A connection limited to scopes gets the skills its account gets.
 func TestSkillsOnScopedConnection(t *testing.T) {
 	o := newOAuthEnv(t)
-	o.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
+	declare(t, o.app, scopesv1.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
 	for _, sk := range []mcpv1.Skill{{Body: blogSkill}, {Name: "mine", Description: "x", Body: "x", Roles: []string{"users"}}} {
 		if err := mcpv1.AddSkill(o.app, sk); err != nil {
 			t.Fatal(err)

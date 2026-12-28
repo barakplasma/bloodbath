@@ -57,14 +57,14 @@ pocketone superuser upsert admin@example.com password --dir ./pb_data
 pocketone serve --dir ./pb_data          # http://127.0.0.1:8090, dashboard at /_/
 pocketone serve --dev --dir ./pb_data    # dev mode
 # a server-rendered site from a starter kit:
-pocketone pages starters                 # auth, daisyui, daisyui-docs, datastar, htmx, minimal (default), mvp
+pocketone pages starters                 # auth, daisyui, daisyui-docs, datastar, htmx, minimal (default), mvp, pocketpress
 pocketone pages create myapp --starter htmx
 cd myapp && pocketone serve --dev --dir ./pb_data
 ```
 
 PocketOne reads the same `pb_data`, `pb_hooks`, `pb_migrations` and `pb_public` folders as PocketBase. To move an
 existing app, back up `pb_data`, then point `--dir` at it. It adds `pb_cache` next to them: extensions' files they can
-rebuild, never backed up or deployed, safe to delete (`pocketone cache clear`); gitignore it.
+rebuild, never backed up or deployed, safe to delete (`pocketone extensions cache clear`); gitignore it.
 
 ## How it differs from stock PocketBase
 
@@ -77,12 +77,13 @@ them for collections, rules and filters, the Web API, auth, files, and hooks; re
 two differ for a PocketOne app, PocketOne's docs win. What changes:
 
 - **Litestream is on by default.** The database is replicated with Litestream into `pb_data/litestream/`; restore from
-  System → Point-in-time restore, `pocketone litestream restore`, or `pocketone remote litestream restore --at -2h`. `--litestream=false` turns it off.
+  System → Point-in-time restore, or `pocketone litestream restore --at -2h` (`--remote` for a linked app). `--litestream=false` turns it off.
 - **Dev mode catches mail.** With `serve --dev` and no SMTP, mail goes to an inbox at http://127.0.0.1:8025 instead
   of `sendmail` (Mail Trap).
 - **`pb_pages` is served** when the folder exists next to `pb_data` (`--pagesDir` picks another).
 - **A config file**, `pocketone.yaml`, with secrets in a `.env` beside it. Without it, nothing changes.
-- **Remote commands**: `login`, `link`, `remote`, `deploy`, `dev`, `pull`, `logs`, `restart`.
+- **Commands for apps**: every extension operation is a command on the app in this folder, or on a linked one with
+  `--remote[=name]`; plus `login`, `link`, `unlink`, `whoami`, `deploy`, `dev`, `pull`.
 - **Agents and tokens**: an MCP endpoint at `/mcp`, long-lived API tokens (`pbt_…`) with scopes, and an OAuth server
   used by `pocketone login` and MCP sign-in.
 - **`pocketone upgrade`** replaces the executable and keeps the old one as `pocketone-<version>`.
@@ -108,18 +109,16 @@ on the commands that read it, so put it after the command name; only `--config` 
 | `clone <url>` | Start a local project from a running app: make the folder, link, sign in and pull its code. |
 | `check` | List what in an app folder won't work on PocketOne and the newest PocketBase. |
 | `desktop build` | Build the app as a native desktop app (`--all` for every platform). |
-| `cache`, `cache clear` | Show or empty `pb_cache`. |
+| `extensions cache`, `extensions cache clear` | Show or empty `pb_cache`. |
 | `extensions migrations`, `extensions migrate` | List, apply or revert the extensions' own migrations. |
-| `link <url> [token]` | Add a remote (default name `default`, `--name`) and sign in. Asks before pointing an existing name at another URL; `--yes` skips the question. |
-| `login [remote]`, `logout [remote]` | Sign in as a superuser (browser OAuth, opening the superuser form; `--device`; a superuser's email and password when the remote has no OAuth server; `--token`, `--token-stdin`); forget the login. |
-| `remote add <name> <url> [--default]`, `list`, `default`, `rm`, `whoami`, `status`, `logs`, `restart` | Manage remotes; inspect an app. |
-| `remote <contract> <op>` | Every contract operation an app offers, e.g. `remote litestream status`, `remote litestream restore --at -2h`, `remote settings`, `remote bulkmail`, `remote mail suppression`. |
+| `link <url> [token]`, `link`, `link --default <name>`, `unlink <name>` | Add a remote (default name `default`, `--name`) and sign in; list them; choose the default; remove one. Asks before pointing an existing name at another URL; `--yes` skips the question. |
+| `login [remote]`, `logout [remote]` | Sign in to the app in this folder, or to a remote, as a superuser (browser OAuth, opening the superuser form; `--device`; a superuser's email and password when the remote has no OAuth server; `--token`, `--token-stdin`); forget the login. |
+| `whoami`, `status`, `logs [-n lines]`, `restart` | Who you are on the app and what it offers; its state; stream its logs; restart it so new migrations and packages apply. `logs` and `restart` need a running server. |
+| `<contract> <op>` | Every contract operation, e.g. `settings list`, `vacuum status`, `bulkmail count`, `mail suppression check`, `cache clear`. Runs on the app in this folder (uses the running server, or starts the app for the one command); `--remote` for the default remote, `--remote=<name or URL>` for another. The `=` is required. |
 | `deploy [remote]` | Upload changed `pb_*` files (not `pb_data`), `package.json`, `bun.lock(b)`, `patches/` and production `node_modules`. `--restart`, `--dry-run`, `--out <dir>`, `-i`/`-e`, `--no-node-modules`. Stops and lists files that changed on the remote since the last deploy, pull or dev; `--force` overwrites them. |
 | `dev [remote]` | Two-way sync with a remote and stream its logs. `--prefer local\|remote`, `--push-only`, `--poll`, `--no-logs`. Type `r` and Enter to restart. |
 | `pull [remote] [paths...]` | Download files from a remote (`--dry-run`). Stops when it would overwrite files edited here; `--force` overwrites them. |
-| `logs [remote] [-n lines]` | Stream a remote's app logs. |
-| `restart [remote]` | Restart a remote so new migrations and packages apply. |
-| `litestream status`, `litestream restore --at <time> [--to file]` | Local point-in-time restore (in place runs on the next start). |
+| `litestream status`, `litestream restore --at <time> [--to file]` | Point-in-time restore, here or with `--remote`. In place, a running app restarts; otherwise it applies on the next start. `--to` is for this folder only. |
 | `token create\|list\|revoke\|scopes` | API tokens (`pbt_…`). |
 | `oauth clients` | OAuth server clients. |
 | `template list`, `template eject [set] [--force]` | Extensions' page templates (`oauth`: the sign-in screens): list them, or copy them to `pb_templates/<set>/` to edit; eject asks before overwriting your changes. |
@@ -136,13 +135,18 @@ pocketone link https://myapp.example.com      # add remote "default" and sign in
 pocketone deploy                              # changed files only; hooks, pages, public go live at once
 pocketone deploy --restart                    # restart if migrations or packages changed (use in CI)
 pocketone dev                                 # live two-way sync while you work
-pocketone logs -n 200
+pocketone logs --remote -n 200
 ```
 
-- A command with no remote uses the default remote, else the only one, else the one called `default`. Any command
-  also takes a URL instead of a name.
+- `deploy`, `dev`, `pull` and a bare `--remote` use the default remote, else the only one, else the one called
+  `default`. A URL works instead of a name. Without `--remote`, other commands run on the app in this folder,
+  or on the app this folder is inside.
+- With `--remote`, commands that delete data or can't be taken back (`litestream restore`, `bulkmail start`, `llm search
+  delete`) ask first, and without a terminal they stop. Pass `--yes` only when the user asked for that action on that app.
+- The app in this folder needs a login too: `pocketone login`, or `pocketone login --token-stdin` without a terminal.
+  `P1_TOKEN` is for linked apps only.
 - Deploy never restarts on its own. Migrations and packages apply when the app starts: `--restart`,
-  `pocketone restart`, or `r` in `dev`.
+  `pocketone restart --remote`, or `r` in `dev`.
 - `dev` keeps state in `.pocketone/` and puts the remote's side of a conflict in `.pocketone/conflicts/`; list files
   to leave out in `.pocketoneignore`.
 - Login is the browser OAuth grant (`--device` on headless machines), a superuser's email and password when the remote has no OAuth server (stock PocketBase, or `oauth-server` off), an API token, or a superuser's own token (dashboard → `_superusers` → the superuser → Impersonate). With MFA on, the password login also asks for a one-time code the app emails; an agent that can't read that email needs a token.
@@ -194,7 +198,6 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 | Extension | In `pocketone` | What it's for |
 |---|---|---|
 | **Standard extensions** |  |  |
-| Access (`access`) | yes | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds permissions in the dashboard. |
 | Amazon SES (`ses`) | yes | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | API Tokens (`api-tokens`) | yes | Long-lived API tokens with scopes. |
 | API URL (`api-url`) | yes | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
@@ -205,6 +208,7 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 | Config (`config`) | yes | The pocketone.yaml config file, with secrets in a .env beside it. |
 | Deploy (`deploy`) | yes | pocketone deploy, dev, pull and logs, and the deploy API. |
 | Desktop (`desktop`) | yes | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
+| Files (`files`) | yes | Superusers read and download the app's code and logs on the server, from both dashboards, the command line and MCP. It never changes a file. |
 | JSVM (`jsvm`) | yes | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
 | Key-Value Store (`kv`) | yes | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
 | Litestream (`litestream`) | yes | Point-in-time restore of your database, to any second of the last 72 hours. On by default. |
@@ -217,8 +221,10 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 | Pages (`pages`) | yes | Server-rendered pages from a pb_pages folder. |
 | Remotes (`remotes`) | yes | Named remotes and saved logins for the pocketone command. |
 | robots.txt (`robots-txt`) | yes | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
+| Roles (`roles`) | yes | Names for sets of scopes, such as Editor, which a superuser makes and gives to the app's accounts. On by default. |
 | S3 Fallback (`s3-fallback`) | yes | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | S3 Redirect (`s3redirect`) | yes | File downloads as short-lived signed S3 redirects. |
+| Scopes (`scopes`) | yes | What an app's accounts may do, by name: extensions and the app's code declare scopes, and API rules, hooks, pages and contracts check them. A superuser chooses who holds which. |
 | Settings (`settings`) | yes | One API for the settings an app's admins change for its extensions. On by default. |
 | sitemap.xml (`sitemap-xml`) | yes | A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks. |
 | Templates (`templates`) | yes | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. |
@@ -229,7 +235,7 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 | Docker (`docker`) | host | A host provider that runs each instance in its own container. |
 | Edge (`edge`) | host | Forwards each request to the edge that owns the instance. |
 | Firewall (`firewall`) | host | Peer allow-lists, trusted proxies and rate limits for a host. |
-| Fleet Map (`fleet-map`) | Go build | A live map in Superdash of a fleet's edges and the requests they serve. |
+| Fleet Map (`fleet-map`) | Go build | A live map in the dashboard of a fleet's edges and the requests they serve. |
 | Mothership (`mothership`) | host | A control plane and its edges, across regions. |
 | Multisite (`multisite`) | host | Many instances behind one listener, routed by hostname, run by one provider. |
 | Pocker (`pocker`) | host | Hundreds of PocketBase instances in one Go process, routed by hostname. |
@@ -280,7 +286,7 @@ Plain-Markdown copies of pocketone.dev, regenerated by `site/sync`.
 
 <!-- skill:contracts (generated by site/sync from ext/contracts; don't edit) -->
 
-- **Wire** (HTTP, `pocketone remote`, MCP): `api-tokens.verify/v1`, `api-tokens/v1`, `billing/v1`, `bulkmail/v1`, `cache.clear/v1`, `deploy/v1`, `edge.traffic/v1`, `instance.watch/v1`, `litestream/v1`, `llm.align/v1`, `llm.chat/v1`, `llm.embed/v1`, `llm.image/v1`, `llm.ledger/v1`, `llm.music/v1`, `llm.search/v1`, `llm.speech/v1`, `llm.text/v1`, `llm.transcribe/v1`, `llm.video/v1`, `mail.feedback.ses/v1`, `mail.feedback/v1`, `mail.suppression/v1`, `oauth/v1`, `remote/v1`, `settings/v1`, `vacuum/v1`
-- **Internal** (only code in the app): `access/v1`, `api-tokens.issue/v1`, `api-url/v1`, `cache/v1`, `cli.commands/v1`, `gate/v1`, `http.wrap/v1`, `instance.fs/v1`, `instance.lookup/v1`, `instance.resolve/v1`, `instance.source/v1`, `instance.status/v1`, `instance.tokens/v1`, `kv/v1`, `llmstxt/v1`, `mail.fallback/v1`, `mcp/v1`, `pages/v1`, `payments/v1`, `robotstxt/v1`, `runtime/v1`, `sitemapxml/v1`, `superdash.pages/v1`, `templates/v1`, `tls/v1`
+- **Wire** (HTTP, CLI, MCP): `api-tokens.verify/v1`, `api-tokens/v1`, `billing/v1`, `bulkmail/v1`, `cache.clear/v1`, `deploy/v1`, `edge.traffic/v1`, `files/v1`, `instance.watch/v1`, `litestream/v1`, `llm.align/v1`, `llm.chat/v1`, `llm.embed/v1`, `llm.image/v1`, `llm.ledger/v1`, `llm.music/v1`, `llm.search/v1`, `llm.speech/v1`, `llm.text/v1`, `llm.transcribe/v1`, `llm.video/v1`, `mail.feedback.ses/v1`, `mail.feedback/v1`, `mail.suppression/v1`, `oauth/v1`, `remote/v1`, `settings/v1`, `vacuum/v1`
+- **Internal** (only code in the app): `api-tokens.issue/v1`, `api-url/v1`, `cache/v1`, `cli.commands/v1`, `gate/v1`, `http.wrap/v1`, `instance.fs/v1`, `instance.lookup/v1`, `instance.resolve/v1`, `instance.source/v1`, `instance.status/v1`, `instance.tokens/v1`, `kv/v1`, `llmstxt/v1`, `mail.fallback/v1`, `mcp/v1`, `pages/v1`, `payments/v1`, `robotstxt/v1`, `roles/v1`, `runtime/v1`, `scopes/v1`, `sitemapxml/v1`, `superdash.pages/v1`, `templates/v1`, `tls/v1`
 
 <!-- /skill:contracts -->

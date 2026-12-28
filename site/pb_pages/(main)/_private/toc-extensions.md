@@ -8,7 +8,6 @@
 
 # Standard extensions
 
-- [Access](/docs/extensions/access)
 - [Amazon SES](/docs/extensions/ses)
 - [API Tokens](/docs/extensions/api-tokens)
 - [API URL](/docs/extensions/api-url)
@@ -19,6 +18,7 @@
 - [Config](/docs/extensions/config)
 - [Deploy](/docs/extensions/deploy)
 - [Desktop](/docs/extensions/desktop)
+- [Files](/docs/extensions/files)
 - [JSVM](/docs/extensions/jsvm)
 - [JSVM: JavaScript API examples](/docs/extensions/jsvm/reference-examples)
 - [Key-Value Store](/docs/extensions/kv)
@@ -33,8 +33,10 @@
 - [Pages: Pages specification](/docs/extensions/pages/spec)
 - [Remotes](/docs/extensions/remotes)
 - [robots.txt](/docs/extensions/robots-txt)
+- [Roles](/docs/extensions/roles)
 - [S3 Fallback](/docs/extensions/s3-fallback)
 - [S3 Redirect](/docs/extensions/s3redirect)
+- [Scopes](/docs/extensions/scopes)
 - [Settings](/docs/extensions/settings)
 - [sitemap.xml](/docs/extensions/sitemap-xml)
 - [Templates](/docs/extensions/templates)

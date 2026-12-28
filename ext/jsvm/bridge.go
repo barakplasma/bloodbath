@@ -198,10 +198,13 @@ func (vm *VM) toJSWith(v reflect.Value, deep bool) (JSValue, error) {
 		return C.avm_undefined(), err
 	}
 	o := C.avm_new_object(vm.a, uint32(h))
+	if C.avm_is_exception(o) != 0 {
+		return o, nil
+	}
 	if d := deref(v); (d.Kind() == reflect.Slice || d.Kind() == reflect.Array) && C.avm_tag(vm.sliceProto) == C.JS_TAG_OBJECT {
 		C.avm_set_proto(vm.ctx, o, vm.sliceProto)
 	}
-	if one && C.avm_tag(o) == C.JS_TAG_OBJECT {
+	if one {
 		vm.objects[id] = o
 	}
 	return o, nil

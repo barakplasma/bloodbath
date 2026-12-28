@@ -7,7 +7,7 @@ source: "ext/mailtrap/README.md"
 
 # Mail Trap
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 A development mail catcher (like MailDev or Mailpit) for testing an extension or app that sends mail. In dev mode, an
 app whose SMTP is off sends its mail here instead of the host's `sendmail`, and you read it at http://127.0.0.1:8025.

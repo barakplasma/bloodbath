@@ -150,7 +150,8 @@ func setCommands(app core.App, plan *extkit.Plan) []*cobra.Command {
 			return err
 		},
 	})
-	return []*cobra.Command{ext, cache}
+	ext.AddCommand(cache)
+	return []*cobra.Command{ext}
 }
 
 func humanBytes(n int64) string {

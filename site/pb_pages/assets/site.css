@@ -184,6 +184,12 @@
       display: none;
     }
   }
+  /* The smallest phones have no room for the X link beside the docs menu button */
+  .icon-link.icon-x {
+    @media (width < 22rem) {
+      display: none;
+    }
+  }
   /* pocketpages version pill next to the title; links to the changelog */
   .version {
     margin-left: -0.25rem;
@@ -2062,6 +2068,11 @@
   & .first { --c: var(--c-first); }
   & .later { --c: var(--c-later); }
   & .before { --c: var(--faint); }
+  /* Four programs or languages compared */
+  & .go { --c: light-dark(#257de0, #338ced); }
+  & .cpp { --c: light-dark(#f47230, #e76624); }
+  & .rust { --c: light-dark(#00b894, #00a888); }
+  & .blood { --c: light-dark(#6a4ce2, #9887ef); }
 }
 
 

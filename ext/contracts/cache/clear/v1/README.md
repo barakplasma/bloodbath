@@ -14,8 +14,8 @@ this too.
 ## Use
 
 ```sh
-pocketone remote cache clear --bucket pages.render   # one bucket
-pocketone remote cache clear                          # every bucket of the app
+pocketone cache clear --bucket pages.render   # one bucket
+pocketone cache clear                          # every bucket of the app
 curl -X POST -H "Authorization: <token with cache>" -d '{"bucket":"pages.render"}' https://your.app/api/_c/cache.clear/v1
 ```
 

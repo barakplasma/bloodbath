@@ -54,22 +54,24 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 		},
 	},
 	extkit.Op[Remote]{
-		Name:   "restart",
-		Desc:   "Restarts the app; requests in flight finish first.",
-		Method: "POST",
-		Path:   "restart",
-		Out:    extkit.OutJSON,
+		Name:    "restart",
+		Desc:    "Restarts the app; requests in flight finish first.",
+		Method:  "POST",
+		Path:    "restart",
+		Serving: true,
+		Out:     extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Restart(ctx, a)
 		},
 	},
 	extkit.Op[Remote]{
-		Name:   "logs",
-		Desc:   "Streams the app's log: the last entries, then new ones as they're written.",
-		Method: "GET",
-		Path:   "logs",
-		In:     reflect.TypeOf(LogsInput{}),
-		Out:    extkit.OutStream,
+		Name:    "logs",
+		Desc:    "Streams the app's log: the last entries, then new ones as they're written.",
+		Method:  "GET",
+		Path:    "logs",
+		Serving: true,
+		In:      reflect.TypeOf(LogsInput{}),
+		Out:     extkit.OutStream,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in LogsInput
 			if err := extkit.DecodeQuery(req.Query, &in); err != nil {

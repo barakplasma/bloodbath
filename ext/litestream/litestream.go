@@ -288,12 +288,21 @@ func (p *Extension) storeSync(app core.App) error {
 	return a.sync(context.Background())
 }
 
-// attach registers the app's database with Litestream.
-func (a *appHistory) attach() error {
+var errNotOwner = errors.New("another process is keeping this database's history")
+
+// attach registers the app's database with Litestream. It's errNotOwner while another process has the data folder: two
+// that write the same history break it. It does nothing once ctx has ended.
+func (a *appHistory) attach(ctx context.Context) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err // under mu: a stopping app detaches after its work's ctx ends, and nothing may attach after that
+	}
 	if a.db != nil {
 		return nil
+	}
+	if owner, err := claimOwner(a.dataDir(), false); err == nil && !owner {
+		return errNotOwner
 	}
 	dest, err := a.destination()
 	if err != nil {
@@ -383,7 +392,7 @@ var _ io.Closer = (*filesystem.System)(nil)
 // already at the old destination stays there; Litestream starts a fresh snapshot at the new one.
 func (a *appHistory) reattach() error {
 	a.detach()
-	return a.attach()
+	return a.attach(context.Background())
 }
 
 // filesystemOfKind asks app's OnFilesystemCreate handlers (e.g. ext/s3-fallback's "litestream" mount) for a filesystem of

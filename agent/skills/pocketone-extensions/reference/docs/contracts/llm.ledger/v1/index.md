@@ -58,12 +58,12 @@ Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all g
 
 ### remaining
 
-Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
+Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.ledger/v1/remaining` |
-| CLI | `pocketone remote llm ledger remaining --subject <value>` |
+| CLI | `pocketone llm ledger remaining --subject <value>` |
 | MCP | `llm_ledger_remaining` |
 | Token scope | `llm:usage` |
 
@@ -78,7 +78,7 @@ Is what the subject's calls used in a window.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.ledger/v1/spent` |
-| CLI | `pocketone remote llm ledger spent --subject <value> --window <value> --since <value> --until <value> --kind <value> --model <value>` |
+| CLI | `pocketone llm ledger spent --subject <value> --window <value> --since <value> --until <value> --kind <value> --model <value>` |
 | MCP | `llm_ledger_spent` |
 | Token scope | `llm:usage` |
 
@@ -98,7 +98,7 @@ Is what calls used, grouped by model, kind, subject or day.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.ledger/v1/summary` |
-| CLI | `pocketone remote llm ledger summary --by <value> --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --limit <n>` |
+| CLI | `pocketone llm ledger summary --by <value> --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --limit <n>` |
 | MCP | `llm_ledger_summary` |
 | Token scope | `llm` |
 
@@ -120,7 +120,7 @@ Lists the ledger's rows, newest first.
 | | |
 |---|---|
 | REST | `GET /api/_c/llm.ledger/v1/calls` |
-| CLI | `pocketone remote llm ledger calls --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --status <value> --limit <n> --offset <n>` |
+| CLI | `pocketone llm ledger calls --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --status <value> --limit <n> --offset <n>` |
 | MCP | `llm_ledger_calls` |
 | Token scope | `llm` |
 
@@ -347,7 +347,7 @@ func (c *Client) Summary(ctx context.Context, _ extkit.Auth, in SummaryInput) (S
 
 ```go
 type Ledger interface {
-	// Remaining is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in
+	// Remaining is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
 	//op: GET remaining perm=usage owned=subject

@@ -6,19 +6,26 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.0 (2026-12-27)
+
 ### Upgrading
 
+- `pocketone cache` is `pocketone extensions cache`, and `pocketone cache clear` is `pocketone extensions cache clear`. `pocketone cache clear` now empties the app's cache buckets.
+- `set.Access` is `set.Scopes`, and the `access` section of `pocketone.yaml` is `scopes`: Access is now [Scopes](../scopes/README.md).
 - `ext/wasm` is no longer in the set: `set.WASM` and the `wasm` section of `pocketone.yaml` are gone. The steps for an app that uses `$wasm` are in [PocketOne's changelog](../../CHANGELOG.md).
 
 ### Added
 
+- [Files](../files/README.md) (`files`) joins the set, on by default: superusers read and download the app's code and logs. `files: {enabled: false}` turns it off. `set.Files` holds it in a Go build.
 - [Superdash](../superdash/README.md) (`superdash`) joins the set, on by default: a second dashboard, which a superuser chooses with a link at the top of PocketBase's. Only superusers may sign in to it until one turns on **Superdash** on another auth collection's Sign-in tab. `superdash: {enabled: false}` turns it off. `set.Superdash` configures it in a Go build.
+- A running single app holds a lock in `pb_data/.server` and keeps its address in `.pocketbase/remotes.local.json`, so a command can use the server running on the folder (`locallink.Find` in Go). Backups leave `.server` out.
+- [Roles](../roles/README.md) (`roles`) joins the set, on by default: named sets of [scopes](../scopes/README.md) for the app's accounts. `roles: {enabled: false}` turns it off.
 
 ### Changed
 
 - `Set.Register` and `Set.NewApp` run the app's JS with no time, memory or recursion limits, except those set in `jsvm.Config.VM`: the app is the only one in its process. Isolate hosts keep limits on every app.
 - `enabled: false` in a member's own section keeps it from being registered, for every member. `standard.ConfiguredSwitches` reads it for extras too, from the section named after the extension.
-- The `extensions` and `cache` commands are there only while some extension is on.
+- The `extensions` commands are there only while some extension is on.
 
 ## 0.1.5 (2026-12-24)
 
@@ -33,7 +40,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- [Access](../access/README.md) (`access`) joins the set, on by default: the app's policy of who holds which contract scopes, with Settings → Access. `access: {enabled: false}` leaves only superusers holding anything.
+- [Access](../scopes/README.md) (`access`) joins the set, on by default: the app's policy of who holds which contract scopes, with Settings → Access. `access: {enabled: false}` leaves only superusers holding anything.
 - [llms.txt](../llms-txt/README.md) (`llms-txt`) joins the set, on by default: a generated `/llms.txt` for AI agents, with
   MCP's section, a preamble in Settings and `$llmsTxt.add` in `pb_hooks`. `llms-txt: {enabled: false}` turns it off.
 - [robots.txt](../robots-txt/README.md) (`robots-txt`) and [sitemap.xml](../sitemap-xml/README.md) (`sitemap-xml`) join
