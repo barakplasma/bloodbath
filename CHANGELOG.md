@@ -52,6 +52,11 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 - **For extension authors:** part of an extension can be written in [Blood](https://github.com/anomalyco/blood), function by function, next to its Go code: see [Blood components](ext/extkit/blood/README.md). Builds stay pure Go.
 
+### Fixed
+
+- Concurrent requests to refresh a token or request an email change no longer race when the route first handles authenticated requests. Thanks to @xhmax1018 ([pull request 22](https://github.com/pocketonehq/pocketone/pull/22)).
+- The same race is fixed for custom routes that use `$apis.requireSuperuserOrOwnerAuth()` (`apis.RequireSuperuserOrOwnerAuth("")` in Go) with the default path parameter.
+
 ## v0.0.1-alpha.18 (2026-12-27)
 
 ### Highlights
