@@ -42,16 +42,16 @@ type Files interface {
 	//op: GET download
 	Download(ctx context.Context, a extkit.Auth, in DownloadInput) (extkit.RawOut, error)
 
-	// Link makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works
+	// Share makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works
 	// once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url
 	// is a path on the app's own address.
 	//
-	//op: POST link read serving
-	Link(ctx context.Context, a extkit.Auth, in DownloadInput) (Link, error)
+	//op: POST share read serving
+	Share(ctx context.Context, a extkit.Auth, in DownloadInput) (Shared, error)
 
 	// Fetch is the download a link leads to.
 	//
-	//op: GET link/{key} public proof=link
+	//op: GET share/{key} public proof=link
 	Fetch(ctx context.Context, a extkit.Auth, in FetchInput) (extkit.RawOut, error)
 }
 
@@ -111,8 +111,8 @@ type DownloadInput struct {
 	Paths []string `json:"paths"` // files and folders; what's in a folder comes with it
 }
 
-// Link is a download that's ready.
-type Link struct {
+// Shared is a download that's ready.
+type Shared struct {
 	URL     string    `json:"url"`
 	Name    string    `json:"name"` // the download's file name
 	Files   int       `json:"files"`

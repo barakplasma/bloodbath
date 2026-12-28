@@ -27,7 +27,7 @@ downloaded.
 | `GET /` | A folder's list: `path`, `after`, `limit` (200, at most 1000). Pass `next` as `after` for the next part. |
 | `GET /text` | A text file: `path`, `offset`, `limit` (65536 bytes, at most 1048576). A negative `offset` counts from the end. Pass `next` as `offset` for the next part. |
 | `GET /download` | One file as it is, several or a folder as a ZIP: `paths`, repeated. |
-| `POST /link` | `{"paths": [...]}` gives a `url` that downloads them, once, within five minutes, without signing in. For browsers and assistants. |
+| `POST /share` | `{"paths": [...]}` gives a `url` that downloads them, once, within five minutes, without signing in. For browsers and assistants. |
 
 Errors: `not_found` (404), `closed` (403: in the data folder, a secret or a link), `not_text` (415), `too_large` (413,
 more than a ZIP holds), `busy` (429).

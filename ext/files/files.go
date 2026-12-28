@@ -55,7 +55,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: screen})
 		// a preview or a virus scanner asks what a link leads to first; that doesn't use it up
 		se.Router.BindFunc(func(e *core.RequestEvent) error {
-			if e.Request.Method == http.MethodHead && strings.HasPrefix(e.Request.URL.Path, linkPath) {
+			if e.Request.Method == http.MethodHead && strings.HasPrefix(e.Request.URL.Path, sharePath) {
 				e.Response.Header().Set("Allow", http.MethodGet)
 				return e.NoContent(http.StatusMethodNotAllowed)
 			}

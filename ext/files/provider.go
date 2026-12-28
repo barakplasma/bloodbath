@@ -156,21 +156,21 @@ func (p *provider) choose(ctx context.Context, t tree, paths []string) (selectio
 	return t.choose(ctx, paths)
 }
 
-func (p *provider) Link(ctx context.Context, a extkit.Auth, in filesv1.DownloadInput) (filesv1.Link, error) {
+func (p *provider) Share(ctx context.Context, a extkit.Auth, in filesv1.DownloadInput) (filesv1.Shared, error) {
 	t, err := p.allow(a)
 	if err != nil {
-		return filesv1.Link{}, err
+		return filesv1.Shared{}, err
 	}
 	s, err := p.choose(ctx, t, in.Paths)
 	if err != nil {
-		return filesv1.Link{}, err
+		return filesv1.Shared{}, err
 	}
 	key, now := security.RandomString(40), time.Now()
 	l := link{selection: s, superuser: a.RecordID, until: now.Add(linkLife)}
 	if l.superuser != "" {
 		r, err := p.app.FindRecordById(core.CollectionNameSuperusers, l.superuser)
 		if err != nil {
-			return filesv1.Link{}, extkit.ErrNotSuperuser
+			return filesv1.Shared{}, extkit.ErrNotSuperuser
 		}
 		l.token = r.TokenKey()
 	}
@@ -182,14 +182,14 @@ func (p *provider) Link(ctx context.Context, a extkit.Auth, in filesv1.DownloadI
 		}
 	}
 	if len(p.links) >= maxLinks {
-		return filesv1.Link{}, refuse(http.StatusTooManyRequests, "busy", "Too many downloads were started. Try again in a few minutes.")
+		return filesv1.Shared{}, refuse(http.StatusTooManyRequests, "busy", "Too many downloads were started. Try again in a few minutes.")
 	}
 	p.links[key] = l
-	return filesv1.Link{URL: linkPath + key, Name: s.name, Files: s.files, Size: s.bytes, Expires: l.until.UTC()}, nil
+	return filesv1.Shared{URL: sharePath + key, Name: s.name, Files: s.files, Size: s.bytes, Expires: l.until.UTC()}, nil
 }
 
-// linkPath is where Fetch is served.
-const linkPath = extkit.ContractPrefix + "files/v1/link/"
+// sharePath is where Fetch is served.
+const sharePath = extkit.ContractPrefix + "files/v1/share/"
 
 // Fetch needs no caller: the key is the proof. It was given to a superuser, who must still be one, and the app's list of
 // addresses superusers may come from holds here too.

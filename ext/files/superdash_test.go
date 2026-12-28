@@ -65,7 +65,7 @@ func TestSuperdash(t *testing.T) {
 		{303, s.Do("GET", at("download", code+"/main.js"), nil, super).Header.Get("Location"), "// <b>hi</b>"},
 		{303, s.Do("POST", page+"download", url.Values{"path": {code + "/main.js", code + "/empty.js"}}, super).Header.Get("Location"), "PK"},
 	} {
-		if !strings.HasPrefix(res.url, "/api/_c/files/v1/link/") {
+		if !strings.HasPrefix(res.url, "/api/_c/files/v1/share/") {
 			t.Fatalf("sent to %q", res.url)
 		}
 		got := s.Do("GET", res.url, nil, nil)

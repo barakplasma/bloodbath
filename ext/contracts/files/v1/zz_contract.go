@@ -70,10 +70,10 @@ var W = extkit.NewWire(Contract, "files", func(inner Files, g *extkit.Guard[File
 		},
 	},
 	extkit.Op[Files]{
-		Name:    "link",
+		Name:    "share",
 		Desc:    "Makes a link that downloads files and folders: one file as it is, several or a folder as a ZIP. The link works once, for five minutes, and needs no sign-in: whoever has it gets the files, so give it only to the person who asked. url is a path on the app's own address.",
 		Method:  "POST",
-		Path:    "link",
+		Path:    "share",
 		Read:    true,
 		Serving: true,
 		In:      reflect.TypeOf(DownloadInput{}),
@@ -83,14 +83,14 @@ var W = extkit.NewWire(Contract, "files", func(inner Files, g *extkit.Guard[File
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
-			return impl.Link(ctx, a, in)
+			return impl.Share(ctx, a, in)
 		},
 	},
 	extkit.Op[Files]{
 		Name:   "fetch",
 		Desc:   "Is the download a link leads to.",
 		Method: "GET",
-		Path:   "link/{key}",
+		Path:   "share/{key}",
 		Public: true,
 		Proof:  "link",
 		In:     reflect.TypeOf(FetchInput{}),
@@ -159,16 +159,16 @@ func OnDownload(owner any, fn func(e *extkit.CallEvent, in *DownloadInput) error
 	})
 }
 
-func (d *guardFiles) Link(ctx context.Context, a extkit.Auth, in DownloadInput) (Link, error) {
-	return extkit.Run(ctx, d.g, a, "link", &in, func(in *DownloadInput) (Link, error) {
-		return d.inner.Link(ctx, a, *in)
+func (d *guardFiles) Share(ctx context.Context, a extkit.Auth, in DownloadInput) (Shared, error) {
+	return extkit.Run(ctx, d.g, a, "share", &in, func(in *DownloadInput) (Shared, error) {
+		return d.inner.Share(ctx, a, *in)
 	})
 }
 
-// OnLink binds fn to link calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// OnShare binds fn to share calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnLink(owner any, fn func(e *extkit.CallEvent, in *DownloadInput) error) {
-	W.On(owner, "link").BindFunc(func(e *extkit.CallEvent) error {
+func OnShare(owner any, fn func(e *extkit.CallEvent, in *DownloadInput) error) {
+	W.On(owner, "share").BindFunc(func(e *extkit.CallEvent) error {
 		return fn(e, e.Input.(*DownloadInput))
 	})
 }
@@ -212,11 +212,11 @@ func (c *Client) Download(ctx context.Context, _ extkit.Auth, in DownloadInput) 
 	return c.c.CallRawOut(ctx, "GET", "download", in)
 }
 
-func (c *Client) Link(ctx context.Context, _ extkit.Auth, in DownloadInput) (Link, error) {
-	var out Link
-	return out, c.c.Call(ctx, "POST", "link", in, &out)
+func (c *Client) Share(ctx context.Context, _ extkit.Auth, in DownloadInput) (Shared, error) {
+	var out Shared
+	return out, c.c.Call(ctx, "POST", "share", in, &out)
 }
 
 func (c *Client) Fetch(ctx context.Context, _ extkit.Auth, in FetchInput) (extkit.RawOut, error) {
-	return c.c.CallRawOut(ctx, "GET", "link/{key}", in)
+	return c.c.CallRawOut(ctx, "GET", "share/{key}", in)
 }

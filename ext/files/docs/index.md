@@ -62,8 +62,8 @@ or as `--offset` for a file.
 
 ## From an AI assistant
 
-An assistant connected over [MCP](/docs/mcp) as a superuser has the tools `files_list`, `files_read` and `files_link`.
-`files_link` makes a download link that works once, within five minutes, without signing in.
+An assistant connected over [MCP](/docs/mcp) as a superuser has the tools `files_list`, `files_read` and `files_share`.
+`files_share` makes a download link that works once, within five minutes, without signing in.
 
 ## API tokens
 

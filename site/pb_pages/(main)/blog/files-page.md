@@ -45,7 +45,7 @@ The last one saves a ZIP in the folder you're in.
 
 ## Using it from an AI assistant
 
-An assistant that's connected to your app over [MCP](/docs/mcp) as a superuser gets three tools. `files_list` and `files_read` do what the commands do, and `files_link` makes a download link that works once, within five minutes.
+An assistant that's connected to your app over [MCP](/docs/mcp) as a superuser gets three tools. `files_list` and `files_read` do what the commands do, and `files_share` makes a download link that works once, within five minutes.
 
 I didn't write the commands and the tools by hand. Files is a [contract](/docs/contracts/files/v1), which is a Go interface, and PocketOne generates both from it.
 

@@ -166,10 +166,10 @@ func q(pairs ...string) string {
 	return "?" + v.Encode()
 }
 
-func (s *site) link(token string, paths ...string) filesv1.Link {
+func (s *site) link(token string, paths ...string) filesv1.Shared {
 	s.Helper()
-	var l filesv1.Link
-	s.into(s.do("POST", api+"/link", token, map[string]any{"paths": paths}), &l)
+	var l filesv1.Shared
+	s.into(s.do("POST", api+"/share", token, map[string]any{"paths": paths}), &l)
 	return l
 }
 
@@ -177,7 +177,7 @@ func (s *site) link(token string, paths ...string) filesv1.Link {
 func operations() []struct{ method, path string } {
 	return []struct{ method, path string }{
 		{"GET", api}, {"GET", api + q("path", "pb_hooks")}, {"GET", api + "/text" + q("path", "pb_hooks/main.pb.js")},
-		{"GET", api + "/download" + q("paths", "pb_hooks")}, {"POST", api + "/link"},
+		{"GET", api + "/download" + q("paths", "pb_hooks")}, {"POST", api + "/share"},
 	}
 }
 
@@ -367,10 +367,10 @@ func TestLinks(t *testing.T) {
 	if a := s.do("GET", l.URL, "", nil); a.StatusCode != 404 {
 		t.Errorf("a second time: %d", a.StatusCode)
 	}
-	if a := s.do("GET", api+"/link/guess", s.super, nil); a.StatusCode != 404 {
+	if a := s.do("GET", api+"/share/guess", s.super, nil); a.StatusCode != 404 {
 		t.Errorf("a guess: %d", a.StatusCode)
 	}
-	if a := s.do("POST", api+"/link", s.super, map[string]any{"paths": []string{"pb_data/note.txt"}}); a.StatusCode != 403 {
+	if a := s.do("POST", api+"/share", s.super, map[string]any{"paths": []string{"pb_data/note.txt"}}); a.StatusCode != 403 {
 		t.Errorf("a link to the data folder: %d", a.StatusCode)
 	}
 
@@ -478,7 +478,7 @@ func TestTools(t *testing.T) {
 			got[tool.Op] = tool
 		}
 	}
-	if len(got) != 3 || !got["list"].ReadOnly || !got["read"].ReadOnly || !got["link"].ReadOnly {
+	if len(got) != 3 || !got["list"].ReadOnly || !got["read"].ReadOnly || !got["share"].ReadOnly {
 		t.Fatalf("%v", got)
 	}
 	out, err := got["read"].Call(context.Background(), extkit.Internal, json.RawMessage(`{"path":"logs/exec.log","offset":-8}`))

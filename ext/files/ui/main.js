@@ -14,7 +14,7 @@
 
     async function download(paths) {
         try {
-            const link = await app.pb.send(API + "/link", { method: "POST", body: { paths }, requestKey: null });
+            const link = await app.pb.send(API + "/share", { method: "POST", body: { paths }, requestKey: null });
             app.utils.download(app.pb.buildURL(link.url), link.name);
         } catch (err) {
             app.checkApiError(err);

@@ -32,6 +32,6 @@ export const above = (path: string) => {
 
 /** Sends the browser to a download of the paths. The link works once. */
 export function download(ctx: pages.Context, paths: string[]) {
-  const { url } = ask<{ url: string }>(ctx, '/link', { method: 'POST', body: { paths } })!
+  const { url } = ask<{ url: string }>(ctx, '/share', { method: 'POST', body: { paths } })!
   return ctx.res.redirect(url, { status: 303 })
 }
