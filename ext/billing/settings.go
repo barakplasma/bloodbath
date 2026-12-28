@@ -51,6 +51,15 @@ func (b *Billing) Settings() (Settings, error) {
 	return s, nil
 }
 
+// checkProration refuses a proration payments/v1 doesn't have; "" is the default.
+func checkProration(p string) error {
+	switch p {
+	case "", paymentsv1.ProrateNow, paymentsv1.ProrateNextPeriod, paymentsv1.ProrateNone:
+		return nil
+	}
+	return badRequest("proration must be now, next_period or none")
+}
+
 // SaveSettings stores s after checking it.
 func (b *Billing) SaveSettings(s Settings) error {
 	for name, u := range map[string]string{"After paying": s.SuccessURL, "After going back": s.CancelURL} {
@@ -62,10 +71,8 @@ func (b *Billing) SaveSettings(s Settings) error {
 			return &extkit.Error{Code: "bad_request", Message: name + " must be an http(s) address", Status: 400}
 		}
 	}
-	switch s.Proration {
-	case "", paymentsv1.ProrateNow, paymentsv1.ProrateNextPeriod, paymentsv1.ProrateNone:
-	default:
-		return &extkit.Error{Code: "bad_request", Message: "proration must be now, next_period or none", Status: 400}
+	if err := checkProration(s.Proration); err != nil {
+		return err
 	}
 	if s.CheckoutProcessor != "" {
 		if _, ok := paymentsv1.Contract.Get(b.app, s.CheckoutProcessor); !ok {

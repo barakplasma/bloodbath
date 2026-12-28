@@ -6,20 +6,16 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Changed
-
-- What billing decides (what counts, what a purchase makes of an item, which changes are allowed) is now written in [Blood](https://github.com/anomalyco/blood), and its money rules are proved for any number of changes, webhooks and daily compares, however they overlap.
-- **Compare with the processors every day** corrects an item whose plan, price, dates, customer or email differ. Before, it looked only at the status and quantity, so a plan change whose webhook was missed stayed wrong.
-- In Go, `Billing.ItemOf` also returns an error.
-
 ### Fixed
 
-- Two webhooks for one subscription handled at the same moment, or a webhook and a change the customer makes, no longer leave the older state stored. Nor do a slow webhook and the daily compare, or two changes stored in the same millisecond.
-- `OnItemChanged` reports the loss when a cancelled subscription's paid period ends. Before, `EntitlementsBefore` had already dropped it by the time the processor's webhook came, so code that compares before and after never tore anything down. If yours does that, look for customers whose cancelled subscription ended and who still have what it paid for.
-- Entitlements before and after are read in the transaction that stores the item, so changes at the same moment aren't counted twice.
-- A pay-first buyer's `OnGuestPurchase` (the claim email) runs also when an `OnItemChanged` handler fails.
-- A refund of a negative amount is refused. Before, it refunded everything.
-- A `proration` other than `now`, `next_period` or `none` is refused. Before, the processor could charge the difference at once.
+- Two webhooks for one purchase handled at the same time could store the older state over the newer one. The purchase is now read again when its item changed meanwhile. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A slow webhook could also store an older state after the daily compare had found the item right. It now reads the purchase again.
+- When a cancelled purchase's paid period had run out, the change `OnItemChanged` reported left out what the owner lost. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- Changes to two of an owner's purchases at the same time could be reported twice in `OnItemChanged`'s totals. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- **Compare with the processors** only noticed a different status or quantity. It now also corrects the plan, price, renewal and end dates, customer and email. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- `OnGuestPurchase` never ran for a purchase whose `OnItemChanged` handler failed. It now runs even then. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A refund with a negative amount was made in full. It's now refused. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A quantity or plan change with an unknown `proration` charged the difference at once. It's now refused. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
 
 ## 0.2.1 (2026-12-27)
 

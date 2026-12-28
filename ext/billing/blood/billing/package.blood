@@ -1,5 +1,5 @@
-/// What Billing decides: storing a purchase, and which changes, checkouts and refunds are allowed. ../../logic.go
-/// calls it, and gives it the records.
+/// What Billing decides: storing a purchase, and which changes, checkouts and refunds are allowed. The app
+/// doesn't call it: ../../billing.go is what runs.
 Package {
     name: "billing",
     deps: [

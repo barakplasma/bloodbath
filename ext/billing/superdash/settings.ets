@@ -32,7 +32,7 @@ const only = (...keys) => ({ fields: info.fields.filter((f) => keys.includes(f.k
 <fieldset><legend>Subscriptions</legend>
 <%- include('inputs', only('proration')) %>
 <input type="hidden" name="has.reconcile" value="1">
-<%- ui.toggle({ label: 'Compare with the processors every day', name: 'reconcile', checked: values.reconcile, help: ["Corrects a purchase whose status or quantity is different there. ", ui.link('Compare now', '/_/billing/settings/reconcile', { 'data-panel': true })] }) %>
+<%- ui.toggle({ label: 'Compare with the processors every day', name: 'reconcile', checked: values.reconcile, help: ["Corrects a purchase whose status, quantity, plan or dates differ there. ", ui.link('Compare now', '/_/billing/settings/reconcile', { 'data-panel': true })] }) %>
 </fieldset>
 <details<% if (data.problem) { %> open<% } %>><summary>More options</summary>
 <%- include('inputs', only('ownerCollection')) %>

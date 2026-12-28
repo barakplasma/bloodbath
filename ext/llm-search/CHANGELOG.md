@@ -12,19 +12,14 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
-- What search decides (which files are read, pages and records as text, how documents are cut into chunks, how results rank, when a source is read again) is now written in Blood. Web pages become text about 2.5 times as fast. On 32-bit ARM, s390x and ppc64le it is 30 to 90 times slower than on amd64 and arm64, which shows on documents of a MB or more.
+- Which files are read, commits and records as text, how results rank and when a source is read again are now decided in Blood. On 32-bit ARM, s390x and ppc64le that is 30 to 90 times slower than on amd64 and arm64.
 
 ### Fixed
 
-- Text from web pages no longer has a space wherever a tag starts or ends: `un<b>believ</b>able` was three words and `see <a>go.dev</a>.` ended in ` .`, so searches missed them.
-- Links from results reach their section for headings with links, tags, `a - b`, repeats or no letters: the `#anchor` now follows the rule PocketOne's Pages uses.
-- `# C#` is the heading "C#", not "C". Headings indented by up to three spaces count, and a code block only ends at a line that can close it, so a `# comment` in one that shows Markdown isn't a heading.
-- A Markdown heading underlined with `===` or `---` starts a section, and so does one in a quote. A `# line` inside an HTML comment no longer does.
-- Documents added before keep their old text and anchors until they change. **Refresh** a source to have the fixes at once.
-- Changing the embedding model while documents are being embedded or added no longer leaves some of them on the old model, where searches by meaning didn't find them, or failed with the old model's error. If that happened to you, choose another model and then yours again.
-- A model you set while the first one was being picked automatically is kept.
-- If changing the model fails half way, trying again finishes it.
-- A Markdown document with very many headings of the same name is added in seconds. Before, it kept the server busy for minutes.
+- Changing the embedding model while documents were being added or embedded, or when the change failed part way, could leave documents that were never embedded with the new model. A model you set is also no longer replaced by the automatic choice. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- Words in a web page with a link, bold or other tag inside them were split (`un believ able`), and a space was added before punctuation after a tag. **Refresh** a source to read its pages again. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- Markdown headings such as `## C#` and indented ones, and code blocks fenced with more than three marks, were read wrong, and some links to a section didn't match the id Pages gives its heading. **Refresh** a source to split its documents again. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
+- A document with thousands of headings of the same name took seconds to split. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).
 
 ## 0.2.1 (2026-12-27)
 

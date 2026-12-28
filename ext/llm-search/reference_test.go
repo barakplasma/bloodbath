@@ -127,8 +127,6 @@ type mdHeading struct {
 // pagesIDs is Pages' rule for a heading's id (ext/pages/markdown.go, SPEC 4.4), which its links need.
 type pagesIDs map[string]int
 
-var idStrip, idSpaces = regexp.MustCompile(`[^a-z0-9\-_ ]`), regexp.MustCompile(`\s+`)
-
 func (seen pagesIDs) Generate(value []byte, _ ast.NodeKind) []byte {
 	id := idStrip.ReplaceAllString(strings.ToLower(strings.TrimSpace(string(value))), "")
 	id = cmp.Or(strings.Trim(idSpaces.ReplaceAllString(id, "-"), "-"), "section")
@@ -192,10 +190,7 @@ func bare(s string) string { return strings.Join(strings.Fields(s), "") }
 // it's from, and all of the text in some chunk, in order.
 func rightSplit(t *testing.T, name, kind, doc string) {
 	t.Helper()
-	pieces, err := split(kind, doc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pieces := bloodSplit(t, kind, doc)
 	doc = strings.ReplaceAll(doc, "\r\n", "\n")
 	lines := strings.Split(doc, "\n")
 	var headings []mdHeading

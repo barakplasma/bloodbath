@@ -2,10 +2,11 @@ package llmsearch
 
 import (
 	"bytes"
-	"context"
+	"path"
+	"regexp"
+	"strconv"
+	"strings"
 	"unicode/utf8"
-
-	"pocketone.dev/ext/extkit/blood"
 )
 
 // Document kinds: they pick the splitter.
@@ -21,6 +22,26 @@ const (
 	ChunkMax    = 4000
 )
 
+var codeExts = map[string]bool{
+	".go": true, ".js": true, ".mjs": true, ".cjs": true, ".ts": true, ".tsx": true, ".jsx": true, ".py": true,
+	".rb": true, ".rs": true, ".java": true, ".kt": true, ".swift": true, ".c": true, ".h": true, ".cc": true,
+	".cpp": true, ".hpp": true, ".cs": true, ".php": true, ".sh": true, ".bash": true, ".zsh": true, ".sql": true,
+	".lua": true, ".dart": true, ".scala": true, ".svelte": true, ".vue": true, ".css": true, ".scss": true,
+	".html": true, ".ejs": true, ".ets": true, ".yaml": true, ".yml": true, ".toml": true, ".json": true,
+}
+
+// kindOf is the splitter for a document name.
+func kindOf(name string) string {
+	ext := strings.ToLower(path.Ext(name))
+	switch {
+	case ext == ".md" || ext == ".mdx" || ext == ".markdown":
+		return KindMarkdown
+	case codeExts[ext]:
+		return KindCode
+	}
+	return KindText
+}
+
 // isText reports whether b is UTF-8 text without NUL bytes.
 func isText(b []byte) bool {
 	return utf8.Valid(b) && bytes.IndexByte(b, 0) < 0
@@ -31,30 +52,212 @@ func tokens(s string) int { return (len(s) + 3) / 4 }
 
 // piece is one chunk before it's stored.
 type piece struct {
-	Heading string `json:"heading"`
-	Anchor  string `json:"anchor"` // the id of the section's heading (H2-H6), as a Markdown renderer gives it; "" for the top
-	Start   int    `json:"start"`  // 1-based lines, inclusive
-	End     int    `json:"end"`
-	Text    string `json:"-"`
-	At      int    `json:"at"` // where Text is in what the chunker wrote
-	Len     int    `json:"len"`
+	Heading    string
+	Anchor     string // the id of the section's heading (H2-H6), as a Markdown renderer gives it; "" for the top
+	Start, End int    // 1-based lines, inclusive
+	Text       string
 }
 
-type chunkInput struct {
-	Markdown bool `json:"markdown"`
-	Target   int  `json:"target"`
-	Max      int  `json:"max"`
+// para is a block of lines.
+type para struct {
+	start, end int
+	text       string
 }
-
-var splitDoc = blood.TextFunc[chunkInput, []piece](logic, "split") // blood/search/chunk.blood
 
 // split cuts a document into chunks.
-func split(kind, text string) ([]piece, error) {
-	pieces, all, err := splitDoc(context.Background(), chunkInput{Markdown: kind == KindMarkdown, Target: ChunkTarget, Max: ChunkMax}, text)
-	for i, p := range pieces {
-		pieces[i] = piece{Heading: p.Heading, Anchor: p.Anchor, Start: p.Start, End: p.End, Text: all[p.At : p.At+p.Len]}
+func split(kind, text string) []piece {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	lines := strings.Split(text, "\n")
+	if kind == KindMarkdown {
+		return splitMarkdown(lines)
 	}
-	return pieces, err
+	return pack("", paragraphs(lines, 0, len(lines)))
+}
+
+// headingRe is an ATX heading by CommonMark's rules: up to three spaces before it, and closing #s only after a space.
+var headingRe = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$`)
+
+// nextFence is the fence a line leaves open: the marks that opened the code block it's in, "" outside one. fence is
+// the one open before the line. A block ends at a line of only the same mark, at least as many as opened it. Any
+// indent counts, since a block in a list is indented.
+func nextFence(fence, line string) string {
+	t := strings.TrimSpace(line)
+	if t == "" || (t[0] != '`' && t[0] != '~') {
+		return fence
+	}
+	rest := strings.TrimLeft(t, t[:1])
+	marks := t[:len(t)-len(rest)]
+	switch {
+	case fence == "" && len(marks) >= 3 && (marks[0] == '~' || !strings.Contains(rest, "`")):
+		return marks
+	case fence != "" && rest == "" && strings.HasPrefix(marks, fence):
+		return ""
+	}
+	return fence
+}
+
+// splitMarkdown cuts at headings; each chunk carries its heading path ("Title › Section").
+func splitMarkdown(lines []string) []piece {
+	var out []piece
+	var stack []string // the heading at each level, "" where skipped
+	title := ""        // the front matter's title, leading every path
+	from := 0
+	// front matter
+	if len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
+		for i := 1; i < len(lines); i++ {
+			if t := strings.TrimSpace(lines[i]); t == "---" || t == "..." {
+				for _, l := range lines[1:i] {
+					if v, ok := strings.CutPrefix(l, "title:"); ok {
+						title = strings.Trim(strings.TrimSpace(v), `"'`)
+					}
+				}
+				from = i + 1
+				break
+			}
+		}
+	}
+	heading := func() string {
+		var parts []string
+		if title != "" && (len(stack) == 0 || stack[0] != title) {
+			parts = append(parts, title)
+		}
+		for _, h := range stack {
+			if h != "" {
+				parts = append(parts, h)
+			}
+		}
+		return strings.Join(parts, " › ")
+	}
+	start, fence := from, ""
+	anchor, seen := "", map[string]int{}
+	flush := func(end int) {
+		for _, p := range pack(heading(), paragraphs(lines, start, end)) {
+			p.Anchor = anchor
+			out = append(out, p)
+		}
+	}
+	for i := from; i < len(lines); i++ {
+		was := fence
+		if fence = nextFence(fence, lines[i]); fence != "" || was != "" {
+			continue
+		}
+		m := headingRe.FindStringSubmatch(lines[i])
+		if m == nil {
+			continue
+		}
+		flush(i)
+		level := len(m[1])
+		if id := headingID(m[2], seen); level > 1 {
+			anchor = id
+		} else {
+			anchor = ""
+		}
+		if len(stack) >= level {
+			stack = stack[:level-1]
+		}
+		for len(stack) < level-1 {
+			stack = append(stack, "")
+		}
+		stack = append(stack, m[2])
+		start = i + 1
+	}
+	flush(len(lines))
+	return out
+}
+
+// paragraphs are lines[from:to] split at blank lines (outside fenced code), with their line numbers.
+func paragraphs(lines []string, from, to int) []para {
+	var out []para
+	var cur []string
+	curStart, fence := 0, ""
+	end := func(i int) {
+		if len(cur) > 0 {
+			out = append(out, para{start: curStart + 1, end: i, text: strings.Join(cur, "\n")})
+			cur = nil
+		}
+	}
+	for i := from; i < to; i++ {
+		l := lines[i]
+		t := strings.TrimSpace(l)
+		if fence = nextFence(fence, l); fence == "" && t == "" {
+			end(i)
+			continue
+		}
+		if len(cur) == 0 {
+			curStart = i
+		}
+		cur = append(cur, strings.TrimRight(l, " \t"))
+	}
+	end(to)
+	return out
+}
+
+// pack joins paragraphs into chunks of about ChunkTarget bytes, cutting any longer than ChunkMax by lines (and a
+// line longer than that by bytes).
+func pack(heading string, paras []para) []piece {
+	var out []piece
+	var cur *piece
+	emit := func() {
+		if cur != nil && strings.TrimSpace(cur.Text) != "" {
+			out = append(out, *cur)
+		}
+		cur = nil
+	}
+	for _, p := range cutLong(paras) {
+		if cur != nil && len(cur.Text)+2+len(p.text) > ChunkTarget {
+			emit()
+		}
+		if cur == nil {
+			cur = &piece{Heading: heading, Start: p.start, End: p.end, Text: p.text}
+			continue
+		}
+		cur.Text += "\n\n" + p.text
+		cur.End = p.end
+	}
+	emit()
+	return out
+}
+
+// cutLong splits paragraphs over ChunkMax.
+func cutLong(paras []para) []para {
+	var out []para
+	for _, p := range paras {
+		if len(p.text) <= ChunkMax {
+			out = append(out, p)
+			continue
+		}
+		var cur []string
+		size, start := 0, p.start
+		for i, l := range strings.Split(p.text, "\n") {
+			line := p.start + i
+			for len(l) > ChunkMax { // one very long line
+				if len(cur) > 0 {
+					out = append(out, para{start: start, end: line - 1, text: strings.Join(cur, "\n")})
+					cur, size = nil, 0
+				}
+				cut := ChunkMax
+				for cut > 0 && !utf8.RuneStart(l[cut]) {
+					cut--
+				}
+				out = append(out, para{start: line, end: line, text: l[:cut]})
+				l = l[cut:]
+				start = line
+			}
+			if size+len(l)+1 > ChunkMax && len(cur) > 0 {
+				out = append(out, para{start: start, end: line - 1, text: strings.Join(cur, "\n")})
+				cur, size = nil, 0
+			}
+			if len(cur) == 0 {
+				start = line
+			}
+			cur = append(cur, l)
+			size += len(l) + 1
+		}
+		if len(cur) > 0 {
+			out = append(out, para{start: start, end: p.end, text: strings.Join(cur, "\n")})
+		}
+	}
+	return out
 }
 
 // embedText is what's embedded for a chunk: its section's heading path, then its text, so a chunk that says "Run it
@@ -65,4 +268,27 @@ func embedText(p piece) string {
 		return p.Text
 	}
 	return p.Heading + "\n\n" + p.Text
+}
+
+var (
+	idStrip  = regexp.MustCompile(`[^a-z0-9\-_ ]`)
+	idSpaces = regexp.MustCompile(` +`)
+)
+
+// headingID is the id PocketOne's Pages gives a heading (headingIDs in ext/pages/markdown.go), from its Markdown
+// source: lowercase, a-z 0-9 - _ and spaces kept, spaces to -, and a repeat on the page gets -1, -2, ... seen counts
+// the repeats.
+func headingID(source string, seen map[string]int) string {
+	id := idStrip.ReplaceAllString(strings.ToLower(source), "")
+	id = strings.Trim(idSpaces.ReplaceAllString(id, "-"), "-")
+	if id == "" {
+		id = "section"
+	}
+	n, repeat := seen[id]
+	if !repeat {
+		seen[id] = 0
+		return id
+	}
+	seen[id] = n + 1
+	return id + "-" + strconv.Itoa(n+1)
 }

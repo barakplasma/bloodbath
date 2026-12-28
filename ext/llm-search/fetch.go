@@ -6,9 +6,16 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"golang.org/x/net/html"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 )
 
 // Fetch limits.
@@ -56,15 +63,160 @@ func (s *service) readPage(b, src *core.Record, force bool) (string, error) {
 		return "", tooLarge(fmt.Sprintf("%s is over %d MB", sp.URL, MaxFileBytes>>20))
 	}
 	ctype, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
-	if !isText(body) {
+	text, kind := "", ""
+	switch {
+	case ctype == "text/html" || ctype == "application/xhtml+xml":
+		text, kind = htmlToMarkdown(string(body)), KindMarkdown
+	case ctype == "text/markdown" || strings.HasSuffix(strings.ToLower(req.URL.Path), ".md") || strings.HasSuffix(req.URL.Path, "/llms.txt") || strings.HasSuffix(req.URL.Path, "/llms-full.txt"):
+		text, kind = string(body), KindMarkdown
+	case isText(body):
+		text = string(body)
+		kind = kindOf(req.URL.Path)
+	default:
 		return "", fmt.Errorf("%s isn't text (%s)", sp.URL, ctype)
-	}
-	kind, text, err := pageText(ctx, page{Path: req.URL.Path, ContentType: ctype}, string(body))
-	if err != nil {
-		return "", err
 	}
 	if err := s.syncDocs(b, src, []docIn{{name: sp.URL, text: text, kind: kind}}, force); err != nil {
 		return "", err
 	}
 	return res.Header.Get("ETag"), nil
 }
+
+// skipElements are left out of a page's text.
+var skipElements = map[string]bool{"script": true, "style": true, "noscript": true, "svg": true, "nav": true,
+	"footer": true, "template": true, "iframe": true, "form": true, "button": true, "head": false}
+
+// htmlToMarkdown is a page's readable text as Markdown: headings as #, list items as -, code blocks fenced, the
+// title as front matter; scripts, styles, navigation and footers left out.
+func htmlToMarkdown(src string) string {
+	z := html.NewTokenizer(strings.NewReader(src))
+	var b strings.Builder
+	var title string
+	skip, inTitle, inPre := 0, false, 0
+	space := false // white space came after what's written: an inline tag alone doesn't end a word
+	block := func(prefix string) {
+		s := b.String()
+		if s != "" && !strings.HasSuffix(s, "\n\n") {
+			if strings.HasSuffix(s, "\n") {
+				b.WriteString("\n")
+			} else {
+				b.WriteString("\n\n")
+			}
+		}
+		b.WriteString(prefix)
+	}
+	for {
+		tt := z.Next()
+		switch tt {
+		case html.ErrorToken:
+			out := strings.TrimSpace(collapseBlankLines(b.String()))
+			if title != "" {
+				out = "---\ntitle: " + strings.ReplaceAll(strings.TrimSpace(title), "\n", " ") + "\n---\n\n" + out
+			}
+			return out + "\n"
+		case html.StartTagToken, html.SelfClosingTagToken, html.EndTagToken:
+			name, _ := z.TagName()
+			tag := string(name)
+			start := tt != html.EndTagToken
+			if skipElements[tag] {
+				if skip == 0 {
+					switch tag {
+					case "nav", "footer", "form":
+						block("")
+					case "button", "svg", "iframe": // drawn between the words around them
+						space = true
+					}
+				}
+				if tt == html.StartTagToken {
+					skip++
+				} else if tt == html.EndTagToken && skip > 0 {
+					skip--
+				}
+				continue
+			}
+			if skip > 0 {
+				continue
+			}
+			switch tag {
+			case "title":
+				inTitle = start
+			case "h1", "h2", "h3", "h4", "h5", "h6":
+				if start {
+					block(strings.Repeat("#", int(tag[1]-'0')) + " ")
+				} else {
+					b.WriteString("\n\n")
+				}
+			case "p", "div", "section", "article", "main", "table", "tr", "blockquote", "ul", "ol", "dl", "dt", "dd",
+				"address", "aside", "body", "caption", "center", "details", "dialog", "fieldset", "figcaption", "figure",
+				"header", "hgroup", "hr", "legend", "menu", "option", "search", "summary", "tbody", "tfoot", "thead":
+				block("")
+			case "li":
+				if start {
+					block("- ")
+				}
+			case "br":
+				b.WriteString("\n")
+			case "img", "input", "select", "textarea", "video", "audio", "canvas", "object", "embed":
+				space = true
+			case "pre":
+				if start {
+					inPre++
+					block("```\n")
+				} else if inPre > 0 {
+					inPre--
+					b.WriteString("\n```\n\n")
+				}
+			case "td", "th":
+				if start {
+					b.WriteString(" | ")
+				}
+			}
+		case html.TextToken:
+			if skip > 0 {
+				continue
+			}
+			t := string(z.Text())
+			if inTitle {
+				title += t
+				continue
+			}
+			if inPre > 0 {
+				b.WriteString(t)
+				continue
+			}
+			words := strings.Join(strings.Fields(t), " ")
+			if words == "" {
+				space = space || t != ""
+				continue
+			}
+			first, _ := utf8.DecodeRuneInString(t)
+			last, _ := utf8.DecodeLastRuneInString(t)
+			if s := b.String(); (space || unicode.IsSpace(first)) && s != "" && !strings.HasSuffix(s, " ") && !strings.HasSuffix(s, "\n") {
+				b.WriteString(" ")
+			}
+			space = unicode.IsSpace(last)
+			b.WriteString(words)
+		}
+	}
+}
+
+func collapseBlankLines(s string) string {
+	lines := strings.Split(s, "\n")
+	out := make([]string, 0, len(lines))
+	blank := 0
+	for _, l := range lines {
+		l = strings.TrimRight(l, " ")
+		if strings.TrimSpace(l) == "" {
+			blank++
+			if blank > 1 {
+				continue
+			}
+			l = ""
+		} else {
+			blank = 0
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n")
+}
+
+var _ = searchv1.KindPage

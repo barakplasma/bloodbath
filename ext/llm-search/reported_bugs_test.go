@@ -1,6 +1,8 @@
 package llmsearch
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,7 +11,7 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Switching the embedding model while something else is under way. blood/switch_tests.blood checks every order.
+// Search bugs 8 to 15 of pull request 23, reported by barakplasma. 8 to 12 are that pull request's model_test.go.
 
 func setModel(t *testing.T, s searchv1.Search, m string) {
 	t.Helper()
@@ -39,7 +41,7 @@ func allFrom(t *testing.T, app core.App, s searchv1.Search, m string) {
 	}
 }
 
-func TestSetModelDuringEmbedding(t *testing.T) {
+func TestReported08SetModelDuringEmbedding(t *testing.T) {
 	app, fe, s := setup(t)
 	if _, err := s.Ensure(ctx, extkit.Internal, searchv1.EnsureInput{Name: "b"}); err != nil {
 		t.Fatal(err)
@@ -52,7 +54,7 @@ func TestSetModelDuringEmbedding(t *testing.T) {
 	allFrom(t, app, s, "p/dear")
 }
 
-func TestSetModelDuringFailedEmbedding(t *testing.T) {
+func TestReported09SetModelDuringFailedEmbedding(t *testing.T) {
 	app, fe, s := setup(t)
 	if _, err := s.Ensure(ctx, extkit.Internal, searchv1.EnsureInput{Name: "b"}); err != nil {
 		t.Fatal(err)
@@ -63,7 +65,7 @@ func TestSetModelDuringFailedEmbedding(t *testing.T) {
 	allFrom(t, app, s, "p/dear")
 }
 
-func TestSetModelDuringAdd(t *testing.T) {
+func TestReported10SetModelDuringAdd(t *testing.T) {
 	app, _, s := setup(t)
 	if _, err := s.Ensure(ctx, extkit.Internal, searchv1.EnsureInput{Name: "b"}); err != nil {
 		t.Fatal(err)
@@ -93,7 +95,7 @@ func TestSetModelDuringAdd(t *testing.T) {
 	allFrom(t, app, s, "p/dear")
 }
 
-func TestSetModelDuringPick(t *testing.T) {
+func TestReported11SetModelDuringPick(t *testing.T) {
 	app, fe, s := setup(t)
 	fe.listing = func() { setModel(t, s, "p/dear") }
 	if m, err := of(app).currentModel(ctx); err != nil || m != "p/dear" {
@@ -102,7 +104,7 @@ func TestSetModelDuringPick(t *testing.T) {
 }
 
 // A switch that fails half way is done in full by the next try.
-func TestSetModelRetry(t *testing.T) {
+func TestReported12SetModelRetry(t *testing.T) {
 	app, _, s := setup(t)
 	if _, err := s.Ensure(ctx, extkit.Internal, searchv1.EnsureInput{Name: "b"}); err != nil {
 		t.Fatal(err)
@@ -122,4 +124,63 @@ func TestSetModelRetry(t *testing.T) {
 	setModel(t, s, "p/dear")
 	drain(t, app)
 	allFrom(t, app, s, "p/dear")
+}
+
+// 13: an inline tag doesn't end a word.
+func TestReported13InlineTagsKeepWords(t *testing.T) {
+	for page, want := range map[string]string{
+		"<p>un<b>believ</b>able</p>":           "unbelievable",
+		`<p>see <a href="x">go.dev</a>.</p>`:   "see go.dev.",
+		"<p>call <code>f</code>(<i>x</i>)</p>": "call f(x)",
+		"<header>Site</header><p>a</p>":        "Site\n\na",
+		"<p>a<br>b <i> c</i><img src=x>d</p>":  "a\nb c d",
+		"<p>x<b> </b>y</p>":                    "x y",
+		"<p>two <b>bold</b> words</p><p>x</p>": "two bold words\n\nx",
+	} {
+		if got := strings.TrimSpace(htmlToMarkdown(page)); got != want {
+			t.Errorf("%s\n got %q\nwant %q", page, got, want)
+		}
+	}
+}
+
+// 14: headings and code blocks by CommonMark's rules, with the ids Pages gives (headingIDs in ext/pages/markdown.go).
+func TestReported14MarkdownHeadings(t *testing.T) {
+	for _, c := range []struct{ name, doc, heading, anchor string }{
+		{"closing marks need a space", "## C#\n\ntext", "C#", "c"},
+		{"indented heading", "  ## In\n\ntext", "In", "in"},
+		{"longer fence", "## Out\n\n````\n```\n## no\n```\n````", "Out", "out"},
+		{"a fence line with more on it stays inside", "## Out\n\n```\n```js\n## no\n```", "Out", "out"},
+		{"code marks in a line of text", "## Out\n\n```a``` b", "Out", "out"},
+		{"a link's address counts", "## See [it](/x)\n\ntext", "See [it](/x)", "see-itx"},
+		{"spaces around a dash", "## a - b\n\ntext", "a - b", "a---b"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := split(KindMarkdown, c.doc)
+			if len(p) != 1 || p[0].Heading != c.heading || p[0].Anchor != c.anchor {
+				t.Errorf("want one chunk under %q #%s, got %+v", c.heading, c.anchor, p)
+			}
+		})
+	}
+}
+
+// 15: headings with one name take about as long as headings with different names.
+func TestReported15RepeatedHeadings(t *testing.T) {
+	timed := func(same bool) time.Duration {
+		var b strings.Builder
+		for i := range 5000 {
+			b.WriteString("## Same")
+			if !same {
+				b.WriteString(strconv.Itoa(i))
+			}
+			b.WriteString("\n\nx\n\n")
+		}
+		start := time.Now()
+		split(KindMarkdown, b.String())
+		return time.Since(start)
+	}
+	different, same := timed(false), timed(true)
+	t.Logf("5,000 headings: different names %s, one name %s", different, same)
+	if same > 20*different {
+		t.Errorf("one name takes %d times as long", same/different)
+	}
 }

@@ -60,9 +60,14 @@ func BenchmarkBloodSplit(b *testing.B) {
 			b.SetBytes(int64(len(text)))
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := split(KindMarkdown, text); err != nil {
-					b.Fatal(err)
-				}
+				bloodSplit(b, KindMarkdown, text)
+			}
+		})
+		b.Run(filepath.Base(name)+"/go", func(b *testing.B) {
+			b.SetBytes(int64(len(text)))
+			b.ReportAllocs()
+			for b.Loop() {
+				split(KindMarkdown, text)
 			}
 		})
 	}

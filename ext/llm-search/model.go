@@ -120,7 +120,7 @@ func (s *service) SetModel(ctx context.Context, a extkit.Auth, in searchv1.Model
 }
 
 // switchModel makes m the app's model and queues every document, under s.work: whoever writes a document's vectors or
-// status holds it too, and reads the model again first. blood/switch_tests.blood checks every order of these steps.
+// status holds it too, and reads the model again first.
 func (s *service) switchModel(m string) error {
 	s.work.Lock()
 	defer s.work.Unlock()

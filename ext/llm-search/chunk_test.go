@@ -8,7 +8,7 @@ import (
 func TestKindOf(t *testing.T) {
 	for name, want := range map[string]string{"a/b.md": KindMarkdown, "x.MDX": KindMarkdown, "main.go": KindCode,
 		"notes.txt": KindText, "README": KindText, "app.ets": KindCode} {
-		if got := call(t, admit, arrival{Name: name}).Kind; got != want {
+		if got := kindOf(name); got != want {
 			t.Errorf("%s: %s, want %s", name, got, want)
 		}
 	}
@@ -39,10 +39,7 @@ Some notes.
 
 Use the script.
 `
-	got, err := split(KindMarkdown, doc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	got := split(KindMarkdown, doc)
 	var heads []string
 	for _, p := range got {
 		heads = append(heads, p.Heading)
@@ -66,10 +63,7 @@ func TestPack(t *testing.T) {
 		b.WriteString(strings.Repeat("word ", 40) + "\n\n") // 200 bytes a paragraph
 	}
 	b.WriteString(strings.Repeat("x", 9000) + "\n")
-	got, err := split(KindText, b.String())
-	if err != nil {
-		t.Fatal(err)
-	}
+	got := split(KindText, b.String())
 	if len(got) < 6 {
 		t.Fatalf("%d chunks", len(got))
 	}
