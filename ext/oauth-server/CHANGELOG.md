@@ -6,6 +6,18 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- If you ejected the `oauth` templates, add the **Go to** link (`{{.ReturnURL}}`) from the built-in `done.tpl` and
+  `error.tpl` to your copies. Without it, those pages show the message only.
+
+### Changed
+
+- When a client that registered itself sends a request with a problem, or the person clicks **Deny**, the browser stays on
+  a page that says so and links to the client's address, instead of being redirected there. Clients added with
+  `oauth clients add`, the CLI and clients with a trusted metadata document are redirected as before
+  ([When a request fails](README.md#when-a-request-fails)).
+
 ## 0.2.0 (2026-12-27)
 
 ### Upgrading

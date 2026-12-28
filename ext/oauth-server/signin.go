@@ -518,7 +518,7 @@ func (s *Server) providerCallback(e *core.RequestEvent) error {
 			return s.render(e, http.StatusBadRequest, expired)
 		}
 		if problem != "" {
-			return ar.errorRedirect(e, problem)
+			return s.clientError(e, ar, problem)
 		}
 	}
 	d := s.basePage(e, ar, st.Action)

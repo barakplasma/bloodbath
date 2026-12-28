@@ -2,6 +2,7 @@ package oauthserver
 
 import (
 	"embed"
+	"html/template"
 	"io/fs"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -16,8 +17,8 @@ const (
 	PageOTP     = "otp"     // enter the one-time code
 	PageConsent = "consent" // allow or deny the client
 	PageDevice  = "device"  // enter the code shown on the other device
-	PageDone    = "done"    // device flow finished (or denied)
-	PageError   = "error"   // a request that can't be redirected back
+	PageDone    = "done"    // device flow finished (or denied), or a client that registered itself was denied
+	PageError   = "error"   // a request that isn't redirected back
 )
 
 // PageData is everything a page needs. Custom renderers get the same values.
@@ -36,7 +37,10 @@ type PageData struct {
 	// The client asking, and where it will send the user afterwards.
 	ClientName string
 	ClientHost string
-	Scopes     []ScopeInfo
+	// ReturnURL, on the done and error pages, is the link back to a client that registered itself, carrying the error:
+	// the server doesn't redirect to an address the client chose. Show ClientHost with it, so the person sees where it goes.
+	ReturnURL template.URL
+	Scopes    []ScopeInfo
 	// FullAccess: no scopes requested, so the token gets the account's full rights. With ScopeChoices, it's
 	// whether "Full access" starts selected.
 	FullAccess bool

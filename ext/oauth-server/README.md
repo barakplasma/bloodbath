@@ -170,6 +170,20 @@ pocketone oauth clients rm <client_id>
 Redirect URIs must be `https`, `http` on a loopback address, or an app's custom scheme. Loopback URIs match any port
 (RFC 8252); others must match exactly.
 
+### When a request fails
+
+If a request has a problem (an unknown scope, no PKCE) or the person clicks **Deny**, what happens depends on who set up
+the client:
+
+- A client added with `oauth clients add`, the CLI, or one with a trusted metadata document gets the browser back at its
+  redirect URI with `error`, `error_description` and `state` (RFC 6749).
+- A client that registered itself chose its own redirect URI, so the browser stays on your app: a page says what went
+  wrong and has a **Go to** link that names the address and carries the same parameters to the client (RFC 9700,
+  section 4.11.2).
+  Only **Allow** sends the browser to such a client.
+
+An unknown client, or a redirect URI the client didn't register, always gets an error page with no link.
+
 ### In the logs
 
 - `oauth-server: this collection may sign in but can't own API tokens; add it to apitokens.Config.Collections`, once per
@@ -199,8 +213,8 @@ An `account` parameter on `/api/_c/oauth/v1/authorize` or `/api/_c/oauth/v1/devi
 client needs a token from (`_superusers`, or a user collection). The sign-in page then shows only that form, with no
 links to the others. A browser signed in as another account type isn't taken to consent: it gets that form, with a
 line saying who's signed in and what the client needs. No other account type is issued a token. An account type that
-can't sign in here is an `invalid_request` error (sent back to the client, or the device request's 400). Without
-`account`, the user chooses, as before.
+can't sign in here is an `invalid_request` error (see [When a request fails](#when-a-request-fails); for a device
+request, a 400). Without `account`, the user chooses, as before.
 
 ### Audience (RFC 8707)
 
@@ -348,6 +362,8 @@ see `PageData` in [pages.go](pages.go)). Each page includes the others by name (
 - Every POST form must include `{{template "hidden" .}}` and a `step` button.
 - Steps: `password`, `request_otp`, `otp`, `oauth2:<provider>`, `use:<collection>` (switch forms; `use:` is the
   default user form), `allow`, `deny`, `switch`.
+- The done and error pages may have a `{{.ReturnURL}}`, the link back to a client that registered itself; show
+  `{{.ClientHost}}` with it.
 - Sign-in forms post `collection`; the MFA and code pages also post `mfa_id` / `otp_id`.
 - Consent posts `access` = `full`, or `limited` with a `grant` field per ticked scope (from `data.scopeChoices`:
   `name`, `description`, `checked`). A consent form without `access` grants what the client asked for.

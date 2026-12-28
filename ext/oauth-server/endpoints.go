@@ -1,11 +1,13 @@
 package oauthserver
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"html/template"
 	"net/http"
 	"net/url"
 	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
@@ -167,7 +169,7 @@ func param(e *core.RequestEvent, name string) string {
 }
 
 // parseAuthorize validates the request. A problem with the client or redirect URI is shown as a page (redirect=false);
-// anything else can be sent back to the client.
+// anything else goes to the client (clientError).
 func (s *Server) parseAuthorize(e *core.RequestEvent) (*authRequest, string, bool) {
 	return s.parseAuthorizeWith(e, func(name string) string { return param(e, name) })
 }
@@ -217,7 +219,11 @@ func (ar *authRequest) hidden() map[string]string {
 	}
 }
 
-func (ar *authRequest) errorRedirect(e *core.RequestEvent, code string) error {
+// clientError answers the client with an error ("code" or "code: description"). A client a superuser set up, the CLI or
+// one with a trusted metadata document gets the standard redirect (RFC 6749 4.1.2.1). One that registered itself chose
+// its own address, so the person gets a page that names it, with a link that carries the error (RFC 9700 4.11.2: only
+// redirect on its own to an address the server trusts).
+func (s *Server) clientError(e *core.RequestEvent, ar *authRequest, code string) error {
 	desc := ""
 	if c, d, ok := strings.Cut(code, ": "); ok {
 		code, desc = c, d
@@ -232,7 +238,30 @@ func (ar *authRequest) errorRedirect(e *core.RequestEvent, code string) error {
 		q.Set("state", ar.state)
 	}
 	u.RawQuery = q.Encode()
-	return e.Redirect(http.StatusFound, u.String())
+	if !ar.client.Dynamic {
+		return e.Redirect(http.StatusFound, u.String())
+	}
+	d := PageData{Page: PageError, ClientName: ar.client.Name, ClientHost: clientHost(u), ReturnURL: template.URL(u.String()),
+		Error: "The app you came from sent a request this server can't accept (" + cmp.Or(desc, code) + ")."}
+	status := http.StatusBadRequest
+	if code == "access_denied" {
+		d.Page, d.Error, status = PageDone, "You denied access. You can close this page.", http.StatusOK
+	}
+	return s.render(e, status, d)
+}
+
+// clientHost names a redirect address on the pages: its host, "an app on this computer" for a loopback address, or the
+// scheme and host of an app's own scheme, whose host alone could pass for a website.
+func clientHost(u *url.URL) string {
+	switch {
+	case isLoopback(u.Hostname()):
+		return "an app on this computer"
+	case u.Scheme == "https":
+		return u.Host
+	case u.Host == "":
+		return u.Scheme + ":"
+	}
+	return u.Scheme + "://" + u.Host
 }
 
 func (s *Server) authorize(e *core.RequestEvent) error {
@@ -244,7 +273,7 @@ func (s *Server) authorize(e *core.RequestEvent) error {
 		return s.render(e, http.StatusBadRequest, PageData{Page: PageError, Error: problem})
 	}
 	if problem != "" {
-		return ar.errorRedirect(e, problem)
+		return s.clientError(e, ar, problem)
 	}
 	return s.flow(e, ar, authorizePath)
 }
@@ -254,7 +283,7 @@ func (s *Server) flow(e *core.RequestEvent, ar *authRequest, action string) erro
 	base := s.basePage(e, ar, action)
 	if _, err := s.resolveScopes(ar.scope, nil); err != nil {
 		if ar.device == nil {
-			return ar.errorRedirect(e, "invalid_scope: "+err.Error())
+			return s.clientError(e, ar, "invalid_scope: "+err.Error())
 		}
 		base.Page, base.Error = PageDone, err.Error()
 		return s.render(e, http.StatusBadRequest, base)
@@ -313,10 +342,7 @@ func (s *Server) basePage(e *core.RequestEvent, ar *authRequest, action string) 
 	d := PageData{Action: action, Hidden: ar.hidden(), CSRF: s.csrf(e), ClientName: ar.client.Name, Account: ar.account}
 	if ar.device == nil {
 		if u, err := url.Parse(ar.redirectURI); err == nil {
-			d.ClientHost = u.Host
-			if isLoopback(u.Hostname()) {
-				d.ClientHost = "an app on this computer"
-			}
+			d.ClientHost = clientHost(u)
 		}
 	}
 	return d
@@ -383,7 +409,7 @@ func (s *Server) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, 
 			d.Page, d.Error = PageDone, err.Error()
 			return s.render(e, http.StatusForbidden, d)
 		}
-		return ar.errorRedirect(e, "invalid_scope: "+err.Error())
+		return s.clientError(e, ar, "invalid_scope: "+err.Error())
 	}
 	if !s.issuer().CanOwn(user.Collection()) {
 		d.Page, d.Error = PageError, s.noTokensMessage(user.Collection())
@@ -461,7 +487,7 @@ func (s *Server) decide(e *core.RequestEvent, ar *authRequest, d PageData, user 
 		return s.render(e, http.StatusOK, d)
 	}
 	if !allow {
-		return ar.errorRedirect(e, "access_denied")
+		return s.clientError(e, ar, "access_denied")
 	}
 	code := security.RandomString(40)
 	col, err := s.app.FindCachedCollectionByNameOrId(CodesCollectionId)
